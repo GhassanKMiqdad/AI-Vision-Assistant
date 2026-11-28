@@ -1,0 +1,18 @@
+# uv workspace for the Python side of the monorepo.
+#   ai/            -> package `ava-ai`  (model orchestration, providers, OCR, documents, evaluation)
+#   services/api/  -> package `ava-api` (FastAPI service; depends on ava-ai)
+# Usage: `uv sync --all-packages` at the repo root creates one .venv for both.
+
+[tool.uv.workspace]
+members = ["ai", "services/api"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = ["S101", "RUF001", "RUF002", "RUF003"]  # asserts in tests; Arabic text in strings is intentional
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S", "B"]
