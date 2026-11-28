@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  design-tokens:
+    name: Design tokens (contrast gate + freshness)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node packages/design-tokens/build.mjs --check
+
+  python:
+    name: AI engine + API (Python)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ava
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: ava_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ava" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      AVA_ENV: test
+      AVA_TEST_DATABASE_URL: postgresql+asyncpg://ava:ci_only_password@localhost:5432/ava_test
+      AVA_DATABASE_URL: postgresql+asyncpg://ava:ci_only_password@localhost:5432/ava_test
+      AVA_JWT_SECRET: ci-only-not-a-secret-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tesseract (ara + eng)
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng fonts-noto-core libraqm0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: uv sync --all-packages --all-extras --frozen
+      - name: Ruff
+        run: uv run ruff check ai services/api tests
+      - name: AI engine tests
+        run: uv run pytest ai/tests -q
+      - name: API tests (PostgreSQL)
+        run: uv run pytest services/api/tests -q
+      - name: API tests (SQLite)
+        run: AVA_TEST_DATABASE_URL= uv run pytest services/api/tests -q
+      - name: Migrations up/down
+        working-directory: services/api
+        run: uv run alembic upgrade head && uv run alembic downgrade base && uv run alembic upgrade head
+      - name: Cross-stack integration (real orchestrator + Tesseract)
+        run: uv run pytest tests/integration -q
+      - name: OpenAPI contract is up to date
+        run: uv run python services/api/scripts/export_openapi.py && git diff --exit-code packages/shared-contracts/openapi.json
+
+  web:
+    name: Web (Next.js)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+
+  mobile:
+    name: Mobile (Flutter)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --release
