@@ -1,0 +1,130 @@
+"""Service configuration (environment variables prefixed with ``AVA_``).
+
+Every limit from API_SPECIFICATION.md §5 is configurable here. Secrets are never
+given defaults: in ``prod`` a missing ``AVA_JWT_SECRET`` is a startup error; in
+``dev``/``test`` an ephemeral secret is generated (tokens die with the process).
+"""
+
+from __future__ import annotations
+
+import logging
+import secrets
+from functools import cached_property
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+log = logging.getLogger("ava_api.settings")
+
+ACCEPTED_MIME_TYPES: tuple[str, ...] = (
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "application/pdf",
+)
+
+MiB = 1024 * 1024
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_prefix="AVA_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    env: Literal["dev", "test", "prod"] = "dev"
+    log_level: str = "INFO"
+    log_json: bool = True
+
+    # --- database / storage ------------------------------------------------
+    # Default is a local SQLite file so `uvicorn` works with zero setup; use
+    # PostgreSQL (see .env.example) for real development and production.
+    database_url: str = "sqlite+aiosqlite:///./var/ava_dev.sqlite3"
+    database_echo: bool = False
+    storage_dir: Path = Path("./var/storage")
+
+    # --- auth ----------------------------------------------------------------
+    jwt_secret: SecretStr | None = None
+    jwt_issuer: str = "ava-api"
+    access_token_ttl_seconds: int = Field(default=15 * 60, ge=60)
+    refresh_token_ttl_days: int = Field(default=30, ge=1)
+    cookie_secure: bool = True
+    cookie_domain: str | None = None
+    # Argon2id cost (defaults = argon2-cffi / RFC 9106 "low memory" profile).
+    argon2_time_cost: int = Field(default=3, ge=1)
+    argon2_memory_kib: int = Field(default=64 * 1024, ge=8)
+    argon2_parallelism: int = Field(default=4, ge=1)
+
+    # --- HTTP ----------------------------------------------------------------
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Only enable behind a trusted reverse proxy that overwrites X-Forwarded-For.
+    trust_proxy_headers: bool = False
+    docs_enabled: bool | None = None  # default: enabled unless env == prod
+
+    # --- limits (spec §5) ------------------------------------------------------
+    max_upload_bytes: int = Field(default=15 * MiB, ge=1024)
+    max_image_pixels: int = Field(default=50_000_000, ge=1)
+    max_pdf_pages: int = Field(default=10, ge=1)
+    max_question_chars: int = Field(default=2000, ge=1, le=2000)
+    max_json_body_bytes: int = Field(default=1 * MiB, ge=1024)
+    preview_max_edge: int = Field(default=2048, ge=64)
+    preview_jpeg_quality: int = Field(default=88, ge=1, le=95)
+    original_jpeg_quality: int = Field(default=92, ge=1, le=95)
+    pdf_render_dpi: int = Field(default=150, ge=36, le=600)
+    engine_timeout_seconds: float = Field(default=120.0, gt=0)
+
+    # --- rate limits (single-instance, in-memory) -----------------------------
+    rate_limit_enabled: bool = True
+    rate_limit_auth_per_minute: int = Field(default=10, ge=1)
+    rate_limit_uploads_per_hour: int = Field(default=30, ge=1)
+    rate_limit_ai_per_hour: int = Field(default=60, ge=1)
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            value = value.strip()
+            if value.startswith("["):
+                import json
+
+                return json.loads(value)
+            return [o.strip() for o in value.split(",") if o.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def _check_secrets(self) -> Settings:
+        if self.jwt_secret is None or not self.jwt_secret.get_secret_value():
+            if self.env == "prod":
+                raise ValueError("AVA_JWT_SECRET is required when AVA_ENV=prod")
+        elif len(self.jwt_secret.get_secret_value()) < 32:
+            raise ValueError("AVA_JWT_SECRET must be at least 32 characters")
+        if self.env == "prod" and "*" in self.cors_origins:
+            raise ValueError("AVA_CORS_ORIGINS must not contain '*' in prod (credentials)")
+        return self
+
+    @cached_property
+    def jwt_key(self) -> str:
+        if self.jwt_secret is not None and self.jwt_secret.get_secret_value():
+            return self.jwt_secret.get_secret_value()
+        log.warning(
+            "AVA_JWT_SECRET not set: generated an ephemeral signing key "
+            "(dev/test only; all tokens become invalid on restart)"
+        )
+        return secrets.token_urlsafe(48)
+
+    @property
+    def show_docs(self) -> bool:
+        return self.docs_enabled if self.docs_enabled is not None else self.env != "prod"
+
+    @property
+    def accepted_mime_types(self) -> list[str]:
+        return list(ACCEPTED_MIME_TYPES)
+
+    @property
+    def max_multipart_body_bytes(self) -> int:
+        # Allow for multipart boundaries and the small text fields.
+        return self.max_upload_bytes + 64 * 1024

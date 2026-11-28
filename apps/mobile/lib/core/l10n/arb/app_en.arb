@@ -1,0 +1,390 @@
+{
+  "@@locale": "en",
+  "appName": "Vision Assistant",
+  "appTitle": "AI Vision Assistant",
+  "taglineSee": "See.",
+  "taglineUnderstand": "Understand.",
+  "taglineExplore": "Explore.",
+  "splashLoading": "Opening the instrument…",
+  "irisIdle": "Aperture closed. Ready, nothing loaded.",
+  "irisArmed": "Aperture opening. Ready to look.",
+  "irisIngest": "Aperture open. Image received.",
+  "irisAnalysing": "Analysing. A request is in progress.",
+  "irisResolved": "Aperture open. Result ready.",
+  "irisError": "Aperture half closed. Something failed.",
+  "statusIdle": "Ready",
+  "statusArmed": "Armed",
+  "statusIngest": "Ingest",
+  "statusAnalysing": "Analysing",
+  "statusResolved": "Resolved",
+  "statusError": "Error",
+  "authSignInTitle": "Sign in",
+  "authSignUpTitle": "Create an account",
+  "authLede": "Your plates and interviews are kept in a private archive.",
+  "authEmail": "Email",
+  "authPassword": "Password",
+  "authDisplayName": "Name (optional)",
+  "authShowPassword": "Show password",
+  "authHidePassword": "Hide password",
+  "authSubmitSignIn": "Sign in",
+  "authSubmitSignUp": "Create account",
+  "authSwitchToSignUp": "New here? Create an account",
+  "authSwitchToSignIn": "Already have an account? Sign in",
+  "authEmailInvalid": "Enter a valid email address.",
+  "authPasswordLength": "Use {min} to {max} characters.",
+  "@authPasswordLength": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "authWorking": "Checking…",
+  "errNetwork": "Couldn’t reach the server at {origin}. Check your connection.",
+  "@errNetwork": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "errTimeout": "The server took too long to answer. Try again.",
+  "errBadCredentials": "Your email or password is incorrect.",
+  "errSessionExpired": "Your session ended. Sign in again.",
+  "errConflict": "This email is already registered.",
+  "errRateLimited": "Too many requests. Wait a moment and try again.",
+  "errRateLimitedSeconds": "Too many requests. Try again in {seconds} s.",
+  "@errRateLimitedSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errFileTooLarge": "This file is larger than {limit}.",
+  "@errFileTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnsupportedType": "This file type isn’t accepted. Use {types}.",
+  "@errUnsupportedType": {
+    "placeholders": {
+      "types": {
+        "type": "String"
+      }
+    }
+  },
+  "errInvalidImage": "This image couldn’t be decoded.",
+  "errProviderUnavailable": "This capability isn’t configured on the server.",
+  "errProviderError": "The model returned an error. Try again.",
+  "errProviderTimeout": "The model took too long to answer. Try again.",
+  "errNotFound": "This item no longer exists.",
+  "errValidation": "Some details aren’t valid.",
+  "errGeneric": "Something went wrong. Try again.",
+  "requestId": "Request {id}",
+  "@requestId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "capBasicTitle": "Basic mode",
+  "capBasicBody": "No vision model is configured, so you’ll get a measured image report, not an AI description.",
+  "capDemoTitle": "Demo mode",
+  "capDemoBody": "Results are fixed illustrations, never derived from your image.",
+  "capUnavailableTitle": "Vision unavailable",
+  "capUnavailableBody": "The server has no vision capability configured. Text reading still works if OCR is available.",
+  "capOffline": "Can’t reach the server. The limits shown are defaults.",
+  "workspaceLede": "Capture a scene or choose an image. The instrument frames it, reads it, and prints a plate you can question.",
+  "stageEmpty": "Stage · empty",
+  "stageHint": "Tap the iris to capture",
+  "actionCapture": "Capture",
+  "actionCaptureHint": "Opens the camera",
+  "actionLibrary": "Choose from library",
+  "acceptedLine": "{types} · up to {size}",
+  "@acceptedLine": {
+    "placeholders": {
+      "types": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadingProgress": "Uploading · {percent}%",
+  "@uploadingProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "uploadFailedTitle": "The image wasn’t received",
+  "tryAgain": "Try again",
+  "dismiss": "Dismiss",
+  "cameraUnavailable": "The camera isn’t available here.",
+  "permissionDenied": "Access was denied. You can allow it in system settings.",
+  "navArchive": "Archive",
+  "navSettings": "Settings",
+  "navBack": "Back",
+  "navMore": "More actions",
+  "kindDescribe": "Describe",
+  "kindOcr": "Read text",
+  "kindDocument": "Document",
+  "kindDescribeTitle": "A reading of the scene",
+  "kindOcrTitle": "The text, as found",
+  "kindDocumentTitle": "The document, in fields",
+  "plateNumber": "PL. {number}",
+  "@plateNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runDescribe": "Describe this image",
+  "runOcr": "Read the text",
+  "runDocument": "Read as a document",
+  "rerun": "Run again",
+  "notYetRead": "Not read yet",
+  "notYetReadBody": "Choose how the instrument should look at this image.",
+  "analysingTitle": "Reading the image…",
+  "analysingBody": "The request is with the model. This plate updates when it answers.",
+  "analysisFailedTitle": "This reading failed",
+  "summaryNone": "Nothing could be said honestly about this image.",
+  "sectionAnnotations": "Annotations",
+  "notLocated": "not located on the image",
+  "sectionText": "Extracted text",
+  "textLines": "{count, plural, =0{no lines} =1{1 line} other{{count} lines}}",
+  "@textLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meanConfidence": "mean confidence {value}",
+  "@meanConfidence": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionDocument": "Fields",
+  "docType": "Type: {type}",
+  "@docType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionMeasurements": "Measurements",
+  "measureBrightness": "Brightness",
+  "measureContrast": "Contrast",
+  "measureSharpness": "Sharpness",
+  "measureAspect": "Aspect",
+  "measureColors": "Dominant colours",
+  "sectionWarnings": "Limitations",
+  "qualityLowLight": "Low light",
+  "qualityBlurry": "Blurry",
+  "qualityLowRes": "Low resolution",
+  "orientationLandscape": "landscape",
+  "orientationPortrait": "portrait",
+  "orientationSquare": "square",
+  "toolCopy": "Copy",
+  "toolCopied": "Copied to clipboard",
+  "toolShare": "Share",
+  "toolListen": "Listen",
+  "toolStop": "Stop",
+  "toolExplode": "Exploded view",
+  "toolCollapse": "Close exploded view",
+  "explodedHint": "Drag to tilt. Tap a layer to isolate it.",
+  "layerSource": "Source",
+  "layerPerception": "Perception",
+  "layerText": "Text",
+  "layerAll": "All layers",
+  "layerCount": "{count, plural, =0{empty} =1{1 region} other{{count} regions}}",
+  "@layerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "regionsNone": "No regions were returned, so none are drawn.",
+  "annotationSemantics": "Annotation {index}: {label}",
+  "@annotationSemantics": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "stageSemantics": "Image being examined, {width} by {height} pixels",
+  "@stageSemantics": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionInterview": "Interview",
+  "interviewEmpty": "Ask anything about this image. Questions and answers are printed here, in order.",
+  "composerHint": "Ask about this image",
+  "composerSend": "Send question",
+  "answerFailed": "This answer failed: {reason}",
+  "@answerFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "answerPending": "Waiting for the answer…",
+  "retry": "Retry",
+  "questionTooLong": "Keep questions under {max} characters.",
+  "@questionTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "stampBasic": "Basic",
+  "stampDemo": "Demo",
+  "modeLive": "Live",
+  "modeBasic": "Basic",
+  "modeDemo": "Demo",
+  "questionIndex": "Q{n}",
+  "@questionIndex": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "questionSemantics": "Question {n}: {text}",
+  "@questionSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "answerSemantics": "Answer {n}",
+  "@answerSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "provenanceSemantics": "Answered by {model}, {mode} mode",
+  "@provenanceSemantics": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "stampSemantics": "{stamp} result: not produced by a live vision model",
+  "@stampSemantics": {
+    "placeholders": {
+      "stamp": {
+        "type": "String"
+      }
+    }
+  },
+  "pin": "Pin",
+  "unpin": "Unpin",
+  "delete": "Delete",
+  "deleteSessionTitle": "Delete this plate?",
+  "deleteSessionBody": "The image, its readings and the interview will be removed permanently.",
+  "cancel": "Cancel",
+  "sessionLoadFailed": "This plate couldn’t be opened",
+  "archiveLede": "Every plate you’ve made, newest first.",
+  "searchHint": "Search plates",
+  "clearSearch": "Clear search",
+  "filterPinned": "Pinned",
+  "filterAll": "All",
+  "archiveEmptyTitle": "The archive is empty",
+  "archiveEmptyBody": "Plates you make from the workspace appear here.",
+  "archiveNoMatchTitle": "No plates match",
+  "archiveNoMatchBody": "Try another word, or clear the filter.",
+  "archiveLoading": "Opening the archive…",
+  "archiveFailed": "The archive couldn’t be loaded",
+  "loadMore": "Load more",
+  "plateDeleted": "Plate deleted",
+  "untitled": "Untitled plate",
+  "actionsFor": "Actions for {title}",
+  "@actionsFor": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openPlate": "Open {title}",
+  "@openPlate": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "setLanguage": "Language",
+  "langArabic": "العربية",
+  "langEnglish": "English",
+  "setTheme": "Theme",
+  "themeSystem": "System",
+  "themeObsidian": "Obsidian",
+  "themePaper": "Paper",
+  "setContrast": "High contrast",
+  "optOn": "On",
+  "optOff": "Off",
+  "setMotion": "Reduced motion",
+  "settingsMotionNote": "“System” follows your device’s reduce-motion setting.",
+  "setSpeechRate": "Speech rate",
+  "speechRateValue": "{rate}×",
+  "@speechRateValue": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "speechSlower": "Slower",
+  "speechFaster": "Faster",
+  "sectionAccount": "Account",
+  "signOut": "Sign out",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteAccountBody": "Your account and every plate, image and interview will be deleted permanently. This can’t be undone.",
+  "deleteAccountConfirm": "Delete permanently",
+  "sectionAbout": "About",
+  "aboutVersion": "Version",
+  "aboutServer": "Server",
+  "speechUnavailable": "Speech isn’t available for this language on this device."
+}

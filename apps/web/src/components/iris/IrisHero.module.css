@@ -1,0 +1,26 @@
+.hero {
+  position: relative;
+  aspect-ratio: 1;
+  inline-size: 100%;
+  direction: ltr;
+}
+
+.svg,
+.gl {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--dur-deliberate) var(--ease-focus);
+}
+
+.gl {
+  opacity: 0;
+  /* the WebGL scene renders the iris a touch larger than the viewBox; let it breathe */
+  inset: -6%;
+}
+
+.hero[data-gl="ready"] .gl {
+  opacity: 1;
+}
+.hero[data-gl="ready"] .svg {
+  opacity: 0;
+}

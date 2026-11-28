@@ -1,0 +1,119 @@
+.iris {
+  display: block;
+  overflow: visible;
+  /* Optical object: rotation and geometry never mirror in RTL. */
+  direction: ltr;
+  flex: none;
+}
+
+.well {
+  fill: var(--c-sunken);
+}
+
+.blade {
+  fill: color-mix(in oklab, var(--c-line-strong) var(--lit, 12%), var(--c-surface));
+  stroke: none;
+}
+
+.edge {
+  stroke: color-mix(in oklab, var(--c-text-primary) 38%, transparent);
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+
+.rim {
+  fill: none;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.rimLight {
+  stop-color: var(--c-text-primary);
+  stop-opacity: 0.9;
+}
+.rimMid {
+  stop-color: var(--c-line-strong);
+}
+.rimDark {
+  stop-color: var(--c-hairline);
+}
+
+.reticle line {
+  stroke: var(--c-lumen);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.55;
+}
+
+.scan {
+  fill: none;
+  stroke: var(--c-lumen);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 18 8 2 8;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: scan 1.6s linear infinite;
+}
+
+.ticks line {
+  stroke: var(--c-line-strong);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.7;
+}
+.ticks line[data-major] {
+  stroke: var(--c-text-secondary);
+  opacity: 1;
+}
+.barrel {
+  fill: none;
+  stroke: var(--c-hairline);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.iris[data-state="error"] .rim {
+  stroke: var(--c-danger);
+}
+.iris[data-state="error"] .body {
+  animation: tremor 360ms var(--ease-standard) 1;
+}
+.iris[data-state="armed"] .reticle line,
+.iris[data-state="analysing"] .reticle line {
+  opacity: 0.9;
+}
+
+.iris[data-reduced] .scan,
+.iris[data-reduced] .body {
+  animation: none;
+}
+
+@keyframes scan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes tremor {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-2.5px);
+  }
+  45% {
+    transform: translateX(2px);
+  }
+  70% {
+    transform: translateX(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .scan,
+  :root:not([data-motion="full"]) .body {
+    animation: none;
+  }
+}
