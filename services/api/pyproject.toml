@@ -44,8 +44,15 @@ packages = ["ava_api"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+pythonpath = ["."]
 filterwarnings = ["error::DeprecationWarning:ava_api.*"]
 
 [tool.coverage.run]
 source = ["ava_api"]
 branch = true
+
+[tool.ruff]
+extend = "../../pyproject.toml"
+
+[tool.ruff.lint]
+extend-per-file-ignores = { "migrations/versions/*" = ["E501"] }

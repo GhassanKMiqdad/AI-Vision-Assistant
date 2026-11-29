@@ -4,6 +4,9 @@ analyzer:
   exclude:
     - build/**
     - lib/core/l10n/gen/**
+    - android/**
+    - ios/**
+    - web/**
   language:
     strict-casts: true
     strict-raw-types: true

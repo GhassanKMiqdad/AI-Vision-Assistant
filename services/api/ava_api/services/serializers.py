@@ -80,7 +80,9 @@ def image_asset(row: m.Session) -> s.ImageAsset:
     )
 
 
-def session_detail(row: m.Session, analyses: list[m.Analysis], messages: list[m.Message]) -> s.SessionDetail:
+def session_detail(
+    row: m.Session, analyses: list[m.Analysis], messages: list[m.Message]
+) -> s.SessionDetail:
     return s.SessionDetail.model_validate(
         {
             **_summary_fields(row, len(analyses), len(messages)),

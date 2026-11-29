@@ -74,6 +74,10 @@ _MESSAGES: Final[dict[str, dict[Language, str]]] = {
         "en": "Document type '{doc_type}' guessed from keywords (confidence {confidence}).",
         "ar": "نوع المستند '{doc_type}' مُقدَّر من الكلمات المفتاحية (الثقة {confidence}).",
     },
+    "note.text_source": {
+        "en": "Text read with {model}.",
+        "ar": "تمت قراءة النص باستخدام {model}.",
+    },
     "note.sharpness_unmeasured": {
         "en": "Sharpness could not be measured (the image is almost uniform).",
         "ar": "تعذر قياس الحدة (الصورة شبه موحدة اللون).",

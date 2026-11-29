@@ -7,7 +7,10 @@ Pipeline per page
    ~1600 px (max x3), optional Otsu binarisation (off by default — Tesseract binarises
    internally and the evaluation showed no gain on clean renders).
 2. `pytesseract.image_to_data` (`--oem 1 --psm 3`) in a worker thread, with a hard
-   process timeout and a concurrency cap.
+   process timeout and a concurrency cap. With ``ara+eng``/``eng+ara`` the English model
+   sometimes "wins" short Arabic words as Latin junk; when a page contains Arabic and
+   low-confidence Latin-looking words, an ``ara``-only second pass is run and such
+   words are replaced (`arbitrate_line`).
 3. Words -> lines grouped by Tesseract's (block, paragraph, line) ids, in Tesseract's
    line order. Each word's characters are already logical-order Unicode; the order of
    words inside a line is rebuilt from their boxes (`logical_word_order`) so mixed
@@ -48,7 +51,14 @@ from ava_ai.contracts import (
 )
 from ava_ai.imaging import open_image, to_gray
 from ava_ai.providers.base import OCRPage, OCRResult
-from ava_ai.text_utils import clean_ocr_text, detect_language, script_counts
+from ava_ai.providers.native_text import native_text_blocks, page_native_text
+from ava_ai.text_utils import (
+    clean_ocr_text,
+    detect_language,
+    is_arabic_char,
+    script_counts,
+    strip_bidi_controls,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -214,6 +224,112 @@ def logical_word_order(words: Sequence[OCRWord]) -> list[OCRWord]:
     return out
 
 
+# --------------------------------------------------------------------------- #
+# Script arbitration (Arabic words hijacked by the English model)
+# --------------------------------------------------------------------------- #
+
+# A Latin-looking word below this confidence on a page containing Arabic triggers the
+# Arabic-only second pass.
+ARBITRATION_TRIGGER_CONFIDENCE = 0.90
+ARBITRATION_MIN_ARABIC_CONFIDENCE = 0.80
+ARBITRATION_WEAK_LATIN_CONFIDENCE = 0.50
+_CLEAN_ARABIC_EXTRA = set(".ـ")  # dots in abbreviations like ر.س, tatweel
+
+
+def _area(w: OCRWord) -> int:
+    return max(1, w.width) * max(1, w.height)
+
+
+def _intersection(a: OCRWord, b: OCRWord) -> int:
+    x0, x1 = max(a.left, b.left), min(a.left + a.width, b.left + b.width)
+    y0, y1 = max(a.top, b.top), min(a.top + a.height, b.top + b.height)
+    return max(0, x1 - x0) * max(0, y1 - y0)
+
+
+def _is_arbitration_candidate(word: OCRWord) -> bool:
+    """Latin-dominant or symbol-only tokens (not plain numbers, not Arabic words)."""
+    text = strip_bidi_controls(word.text)
+    arabic, latin = script_counts(text)
+    if arabic and arabic >= latin:
+        return False
+    if latin == 0 and any(ch.isdigit() for ch in text):
+        return False
+    return True
+
+
+def _is_clean_arabic(text: str) -> bool:
+    text = strip_bidi_controls(text)
+    arabic, _ = script_counts(text)
+    return arabic >= 2 and all(is_arabic_char(ch) or ch in _CLEAN_ARABIC_EXTRA for ch in text)
+
+
+def needs_arbitration(lines: Sequence[tuple[int, Sequence[OCRWord]]]) -> bool:
+    words = [w for _, ws in lines for w in ws]
+    has_arabic = any(script_counts(w.text)[0] > 0 for w in words)
+    return has_arabic and any(
+        _is_arbitration_candidate(w) and w.confidence < ARBITRATION_TRIGGER_CONFIDENCE
+        for w in words
+    )
+
+
+def arbitrate_line(words: Sequence[OCRWord], arabic_pass: Sequence[OCRWord]) -> list[OCRWord]:
+    """Replace Latin-looking words that are really Arabic, using an Arabic-only pass.
+
+    With ``ara+eng`` Tesseract scores each word under both models; short Arabic words
+    are sometimes "won" by the English model as junk such as "a Wl" or "yyy". A group
+    of such words is replaced by the overlapping words of the ``ara``-only pass when
+    those are clean Arabic (Arabic letters only), lie mostly inside the group, and are
+    either confident (>= 0.80 and more confident than the group) or the group itself is
+    very weak (< 0.50). Genuine English words survive because the Arabic-only model
+    reads them as low-confidence junk mixed with digits and symbols.
+    """
+    candidates = [i for i, w in enumerate(words) if _is_arbitration_candidate(w)]
+    if not candidates or not arabic_pass:
+        return list(words)
+    links: dict[int, set[int]] = {}
+    for i in candidates:
+        w = words[i]
+        links[i] = {
+            j
+            for j, b in enumerate(arabic_pass)
+            if _intersection(w, b) >= 0.3 * min(_area(w), _area(b))
+        }
+    # Union candidates that share Arabic-pass words.
+    groups: list[tuple[set[int], set[int]]] = []
+    for i in candidates:
+        if not links[i]:
+            continue
+        merged_g, merged_h = {i}, set(links[i])
+        rest: list[tuple[set[int], set[int]]] = []
+        for g, h in groups:
+            if h & merged_h:
+                merged_g |= g
+                merged_h |= h
+            else:
+                rest.append((g, h))
+        groups = [*rest, (merged_g, merged_h)]
+    replaced: set[int] = set()
+    additions: list[OCRWord] = []
+    for g, h in groups:
+        group_words = [words[i] for i in g]
+        new_words = [arabic_pass[j] for j in sorted(h)]
+        if not all(_is_clean_arabic(b.text) for b in new_words):
+            continue
+        if not all(
+            sum(_intersection(w, b) for w in group_words) >= 0.5 * _area(b) for b in new_words
+        ):
+            continue
+        c_old = sum(w.confidence for w in group_words) / len(group_words)
+        c_new = sum(b.confidence for b in new_words) / len(new_words)
+        confident = c_new >= ARBITRATION_MIN_ARABIC_CONFIDENCE and c_new > c_old
+        if confident or c_old < ARBITRATION_WEAK_LATIN_CONFIDENCE:
+            replaced |= g
+            additions.extend(new_words)
+    if not replaced:
+        return list(words)
+    return [w for i, w in enumerate(words) if i not in replaced] + additions
+
+
 def words_to_block(
     words: Sequence[OCRWord], *, line_index: int, size: tuple[int, int] | None
 ) -> TextBlock | None:
@@ -258,8 +374,10 @@ class TesseractOCR:
         timeout_s: float = 30.0,
         max_concurrency: int = 2,
         binarize: bool = False,
+        arbitrate: bool = True,
         language_map: dict[str, tuple[str, ...]] | None = None,
     ) -> None:
+        self._arbitrate = arbitrate
         self._cmd = cmd
         self._timeout_s = timeout_s
         self._binarize = binarize
@@ -347,19 +465,9 @@ class TesseractOCR:
         chunks: list[str] = []
         ocr_confidences: list[float] = []
         for index, page_bytes in enumerate(pages):
-            native = image.native_text[index] if index < len(image.native_text) else ""
-            if native and native.strip():
-                lines = [clean_ocr_text(line) for line in native.splitlines()]
-                page_blocks = [
-                    TextBlock(
-                        text=line,
-                        confidence=None,
-                        box=None,
-                        language=detect_language(line),
-                        line_index=len(blocks) + i,
-                    )
-                    for i, line in enumerate(x for x in lines if x)
-                ]
+            native = page_native_text(image, index)
+            if native is not None:
+                page_blocks = native_text_blocks(native, first_index=len(blocks))
                 blocks.extend(page_blocks)
                 page_reports.append(OCRPage(index, "native_text", len(page_blocks), None))
                 if page_blocks:
@@ -393,22 +501,21 @@ class TesseractOCR:
     ) -> tuple[list[TextBlock], list[bool]]:
         img = open_image(page_bytes)
         prepared = preprocess_for_ocr(img, binarize=self._binarize)
-        async with self._semaphore:
-            try:
-                data = await asyncio.wait_for(
-                    asyncio.to_thread(self._image_to_data, prepared, langs),
-                    timeout=self._timeout_s + 2.0,
-                )
-            except TimeoutError:
-                raise ProviderTimeout(
-                    "Text recognition took too long.", provider=PROVIDER_NAME
-                ) from None
+        lines = group_lines(await self._run(prepared, langs))
+        if (
+            self._arbitrate
+            and "ara" in self._installed
+            and langs != "ara"
+            and needs_arbitration(lines)
+        ):
+            arabic_words = [w for _, ws in group_lines(await self._run(prepared, "ara")) for w in ws]
+            lines = [(block_id, arbitrate_line(ws, arabic_words)) for block_id, ws in lines]
         size = prepared.size if with_boxes else None
         blocks: list[TextBlock] = []
         # separators[i] is True when block i starts a new Tesseract block (paragraph gap)
         separators: list[bool] = []
         previous_block: int | None = None
-        for block_id, words in group_lines(data):
+        for block_id, words in lines:
             block = words_to_block(words, line_index=first_index + len(blocks), size=size)
             if block is None:
                 continue
@@ -416,6 +523,18 @@ class TesseractOCR:
             previous_block = block_id
             blocks.append(block)
         return blocks, separators
+
+    async def _run(self, img: Image.Image, langs: str) -> dict[str, list[Any]]:
+        async with self._semaphore:
+            try:
+                return await asyncio.wait_for(
+                    asyncio.to_thread(self._image_to_data, img, langs),
+                    timeout=self._timeout_s + 2.0,
+                )
+            except TimeoutError:
+                raise ProviderTimeout(
+                    "Text recognition took too long.", provider=PROVIDER_NAME
+                ) from None
 
     def _image_to_data(self, img: Image.Image, langs: str) -> dict[str, list[Any]]:
         buf = io.BytesIO()

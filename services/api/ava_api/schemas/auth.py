@@ -22,9 +22,8 @@ def _blank_to_none(value: object) -> object:
 Email = Annotated[EmailStr, BeforeValidator(_normalise_email), Field(max_length=254)]
 Password = Annotated[str, Field(min_length=10, max_length=128)]
 DisplayName = Annotated[
-    str | None,
+    Annotated[str, StringConstraints(max_length=100)] | None,
     BeforeValidator(_blank_to_none),
-    StringConstraints(max_length=100),
 ]
 
 
@@ -48,7 +47,9 @@ class RegisterRequest(RequestModel):
 
 class LoginRequest(RequestModel):
     model_config = ConfigDict(
-        json_schema_extra={"example": {"email": "layla@example.com", "password": "correct horse battery"}}
+        json_schema_extra={
+            "example": {"email": "layla@example.com", "password": "correct horse battery"}
+        }
     )
 
     email: Email
@@ -61,7 +62,9 @@ class RefreshRequest(RequestModel):
 
 
 class UpdateUserRequest(RequestModel):
-    model_config = ConfigDict(json_schema_extra={"example": {"display_name": "Layla", "locale": "en"}})
+    model_config = ConfigDict(
+        json_schema_extra={"example": {"display_name": "Layla", "locale": "en"}}
+    )
 
     display_name: DisplayName = None
     locale: Language | None = None
@@ -81,5 +84,5 @@ class AuthResponse(APIModel):
     refresh_token: str | None = Field(
         description="null for web clients: the refresh token lives only in the httpOnly cookie"
     )
-    token_type: Literal["bearer"] = "bearer"
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105 - not a secret
     expires_in: int = Field(description="Access token lifetime in seconds")

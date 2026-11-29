@@ -264,7 +264,9 @@ def _ingest_pdf(data: bytes, digest: str, settings: Settings) -> IngestedMedia:
         try:
             pdf = pdfium.PdfDocument(data)
         except (pdfium.PdfiumError, ValueError, OSError) as exc:
-            raise InvalidImage("The PDF could not be opened (corrupt or password-protected)") from exc
+            raise InvalidImage(
+                "The PDF could not be opened (corrupt or password-protected)"
+            ) from exc
         try:
             if pdfium_c.FPDF_GetSecurityHandlerRevision(pdf.raw) != -1:
                 raise InvalidImage("Encrypted PDFs are not supported")

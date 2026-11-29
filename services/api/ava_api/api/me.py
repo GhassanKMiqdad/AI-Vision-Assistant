@@ -28,7 +28,9 @@ async def patch_me(body: UpdateUserRequest, user: CurrentUser, db: DB) -> User:
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete the account and all owned data and files",
 )
-async def delete_me(user: CurrentUser, db: DB, storage: StorageDep, settings: SettingsDep) -> Response:
+async def delete_me(
+    user: CurrentUser, db: DB, storage: StorageDep, settings: SettingsDep
+) -> Response:
     await delete_account(db, storage, user)
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     clear_auth_cookies(response, settings)

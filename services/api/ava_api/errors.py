@@ -184,9 +184,7 @@ def error_response(
     details: dict[str, Any] | list[dict[str, Any]] | None = None,
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
-    return JSONResponse(
-        error_payload(code, message, details), status_code=status, headers=headers
-    )
+    return JSONResponse(error_payload(code, message, details), status_code=status, headers=headers)
 
 
 def _loc(loc: tuple[Any, ...] | list[Any]) -> list[str | int]:
@@ -215,7 +213,9 @@ async def _validation_handler(_: Request, exc: Exception) -> JSONResponse:
 
 async def _http_handler(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
-    code = _STATUS_TO_CODE.get(exc.status_code, "internal_error" if exc.status_code >= 500 else "bad_request")
+    code = _STATUS_TO_CODE.get(
+        exc.status_code, "internal_error" if exc.status_code >= 500 else "bad_request"
+    )
     if exc.status_code == 404:
         message = "Not found"
     elif exc.status_code == 405:

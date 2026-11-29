@@ -25,7 +25,9 @@ class Rule:
 class RateLimiter:
     """Sliding-window log. Event-loop safe: ``hit`` never awaits."""
 
-    def __init__(self, *, clock: Callable[[], float] = time.monotonic, enabled: bool = True) -> None:
+    def __init__(
+        self, *, clock: Callable[[], float] = time.monotonic, enabled: bool = True
+    ) -> None:
         self._clock = clock
         self._hits: dict[str, deque[float]] = {}
         self.enabled = enabled

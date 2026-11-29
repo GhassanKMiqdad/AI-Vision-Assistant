@@ -35,7 +35,9 @@ class UnavailableEngine:
         self.note = note
 
     def capabilities(self) -> CapabilitiesReport:
-        status = ProviderStatus(provider="none", model=None, mode="unavailable", languages=[], note=self.note)
+        status = ProviderStatus(
+            provider="none", model=None, mode="unavailable", languages=[], note=self.note
+        )
         return CapabilitiesReport(vision=status, ocr=status, detection=status)
 
     async def analyse(
@@ -52,8 +54,8 @@ class UnavailableEngine:
 @lru_cache(maxsize=1)
 def _default_engine() -> AnalysisEngine:
     try:
-        from ava_ai.orchestrator import build_orchestrator  # noqa: PLC0415 - lazy by design
-        from ava_ai.settings import AISettings  # noqa: PLC0415
+        from ava_ai.orchestrator import build_orchestrator
+        from ava_ai.settings import AISettings
     except ImportError:
         log.warning("ai_engine_import_failed", exc_info=True)
         return UnavailableEngine()

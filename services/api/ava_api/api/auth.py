@@ -39,7 +39,9 @@ def _service(
 Service = Annotated[AuthService, Depends(_service)]
 
 
-def _respond(issued: IssuedTokens, client: ClientKind, response: Response, settings: SettingsDep) -> AuthResponse:
+def _respond(
+    issued: IssuedTokens, client: ClientKind, response: Response, settings: SettingsDep
+) -> AuthResponse:
     if client == "web":
         set_auth_cookies(response, issued, settings)
     return AuthResponse(
@@ -65,11 +67,17 @@ def _refresh_token_from(request: Request, body: RefreshRequest | None) -> str | 
     status_code=status.HTTP_201_CREATED,
     response_model=AuthResponse,
     summary="Create an account",
-    description="Web clients (`X-AVA-Client: web`) receive httpOnly cookies and `refresh_token: null`.",
+    description=(
+        "Web clients (`X-AVA-Client: web`) receive httpOnly cookies and `refresh_token: null`."
+    ),
     responses=responses(409, 422, 429),
 )
 async def register(
-    body: RegisterRequest, response: Response, service: Service, client: Client, settings: SettingsDep
+    body: RegisterRequest,
+    response: Response,
+    service: Service,
+    client: Client,
+    settings: SettingsDep,
 ) -> AuthResponse:
     return _respond(await service.register(body), client, response, settings)
 

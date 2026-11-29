@@ -1,4 +1,3 @@
-import 'package:flutter/animation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/tokens.g.dart';
@@ -19,13 +18,13 @@ abstract final class AvaCurves {
 /// The user setting is `system | on | off`; `system` honours
 /// `MediaQuery.disableAnimations` (iOS Reduce Motion, Android "Remove
 /// animations").
-class AvaMotion extends InheritedWidget {
-  const AvaMotion({super.key, required this.reduced, required super.child});
+class MotionScope extends InheritedWidget {
+  const MotionScope({super.key, required this.reduced, required super.child});
 
   final bool reduced;
 
   static bool reducedOf(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<AvaMotion>();
+    final scope = context.dependOnInheritedWidgetOfExactType<MotionScope>();
     return scope?.reduced ?? MediaQuery.maybeDisableAnimationsOf(context) ?? false;
   }
 
@@ -36,10 +35,10 @@ class AvaMotion extends InheritedWidget {
   }
 
   @override
-  bool updateShouldNotify(AvaMotion oldWidget) => reduced != oldWidget.reduced;
+  bool updateShouldNotify(MotionScope oldWidget) => reduced != oldWidget.reduced;
 }
 
 extension AvaMotionContext on BuildContext {
-  bool get reduceMotion => AvaMotion.reducedOf(this);
-  Duration motion(Duration d) => AvaMotion.duration(this, d);
+  bool get reduceMotion => MotionScope.reducedOf(this);
+  Duration motion(Duration d) => MotionScope.duration(this, d);
 }

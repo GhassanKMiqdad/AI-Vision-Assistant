@@ -127,7 +127,9 @@ async def create_session(
     )
     try:
         await storage.put(preview_key(row), media.preview, content_type=media.preview_mime)
-        await storage.put(original_key(row), media.original, content_type=media.stored_original_mime)
+        await storage.put(
+            original_key(row), media.original, content_type=media.stored_original_mime
+        )
         for offset, page in enumerate(media.extra_pages, start=2):
             await storage.put(page_key(row, offset), page, content_type="image/jpeg")
         if media.source_kind == "pdf":
@@ -229,7 +231,7 @@ def _like_pattern(q: str) -> str:
     return f"%{escaped}%"
 
 
-def _tag_filter(db: AsyncSession, tag: str):  # noqa: ANN202 - SQL expression
+def _tag_filter(db: AsyncSession, tag: str):
     dialect = db.get_bind().dialect.name
     if dialect == "postgresql":
         return type_coerce(m.Session.tags, JSONB).contains([tag])

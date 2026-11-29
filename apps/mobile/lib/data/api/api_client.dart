@@ -17,6 +17,7 @@ ApiException mapDioException(DioException e) {
     case DioExceptionType.connectionTimeout:
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
+    case DioExceptionType.transformTimeout:
       return ApiException(code: ApiErrorCode.timeout, message: e.message ?? 'timeout');
     case DioExceptionType.connectionError:
       return ApiException(code: ApiErrorCode.network, message: e.message ?? 'network');
@@ -191,6 +192,7 @@ class ApiClient {
     required String mimeType,
     String? title,
     AvaLanguage? language,
+    void Function(int sent, int total)? onProgress,
   }) async {
     FormData build() => FormData.fromMap({
           'file': MultipartFile.fromBytes(bytes, filename: filename, contentType: DioMediaType.parse(mimeType)),
@@ -202,6 +204,7 @@ class ApiClient {
       data: build(),
       // FormData is single-use; the refresh-retry path rebuilds it.
       options: Options(extra: {_kBodyFactory: build}),
+      onSendProgress: onProgress,
     )));
   }
 

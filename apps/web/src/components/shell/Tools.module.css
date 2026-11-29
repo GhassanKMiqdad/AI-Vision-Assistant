@@ -1,0 +1,30 @@
+.tool {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 44px;
+  block-size: 44px;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--c-text-secondary);
+  text-decoration: none;
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  transition:
+    color var(--dur-quick) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard);
+}
+.tool:hover {
+  color: var(--c-text-primary);
+  background: var(--c-raised);
+}
+.lang:lang(ar) {
+  font-family: var(--font-text-arabic), var(--font-text);
+  font-size: 0.95rem;
+}
+.lang:lang(en) {
+  font-family: var(--font-text-latin), var(--font-text);
+}
+/* Optical glyph: the half-moon does not mirror. */
+.themeGlyph {
+  direction: ltr;
+}

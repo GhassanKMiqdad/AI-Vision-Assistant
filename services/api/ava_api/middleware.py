@@ -58,8 +58,26 @@ class RequestContextMiddleware:
                 MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
             await send(message)
 
+        response_started = False
+
+        async def tracking_send(message: Message) -> None:
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send_wrapper(message)
+
         try:
-            await self.app(scope, receive, send_wrapper)
+            await self.app(scope, receive, tracking_send)
+        except Exception:
+            # Handle here (not in Starlette's outermost ServerErrorMiddleware) so the
+            # generic 500 still carries the request id in body and header.
+            logging.getLogger("ava_api.errors").exception("unhandled_exception")
+            if response_started:
+                raise
+            status_holder["status"] = 500
+            await _send_json(
+                send_wrapper, 500, error_payload("internal_error", "Internal server error")
+            )
         finally:
             latency_ms = round((time.perf_counter() - started) * 1000, 2)
             # Path only — query strings may carry search terms.
@@ -140,7 +158,13 @@ class BodySizeLimitMiddleware:
             except ValueError:
                 too_big = False
             if too_big:
-                await _send_json(send, 413, error_payload("file_too_large", "Request body is too large", {"max_bytes": limit}))
+                await _send_json(
+                    send,
+                    413,
+                    error_payload(
+                        "file_too_large", "Request body is too large", {"max_bytes": limit}
+                    ),
+                )
                 return
 
         received = 0

@@ -57,7 +57,9 @@ Tags = Annotated[list[str], Field(max_length=MAX_TAGS), AfterValidator(_tags)]
 
 class UpdateSessionRequest(RequestModel):
     model_config = ConfigDict(
-        json_schema_extra={"example": {"title": "فاتورة الكهرباء", "pinned": True, "tags": ["bills"]}}
+        json_schema_extra={
+            "example": {"title": "فاتورة الكهرباء", "pinned": True, "tags": ["bills"]}
+        }
     )
 
     title: Title | None = None
@@ -130,7 +132,9 @@ class SessionSummary(APIModel):
     pinned: bool
     tags: list[str]
     source_kind: Literal["image", "pdf"]
-    preview_url: str = Field(examples=["/api/v1/sessions/6f1c1f9e-6a8e-4b8e-9a59-0f1f2a6b7c3d/image"])
+    preview_url: str = Field(
+        examples=["/api/v1/sessions/6f1c1f9e-6a8e-4b8e-9a59-0f1f2a6b7c3d/image"]
+    )
     snippet: str | None
     analysis_count: int
     message_count: int

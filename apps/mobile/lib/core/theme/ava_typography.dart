@@ -1,5 +1,6 @@
 import 'dart:ui' show FontVariation;
 
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter/painting.dart';
 
 import 'tokens.g.dart';

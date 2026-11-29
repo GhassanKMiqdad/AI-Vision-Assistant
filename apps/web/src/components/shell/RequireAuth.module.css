@@ -1,0 +1,9 @@
+.center {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-4);
+  min-block-size: 60dvh;
+  padding: var(--gutter);
+  text-align: center;
+}

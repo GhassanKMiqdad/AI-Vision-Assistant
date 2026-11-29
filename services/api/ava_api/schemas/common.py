@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, PlainSerializer
+from pydantic import BaseModel, ConfigDict, PlainSerializer, WithJsonSchema
 
 Language = Literal["ar", "en"]
 
@@ -17,6 +17,9 @@ def _iso_utc(value: datetime) -> str:
 UTCTimestamp = Annotated[
     datetime,
     PlainSerializer(_iso_utc, return_type=str, when_used="json"),
+    WithJsonSchema(
+        {"type": "string", "format": "date-time", "examples": ["2026-11-28T09:30:00.000Z"]}
+    ),
 ]
 
 

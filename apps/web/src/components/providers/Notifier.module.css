@@ -1,0 +1,40 @@
+.dock {
+  position: fixed;
+  inset-block-end: var(--space-5);
+  inset-inline-start: var(--gutter);
+  z-index: 50;
+  pointer-events: none;
+  max-inline-size: min(440px, 100vw - 2 * var(--gutter));
+}
+.toast {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  background: var(--c-raised);
+  border: var(--hairline) solid var(--c-line-strong);
+  border-radius: var(--radius-instrument);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-lh);
+  animation: toast-in var(--dur-base) var(--ease-settle);
+}
+.tick {
+  inline-size: 6px;
+  block-size: 6px;
+  flex: none;
+  background: var(--c-text-tertiary);
+  transform: translateY(-1px);
+}
+.toast[data-tone="success"] .tick {
+  background: var(--c-success);
+}
+.toast[data-tone="danger"] .tick {
+  background: var(--c-danger);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

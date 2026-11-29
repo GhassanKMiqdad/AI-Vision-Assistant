@@ -133,9 +133,13 @@ async def limit_auth(request: Request, settings: SettingsDep) -> None:
 
 async def limit_uploads(request: Request, user: CurrentUser, settings: SettingsDep) -> None:
     _enforce(
-        request.app.state.limiter, Rule("uploads", settings.rate_limit_uploads_per_hour, 3600), str(user.id)
+        request.app.state.limiter,
+        Rule("uploads", settings.rate_limit_uploads_per_hour, 3600),
+        str(user.id),
     )
 
 
 async def limit_ai(request: Request, user: CurrentUser, settings: SettingsDep) -> None:
-    _enforce(request.app.state.limiter, Rule("ai", settings.rate_limit_ai_per_hour, 3600), str(user.id))
+    _enforce(
+        request.app.state.limiter, Rule("ai", settings.rate_limit_ai_per_hour, 3600), str(user.id)
+    )
