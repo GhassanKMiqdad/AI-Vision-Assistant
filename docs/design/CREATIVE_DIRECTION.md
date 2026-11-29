@@ -109,7 +109,7 @@ Colour is rationed. Large areas are tonal neutrals separated by hairlines. Three
 | Token | Obsidian (dark) | Paper (light) | Meaning, and the only places it appears |
 |---|---|---|---|
 | **Ion** (electric blue) | `#4D8DFF` | `#1F5FE0` | **Human action**: primary actions, focus rings, links, the user's selection |
-| **Lumen** (soft cyan) | `#6FE3EE` | `#00808C` | **Machine perception**: detection regions, OCR boxes, scan lines, the iris scan ring |
+| **Lumen** (soft cyan) | `#6FE3EE` | `#00737E` | **Machine perception**: detection regions, OCR boxes, scan lines, the iris scan ring |
 | **Iris** (violet) | `#A08CFF` | `#6A4FE0` | **Machine voice**: the AI answer glyph, provenance stamps |
 
 The neutrals are **Obsidian** (`#0A0C0F` canvas → `#171B21` raised) and **Paper** (`#F3F1EC` canvas → `#FFFFFF` raised). The founder's references (deep charcoal, electric blue, electric violet, soft cyan) are kept, but each is assigned one meaning so the palette never turns into a gradient soup.
