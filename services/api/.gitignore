@@ -1,6 +1,2 @@
-# The root .gitignore ignores any directory named `storage/` (runtime uploads).
-# Re-include the storage *code* package of this service.
-!/ava_api/storage/
-
 # Local runtime data
 /var/

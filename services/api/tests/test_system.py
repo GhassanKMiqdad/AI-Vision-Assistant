@@ -25,7 +25,8 @@ async def test_health(client: httpx.AsyncClient) -> None:
 
 
 async def test_health_reports_unavailable_database(app_factory, tmp_path) -> None:
-    app = app_factory(database_url=f"sqlite+aiosqlite:///{tmp_path}/missing/dir/x.db")
+    # Nothing listens on port 1: a real "database down" condition.
+    app = app_factory(database_url="postgresql+asyncpg://nobody:x@127.0.0.1:1/none")
     async with make_client(app) as c:
         resp = await c.get("/api/v1/health")
     assert resp.status_code == 200

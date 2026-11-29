@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
-from sqlalchemy import event
+from sqlalchemy import event, make_url
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -21,6 +22,11 @@ def create_engine(url: str, *, echo: bool = False, **kwargs: Any) -> AsyncEngine
         connect_args.setdefault("timeout", 30)
         if ":memory:" in url or url.endswith("sqlite+aiosqlite://"):
             kwargs.setdefault("poolclass", StaticPool)
+        else:
+            # Dev convenience: make sure the SQLite file's directory exists (e.g. ./var/).
+            db_path = make_url(url).database
+            if db_path:
+                Path(db_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
         engine = create_async_engine(url, echo=echo, connect_args=connect_args, **kwargs)
 
         @event.listens_for(engine.sync_engine, "connect")

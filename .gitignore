@@ -57,7 +57,5 @@ test-results/
 
 # --- Runtime data (user uploads must never be committed) ---
 var/
-storage/
-uploads/
 *.sqlite3
 *.db
