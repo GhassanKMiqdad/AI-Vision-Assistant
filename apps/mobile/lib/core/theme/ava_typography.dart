@@ -107,21 +107,19 @@ class AvaTextTheme {
   String microCase(String s) => isArabic ? s : s.toUpperCase();
 
   static FontWeight _weight(int w) => switch (w) {
-        <= 100 => FontWeight.w100,
-        <= 200 => FontWeight.w200,
-        <= 300 => FontWeight.w300,
-        <= 400 => FontWeight.w400,
-        <= 500 => FontWeight.w500,
-        <= 600 => FontWeight.w600,
-        <= 700 => FontWeight.w700,
-        _ => FontWeight.w800,
-      };
+    <= 100 => FontWeight.w100,
+    <= 200 => FontWeight.w200,
+    <= 300 => FontWeight.w300,
+    <= 400 => FontWeight.w400,
+    <= 500 => FontWeight.w500,
+    <= 600 => FontWeight.w600,
+    <= 700 => FontWeight.w700,
+    _ => FontWeight.w800,
+  };
 }
 
 extension AvaTextStyleX on TextStyle {
   /// Sets weight on both static and variable fonts.
-  TextStyle weight(int w) => copyWith(
-        fontWeight: AvaTextTheme._weight(w),
-        fontVariations: [FontVariation.weight(w.toDouble())],
-      );
+  TextStyle weight(int w) =>
+      copyWith(fontWeight: AvaTextTheme._weight(w), fontVariations: [FontVariation.weight(w.toDouble())]);
 }

@@ -68,7 +68,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final ava = AvaTheme.of(context);
     final p = ava.palette;
     final settings = ref.watch(settingsProvider);
-    final expired = ref.watch(authControllerProvider).value is SignedOut &&
+    final expired =
+        ref.watch(authControllerProvider).value is SignedOut &&
         (ref.watch(authControllerProvider).value! as SignedOut).expired;
     final origin = ref.watch(appConfigProvider).apiOrigin;
 
@@ -99,8 +100,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      height: 132,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 132),
                       child: Viewfinder(
                         bracket: 14,
                         child: Row(
@@ -115,9 +116,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                   for (final (i, w) in [l.taglineSee, l.taglineUnderstand, l.taglineExplore].indexed)
                                     Text(
                                       '0${i + 1}  ${ava.text.microCase(w)}',
-                                      style: ava.text.micro.copyWith(
-                                        color: i == 0 ? p.textPrimary : p.textTertiary,
-                                      ),
+                                      style: ava.text.micro.copyWith(color: i == 0 ? p.textPrimary : p.textTertiary),
                                     ),
                                 ],
                               ),
@@ -129,6 +128,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     const SizedBox(height: AvaSpace.s6),
                     AnimatedSwitcher(
                       duration: context.motion(AvaDurations.base),
+                      layoutBuilder: (current, previous) =>
+                          Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
                       child: Semantics(
                         key: ValueKey(_signUp),
                         header: true,

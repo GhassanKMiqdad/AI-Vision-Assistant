@@ -46,7 +46,10 @@ class StateNotice extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           border: BorderDirectional(
-            start: BorderSide(color: kind == NoticeKind.error ? p.danger : p.hairline, width: kind == NoticeKind.error ? 2 : 1),
+            start: BorderSide(
+              color: kind == NoticeKind.error ? p.danger : p.hairline,
+              width: kind == NoticeKind.error ? 2 : 1,
+            ),
           ),
         ),
         padding: const EdgeInsetsDirectional.only(start: AvaSpace.s4, top: AvaSpace.s2, bottom: AvaSpace.s2),
@@ -169,15 +172,15 @@ class ProvenanceStamp extends StatelessWidget {
       ),
       child: Text(
         ava.text.microCase(word),
-        style: (ava.text.isArabic ? ava.text.micro : ava.text.data.copyWith(letterSpacing: 1.4, fontSize: 11))
-            .copyWith(color: color, fontWeight: FontWeight.w600),
+        style: (ava.text.isArabic ? ava.text.micro : ava.text.data.copyWith(letterSpacing: 1.4, fontSize: 11)).copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
     return Semantics(
       label: l.stampSemantics(word),
-      child: ExcludeSemantics(
-        child: tilt ? Transform.rotate(angle: -0.028, child: stamp) : stamp,
-      ),
+      child: ExcludeSemantics(child: tilt ? Transform.rotate(angle: -0.028, child: stamp) : stamp),
     );
   }
 }
@@ -201,9 +204,12 @@ class ProvenanceLine extends StatelessWidget {
       ProviderMode.unavailable => l.capUnavailableTitle,
     };
     final model = provider.model ?? provider.provider;
+    // In basic/demo mode there is no model; don't print "BASIC · BASIC".
+    final showModel = provider.model != null || provider.provider.toLowerCase() != provider.mode.wire;
     final parts = <String>[
-      model.toUpperCase(),
-      mode.toUpperCase(),
+      if (showModel) model.toUpperCase(),
+      // Stamped modes show the word once — in the stamp.
+      if (!provider.mode.needsStamp) mode.toUpperCase(),
       if (duration != null) '${(duration!.inMilliseconds / 1000).toStringAsFixed(1)} s',
       if (at != null) _hhmm(at!.toLocal()),
     ];
@@ -215,7 +221,19 @@ class ProvenanceLine extends StatelessWidget {
         Semantics(
           label: l.provenanceSemantics(model, mode),
           child: ExcludeSemantics(
-            child: Text(parts.join('  ·  '), style: ava.text.data.copyWith(color: ava.palette.iris)),
+            child: Wrap(
+              spacing: AvaSpace.s2,
+              children: [
+                for (final (i, part) in parts.indexed) ...[
+                  if (i > 0) Text('·', style: ava.text.data.copyWith(color: ava.palette.textTertiary)),
+                  Text(
+                    part,
+                    textDirection: dataDirection(part),
+                    style: ava.text.data.copyWith(color: ava.palette.iris),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
         ProvenanceStamp(mode: provider.mode),

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { fmt, pad2 } from "@/i18n/format";
 import { api, imageUrl } from "@/lib/api/endpoints";
@@ -55,11 +55,10 @@ export function SessionScreen({ id }: { id: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [asking, setAsking] = useState(false);
-  const objectUrl = useRef<string | null>(handoff?.objectUrl ?? null);
+  const [localSrc, setLocalSrc] = useState<string | null>(handoff?.objectUrl ?? null);
 
   useEffect(() => {
-    takeSession(id);
-    const url = objectUrl.current;
+    const url = takeSession(id)?.objectUrl ?? null;
     // Revoke lazily: the image may still be painting during the exit transition.
     return () => {
       if (url) window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -197,7 +196,7 @@ export function SessionScreen({ id }: { id: string }) {
     );
   }
 
-  const src = objectUrl.current ?? imageUrl(session.id);
+  const src = localSrc ?? imageUrl(session.id);
 
   return (
     <div className={styles.page}>
@@ -215,10 +214,7 @@ export function SessionScreen({ id }: { id: string }) {
           layer={layer}
           onLayer={setLayer}
           onImageError={() => {
-            if (objectUrl.current) {
-              objectUrl.current = null;
-              patchSession((s) => ({ ...s }));
-            }
+            if (localSrc) setLocalSrc(null);
           }}
         />
       </section>

@@ -10,12 +10,12 @@ class User {
   });
 
   factory User.fromJson(Json json) => User(
-        id: json['id'] as String,
-        email: json['email'] as String,
-        displayName: json['display_name'] as String?,
-        locale: AvaLanguage.parse(json['locale']),
-        createdAt: asDate(json['created_at']),
-      );
+    id: json['id'] as String,
+    email: json['email'] as String,
+    displayName: json['display_name'] as String?,
+    locale: AvaLanguage.parse(json['locale']),
+    createdAt: asDate(json['created_at']),
+  );
 
   final String id;
   final String email;
@@ -24,12 +24,12 @@ class User {
   final DateTime createdAt;
 
   Json toJson() => {
-        'id': id,
-        'email': email,
-        'display_name': displayName,
-        'locale': locale.wire,
-        'created_at': dateToJson(createdAt),
-      };
+    'id': id,
+    'email': email,
+    'display_name': displayName,
+    'locale': locale.wire,
+    'created_at': dateToJson(createdAt),
+  };
 }
 
 class AuthResponse {
@@ -42,12 +42,12 @@ class AuthResponse {
   });
 
   factory AuthResponse.fromJson(Json json) => AuthResponse(
-        user: User.fromJson(asJson(json['user'])),
-        accessToken: json['access_token'] as String,
-        refreshToken: json['refresh_token'] as String?,
-        tokenType: (json['token_type'] as String?) ?? 'bearer',
-        expiresIn: asInt(json['expires_in']),
-      );
+    user: User.fromJson(asJson(json['user'])),
+    accessToken: json['access_token'] as String,
+    refreshToken: json['refresh_token'] as String?,
+    tokenType: (json['token_type'] as String?) ?? 'bearer',
+    expiresIn: asInt(json['expires_in']),
+  );
 
   final User user;
   final String accessToken;
@@ -58,21 +58,16 @@ class AuthResponse {
   final int expiresIn;
 
   Json toJson() => {
-        'user': user.toJson(),
-        'access_token': accessToken,
-        'refresh_token': refreshToken,
-        'token_type': tokenType,
-        'expires_in': expiresIn,
-      };
+    'user': user.toJson(),
+    'access_token': accessToken,
+    'refresh_token': refreshToken,
+    'token_type': tokenType,
+    'expires_in': expiresIn,
+  };
 }
 
 class RegisterRequest {
-  const RegisterRequest({
-    required this.email,
-    required this.password,
-    this.displayName,
-    this.locale,
-  });
+  const RegisterRequest({required this.email, required this.password, this.displayName, this.locale});
 
   final String email;
   final String password;
@@ -80,11 +75,11 @@ class RegisterRequest {
   final AvaLanguage? locale;
 
   Json toJson() => {
-        'email': email,
-        'password': password,
-        if (displayName != null && displayName!.isNotEmpty) 'display_name': displayName,
-        if (locale != null) 'locale': locale!.wire,
-      };
+    'email': email,
+    'password': password,
+    if (displayName != null && displayName!.isNotEmpty) 'display_name': displayName,
+    if (locale != null) 'locale': locale!.wire,
+  };
 }
 
 class LoginRequest {

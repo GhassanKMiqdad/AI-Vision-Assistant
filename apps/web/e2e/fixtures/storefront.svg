@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4a43"/><stop offset="1" stop-color="#26312c"/></linearGradient>
+    <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3c77b"/><stop offset="1" stop-color="#b8692e"/></linearGradient>
+    <linearGradient id="street" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d5a55"/><stop offset="1" stop-color="#2f2d2b"/></linearGradient>
+    <radialGradient id="lamp" cx="0.5" cy="0.3" r="0.6"><stop offset="0" stop-color="#fff3d6" stop-opacity="0.9"/><stop offset="1" stop-color="#fff3d6" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pot" x1="0" x2="1"><stop offset="0" stop-color="#a5583a"/><stop offset="1" stop-color="#6d3524"/></linearGradient>
+  </defs>
+  <rect width="1600" height="1200" fill="#1c2421"/>
+  <rect x="60" y="40" width="1480" height="1030" fill="url(#wall)"/>
+  <rect x="60" y="40" width="1480" height="1030" fill="none" stroke="#151b18" stroke-width="18"/>
+  <!-- sign -->
+  <rect x="380" y="150" width="840" height="150" fill="#121714" stroke="#c9a96a" stroke-width="4"/>
+  <text x="800" y="232" font-family="Georgia, serif" font-size="76" fill="#efe3c8" text-anchor="middle" letter-spacing="10">CAFÉ LUMEN</text>
+  <text x="800" y="284" font-family="'Noto Naskh Arabic', 'DejaVu Sans', serif" font-size="40" fill="#c9a96a" text-anchor="middle">مقهى لومن</text>
+  <!-- window -->
+  <rect x="200" y="380" width="560" height="520" fill="url(#glow)"/>
+  <rect x="200" y="380" width="560" height="520" fill="none" stroke="#151b18" stroke-width="16"/>
+  <line x1="480" y1="380" x2="480" y2="900" stroke="#151b18" stroke-width="10"/>
+  <circle cx="330" cy="470" r="90" fill="url(#lamp)"/><circle cx="620" cy="470" r="90" fill="url(#lamp)"/>
+  <line x1="330" y1="380" x2="330" y2="450" stroke="#3a2a1a" stroke-width="3"/><path d="M300 450 h60 l-12 26 h-36z" fill="#2a1f14"/>
+  <line x1="620" y1="380" x2="620" y2="450" stroke="#3a2a1a" stroke-width="3"/><path d="M590 450 h60 l-12 26 h-36z" fill="#2a1f14"/>
+  <rect x="230" y="760" width="500" height="18" fill="#6b4022"/>
+  <rect x="270" y="700" width="40" height="60" rx="6" fill="#efe3c8"/><rect x="340" y="715" width="34" height="45" rx="6" fill="#d8c7a3"/>
+  <!-- door -->
+  <rect x="840" y="380" width="300" height="690" fill="#10231c" stroke="#151b18" stroke-width="14"/>
+  <rect x="880" y="430" width="220" height="330" fill="url(#glow)" opacity="0.55"/>
+  <rect x="900" y="520" width="180" height="70" fill="#efe3c8"/>
+  <text x="990" y="552" font-family="Helvetica, Arial, sans-serif" font-weight="700" font-size="28" fill="#1c2421" text-anchor="middle" letter-spacing="4">OPEN</text>
+  <text x="990" y="582" font-family="'Noto Naskh Arabic', 'DejaVu Sans', serif" font-size="24" fill="#1c2421" text-anchor="middle">مفتوح</text>
+  <circle cx="1105" cy="760" r="9" fill="#c9a96a"/>
+  <!-- street -->
+  <rect x="0" y="1060" width="1600" height="140" fill="url(#street)"/>
+  <line x1="0" y1="1062" x2="1600" y2="1062" stroke="#7a766e" stroke-width="4"/>
+  <!-- bicycle -->
+  <g fill="none" stroke="#d9d4c7" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="245" cy="985" r="95"/><circle cx="560" cy="985" r="95"/>
+    <path d="M245 985 L340 860 L500 860 L560 985 M340 860 L400 985 L500 860 M400 985 L245 985 M330 830 h50 M500 860 l-10 -50 h45"/>
+  </g>
+  <circle cx="400" cy="985" r="14" fill="#d9d4c7"/>
+  <!-- olive tree -->
+  <path d="M1250 860 h200 l-24 200 h-152z" fill="url(#pot)"/>
+  <path d="M1350 860 C1340 800 1360 760 1345 700" stroke="#5b4530" stroke-width="12" fill="none"/>
+  <g fill="#7f9566"><ellipse cx="1300" cy="720" rx="70" ry="44"/><ellipse cx="1400" cy="700" rx="72" ry="48"/><ellipse cx="1350" cy="650" rx="80" ry="50"/><ellipse cx="1290" cy="790" rx="50" ry="30"/><ellipse cx="1415" cy="780" rx="52" ry="30"/></g>
+  <g fill="#9bb07c" opacity="0.8"><ellipse cx="1330" cy="640" rx="40" ry="20"/><ellipse cx="1420" cy="690" rx="34" ry="18"/></g>
+</svg>

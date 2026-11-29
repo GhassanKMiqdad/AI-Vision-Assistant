@@ -67,14 +67,17 @@ ApiException mapErrorResponse(Response<dynamic> response) {
 ///   stored refresh token is cleared and [sessionExpired] fires.
 class ApiClient {
   ApiClient({required this.config, required this.tokens, Dio? dio, HttpClientAdapter? adapter})
-      : dio = dio ??
-            Dio(BaseOptions(
+    : dio =
+          dio ??
+          Dio(
+            BaseOptions(
               baseUrl: config.apiBase,
               connectTimeout: const Duration(seconds: 10),
               sendTimeout: const Duration(seconds: 60),
               receiveTimeout: const Duration(seconds: 120),
               headers: {'X-AVA-Client': 'mobile', 'Accept': 'application/json'},
-            )) {
+            ),
+          ) {
     if (adapter != null) this.dio.httpClientAdapter = adapter;
     this.dio.interceptors.add(_AuthInterceptor(this));
   }
@@ -169,13 +172,9 @@ class ApiClient {
 
   Future<User> me() async => User.fromJson(await _json(dio.get('/me')));
 
-  Future<User> updateMe({String? displayName, AvaLanguage? locale}) async => User.fromJson(await _json(dio.patch(
-        '/me',
-        data: {
-          'display_name': ?displayName,
-          if (locale != null) 'locale': locale.wire,
-        },
-      )));
+  Future<User> updateMe({String? displayName, AvaLanguage? locale}) async => User.fromJson(
+    await _json(dio.patch('/me', data: {'display_name': ?displayName, if (locale != null) 'locale': locale.wire})),
+  );
 
   Future<void> deleteMe() => _empty(dio.delete('/me'));
 
@@ -195,37 +194,44 @@ class ApiClient {
     void Function(int sent, int total)? onProgress,
   }) async {
     FormData build() => FormData.fromMap({
-          'file': MultipartFile.fromBytes(bytes, filename: filename, contentType: DioMediaType.parse(mimeType)),
-          'title': ?title,
-          if (language != null) 'language': language.wire,
-        });
-    return SessionDetail.fromJson(await _json(dio.post(
-      '/sessions',
-      data: build(),
-      // FormData is single-use; the refresh-retry path rebuilds it.
-      options: Options(extra: {_kBodyFactory: build}),
-      onSendProgress: onProgress,
-    )));
+      'file': MultipartFile.fromBytes(bytes, filename: filename, contentType: DioMediaType.parse(mimeType)),
+      'title': ?title,
+      if (language != null) 'language': language.wire,
+    });
+    return SessionDetail.fromJson(
+      await _json(
+        dio.post(
+          '/sessions',
+          data: build(),
+          // FormData is single-use; the refresh-retry path rebuilds it.
+          options: Options(extra: {_kBodyFactory: build}),
+          onSendProgress: onProgress,
+        ),
+      ),
+    );
   }
 
   Future<CursorPage<SessionSummary>> listSessions({String? q, bool? pinned, int limit = 20, String? cursor}) async {
-    final json = await _json(dio.get('/sessions', queryParameters: {
-      if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
-      if (pinned == true) 'pinned': true,
-      'limit': limit,
-      'cursor': ?cursor,
-    }));
+    final json = await _json(
+      dio.get(
+        '/sessions',
+        queryParameters: {
+          if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+          if (pinned == true) 'pinned': true,
+          'limit': limit,
+          'cursor': ?cursor,
+        },
+      ),
+    );
     return CursorPage.fromJson(json, SessionSummary.fromJson);
   }
 
   Future<SessionDetail> getSession(String id) async => SessionDetail.fromJson(await _json(dio.get('/sessions/$id')));
 
   Future<SessionSummary> updateSession(String id, {String? title, bool? pinned, List<String>? tags}) async =>
-      SessionSummary.fromJson(await _json(dio.patch('/sessions/$id', data: {
-        'title': ?title,
-        'pinned': ?pinned,
-        'tags': ?tags,
-      })));
+      SessionSummary.fromJson(
+        await _json(dio.patch('/sessions/$id', data: {'title': ?title, 'pinned': ?pinned, 'tags': ?tags})),
+      );
 
   Future<void> deleteSession(String id) => _empty(dio.delete('/sessions/$id'));
 
@@ -243,16 +249,24 @@ class ApiClient {
   }
 
   Future<Analysis> createAnalysis(String sessionId, AnalysisKind kind, {AvaLanguage? language}) async =>
-      Analysis.fromJson(await _json(dio.post('/sessions/$sessionId/analyses', data: {
-        'kind': kind.wire,
-        if (language != null) 'language': language.wire,
-      })));
+      Analysis.fromJson(
+        await _json(
+          dio.post(
+            '/sessions/$sessionId/analyses',
+            data: {'kind': kind.wire, if (language != null) 'language': language.wire},
+          ),
+        ),
+      );
 
   Future<MessageExchange> createMessage(String sessionId, String content, {AvaLanguage? language}) async =>
-      MessageExchange.fromJson(await _json(dio.post('/sessions/$sessionId/messages', data: {
-        'content': content,
-        if (language != null) 'language': language.wire,
-      })));
+      MessageExchange.fromJson(
+        await _json(
+          dio.post(
+            '/sessions/$sessionId/messages',
+            data: {'content': content, if (language != null) 'language': language.wire},
+          ),
+        ),
+      );
 
   void dispose() {
     _expired.close();
@@ -276,9 +290,8 @@ class _AuthInterceptor extends Interceptor {
   @override
   Future<void> onError(DioException err, ErrorInterceptorHandler handler) async {
     final options = err.requestOptions;
-    final eligible = err.response?.statusCode == 401 &&
-        options.extra[_kNoAuth] != true &&
-        options.extra[_kRetried] != true;
+    final eligible =
+        err.response?.statusCode == 401 && options.extra[_kNoAuth] != true && options.extra[_kRetried] != true;
     if (!eligible) return handler.next(err);
 
     final refreshed = await client.refresh();

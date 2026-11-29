@@ -19,7 +19,10 @@ class SplashScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Hero(tag: 'ava-iris-mark', child: IrisView(state: IrisState.idle, size: 96)),
+            const Hero(
+              tag: 'ava-iris-mark',
+              child: IrisView(state: IrisState.idle, size: 96),
+            ),
             const SizedBox(height: AvaSpace.s5),
             Text(context.l10n.splashLoading, style: ava.text.small),
           ],

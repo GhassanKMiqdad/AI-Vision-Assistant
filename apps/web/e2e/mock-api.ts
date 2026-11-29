@@ -1,0 +1,371 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import type { Page, Route } from "@playwright/test";
+import type {
+  Analysis,
+  AnalysisKind,
+  Capabilities,
+  Language,
+  Message,
+  Mode,
+  SessionDetail,
+  SessionSummary,
+  User,
+} from "../src/lib/api/types";
+
+/**
+ * In-browser fake of the v1 API (docs/architecture/API_SPECIFICATION.md), so the
+ * e2e suite runs without the FastAPI service. It also enforces the client
+ * contract: X-AVA-Client on every request and X-AVA-CSRF on unsafe methods.
+ */
+export const FIXTURE_JPEG = readFileSync(resolve(__dirname, "fixtures/storefront.jpg"));
+export const FIXTURE_PATH = resolve(__dirname, "fixtures/storefront.jpg");
+
+export interface MockOptions {
+  authed?: boolean;
+  visionMode?: Mode | "unavailable";
+  /** Pre-existing archive entries. */
+  seed?: number;
+  /** Make POST /sessions/{id}/messages fail once with 502. */
+  failNextMessage?: boolean;
+}
+
+export interface MockState {
+  authed: boolean;
+  user: User;
+  sessions: SessionDetail[];
+  calls: { method: string; path: string }[];
+  violations: string[];
+  failNextMessage: boolean;
+}
+
+let seq = 0;
+const uuid = () => {
+  seq += 1;
+  const hex = (seq * 2654435761).toString(16).padStart(8, "0").slice(-8);
+  return `${hex}-4a1b-4c2d-8e3f-${String(seq).padStart(12, "0")}`;
+};
+const now = () => new Date(Date.UTC(2026, 10, 28, 9, 30 + seq)).toISOString();
+
+const W = 1600;
+const H = 1200;
+
+function measurements() {
+  return {
+    width: W,
+    height: H,
+    aspect_ratio: W / H,
+    mean_brightness: 0.34,
+    contrast: 0.41,
+    sharpness: 0.72,
+    dominant_colors: [
+      { hex: "#2b3631", ratio: 0.46 },
+      { hex: "#d79a55", ratio: 0.17 },
+      { hex: "#121714", ratio: 0.12 },
+      { hex: "#7f9566", ratio: 0.07 },
+      { hex: "#d9d4c7", ratio: 0.05 },
+    ],
+    orientation: "landscape" as const,
+  };
+}
+
+const COPY = {
+  en: {
+    summary:
+      "A narrow café storefront at dusk. A lit window with two pendant lamps sits to the left of a dark green door; a bicycle leans against the wall and an olive tree stands in a terracotta pot.",
+    objects: ["Shop sign “CAFÉ LUMEN”", "Bicycle", "Olive tree in a pot", "Window with pendant lamps", "Door with an OPEN sign", "Cups on a shelf"],
+    warning: "Object positions are approximate.",
+    answer: "The sign above the window reads “CAFÉ LUMEN”, with “مقهى لومن” beneath it in Arabic. The door sign says OPEN.",
+    basicSummary: "Landscape image, 1600×1200. Mostly dark green and amber tones; medium-low brightness, moderate contrast. Text was detected in 4 lines.",
+    basicAnswer: "No vision model is configured, so I can’t look at the image. From the extracted text: “CAFÉ LUMEN”, “مقهى لومن”, “OPEN”, “مفتوح”.",
+    title: "Café storefront",
+  },
+  ar: {
+    summary:
+      "واجهة مقهى ضيّقة عند الغروب. نافذة مضاءة بمصباحين معلّقين إلى يسار باب أخضر داكن، ودرّاجة مسنودة إلى الجدار، وشجرة زيتون في أصيص فخاري.",
+    objects: ["لافتة المحل «CAFÉ LUMEN»", "درّاجة هوائية", "شجرة زيتون في أصيص", "نافذة بمصابيح معلّقة", "باب عليه لافتة «مفتوح»", "أكواب على رفّ"],
+    warning: "مواضع العناصر تقريبية.",
+    answer: "تقول اللافتة فوق النافذة «CAFÉ LUMEN» وتحتها بالعربية «مقهى لومن»، أما لافتة الباب فتقول «مفتوح».",
+    basicSummary: "صورة أفقية بأبعاد 1600×1200. تغلب عليها درجات الأخضر الداكن والكهرماني، وسطوعها متوسط إلى منخفض وتباينها معتدل. رُصد نص في 4 أسطر.",
+    basicAnswer: "لم يُضبط نموذج رؤية، لذا لا يمكنني النظر إلى الصورة. من النص المستخرج: «CAFÉ LUMEN» و«مقهى لومن» و«OPEN» و«مفتوح».",
+    title: "واجهة مقهى",
+  },
+};
+
+const BOXES = [
+  { x: 0.2375, y: 0.125, w: 0.525, h: 0.125 },
+  { x: 0.09, y: 0.67, w: 0.322, h: 0.233 },
+  { x: 0.7675, y: 0.498, w: 0.1525, h: 0.385 },
+  { x: 0.12, y: 0.31, w: 0.36, h: 0.447 },
+  { x: 0.52, y: 0.31, w: 0.196, h: 0.577 },
+  null,
+];
+
+const TEXT = [
+  { text: "CAFÉ LUMEN", box: { x: 0.3156, y: 0.1417, w: 0.369, h: 0.0583 }, language: "en" as const, confidence: 0.97 },
+  { text: "مقهى لومن", box: { x: 0.45, y: 0.21, w: 0.1, h: 0.036 }, language: "ar" as const, confidence: 0.88 },
+  { text: "OPEN", box: { x: 0.5875, y: 0.439, w: 0.0625, h: 0.025 }, language: "en" as const, confidence: 0.95 },
+  { text: "مفتوح", box: { x: 0.6, y: 0.468, w: 0.0375, h: 0.022 }, language: "ar" as const, confidence: 0.81 },
+];
+
+function makeAnalysis(sessionId: string, kind: AnalysisKind, lang: Language, mode: Mode): Analysis {
+  const c = COPY[lang];
+  const live = mode !== "basic";
+  const text_blocks = TEXT.map((t, i) => ({ ...t, line_index: i }));
+  const provider =
+    kind === "ocr"
+      ? { provider: "tesseract", model: "tesseract 5.3 ara+eng", mode: "live" as Mode }
+      : live
+        ? { provider: "ollama", model: "qwen2.5vl:7b", mode }
+        : { provider: "basic", model: null, mode: "basic" as Mode };
+  return {
+    id: uuid(),
+    session_id: sessionId,
+    kind,
+    status: "completed",
+    language: lang,
+    provider,
+    result: {
+      summary: kind === "ocr" ? null : live ? c.summary : c.basicSummary,
+      objects:
+        kind === "describe" && live
+          ? c.objects.map((label, i) => ({ label, confidence: [0.94, 0.91, 0.86, 0.83, 0.79, null][i], box: BOXES[i], source: "vlm" as const }))
+          : [],
+      text_blocks: kind === "describe" && live ? [] : text_blocks,
+      full_text: TEXT.map((t) => t.text).join("\n"),
+      document:
+        kind === "document"
+          ? {
+              doc_type: "unknown",
+              pages: 1,
+              fields: [
+                { key: lang === "ar" ? "اسم المحل" : "Business name", value: "CAFÉ LUMEN", kind: "text", confidence: 0.92 },
+                { key: lang === "ar" ? "الحالة" : "Status", value: "OPEN", kind: "text", confidence: 0.9 },
+              ],
+            }
+          : null,
+      tags: lang === "ar" ? ["مقهى", "واجهة", "مساء"] : ["café", "storefront", "dusk"],
+      measurements: measurements(),
+      quality: { ocr_mean_confidence: kind === "describe" && live ? null : 0.9, low_light: true, blurry: false, low_resolution: false, notes: [] },
+      warnings: live && kind === "describe" ? [c.warning] : [],
+    },
+    error: null,
+    created_at: now(),
+    completed_at: now(),
+    duration_ms: kind === "ocr" ? 640 : 2380,
+  };
+}
+
+function summary(s: SessionDetail): SessionSummary {
+  const { image: _i, analyses: _a, messages: _m, ...rest } = s;
+  void _i;
+  void _a;
+  void _m;
+  return rest;
+}
+
+function newSession(title: string, lang: Language, extra: Partial<SessionDetail> = {}): SessionDetail {
+  const id = uuid();
+  return {
+    id,
+    title,
+    pinned: false,
+    tags: [],
+    source_kind: "image",
+    preview_url: `/api/v1/sessions/${id}/image`,
+    snippet: null,
+    analysis_count: 0,
+    message_count: 0,
+    created_at: now(),
+    updated_at: now(),
+    image: {
+      mime_type: "image/jpeg",
+      original_mime_type: "image/jpeg",
+      width: W,
+      height: H,
+      size_bytes: FIXTURE_JPEG.length,
+      page_count: null,
+      sha256: "0".repeat(64),
+      exif_stripped: true,
+    },
+    analyses: [],
+    messages: [],
+    ...extra,
+  };
+}
+
+const SEED_TITLES = {
+  en: ["Receipt, Thursday lunch", "Street sign near the station", "Lecture whiteboard", "Medicine label", "Menu at the corner bakery", "Train timetable"],
+  ar: ["إيصال غداء الخميس", "لافتة قرب المحطة", "سبّورة المحاضرة", "ملصق الدواء", "قائمة المخبز", "جدول القطارات"],
+};
+
+export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}): Promise<MockState> {
+  const visionMode = opts.visionMode ?? "live";
+  const state: MockState = {
+    authed: opts.authed ?? false,
+    user: { id: uuid(), email: "rana@example.com", display_name: lang === "ar" ? "رنا" : "Rana", locale: lang, created_at: "2026-09-14T08:00:00Z" },
+    sessions: [],
+    calls: [],
+    violations: [],
+    failNextMessage: opts.failNextMessage ?? false,
+  };
+  for (let i = 0; i < (opts.seed ?? 0); i++) {
+    const s = newSession(SEED_TITLES[lang][i % 6], lang, {
+      tags: i % 2 ? [lang === "ar" ? "مستندات" : "documents"] : [lang === "ar" ? "شارع" : "street"],
+      pinned: i === 0,
+      snippet: lang === "ar" ? "نص مستخرج من الصورة، السطر الأول." : "Extracted text, first line of the reading.",
+      analysis_count: 1 + (i % 3),
+      message_count: 2 * (i % 2),
+    });
+    state.sessions.unshift(s);
+  }
+
+  const caps: Capabilities = {
+    vision: {
+      provider: visionMode === "live" ? "ollama" : visionMode === "unavailable" ? "none" : "basic",
+      model: visionMode === "live" ? "qwen2.5vl:7b" : null,
+      mode: visionMode,
+      languages: ["ar", "en"],
+      note: null,
+    },
+    ocr: { provider: "tesseract", model: "tesseract 5.3 ara+eng", mode: "live", languages: ["ar", "en"], note: null },
+    detection: { provider: "none", model: null, mode: "unavailable", languages: [], note: null },
+    limits: { max_upload_bytes: 15 * 1024 * 1024, accepted_mime_types: ["image/jpeg", "image/png", "image/webp", "application/pdf"], max_pdf_pages: 10, max_question_chars: 2000 },
+  };
+
+  const json = (route: Route, status: number, body: unknown) =>
+    route.fulfill({ status, contentType: "application/json", headers: { "X-Request-ID": "req-test" }, body: JSON.stringify(body) });
+  const err = (route: Route, status: number, code: string, message = code) =>
+    json(route, status, { error: { code, message, details: null, request_id: "req-test" } });
+
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname.replace(/^\/api\/v1/, "");
+    const method = req.method();
+    const headers = req.headers();
+    state.calls.push({ method, path });
+    if (headers["x-ava-client"] !== "web") state.violations.push(`missing X-AVA-Client on ${method} ${path}`);
+    if (!["GET", "HEAD"].includes(method) && headers["x-ava-csrf"] !== "1") {
+      state.violations.push(`missing CSRF on ${method} ${path}`);
+      return err(route, 403, "forbidden");
+    }
+
+    if (path === "/capabilities") return json(route, 200, caps);
+    if (path === "/health") return json(route, 200, { status: "ok", version: "test", database: "ok" });
+
+    if (path === "/auth/login" || path === "/auth/register") {
+      const body = req.postDataJSON() as { email: string; password: string; display_name?: string };
+      if (path === "/auth/login" && body.password !== "correct horse battery") return err(route, 401, "unauthorized");
+      state.authed = true;
+      state.user = { ...state.user, email: body.email, display_name: body.display_name ?? state.user.display_name };
+      return json(route, path === "/auth/login" ? 200 : 201, {
+        user: state.user,
+        access_token: "x",
+        refresh_token: null,
+        token_type: "bearer",
+        expires_in: 900,
+      });
+    }
+    if (path === "/auth/refresh") return state.authed ? json(route, 200, { user: state.user, access_token: "x", refresh_token: null, token_type: "bearer", expires_in: 900 }) : err(route, 401, "unauthorized");
+    if (path === "/auth/logout") {
+      state.authed = false;
+      return route.fulfill({ status: 204 });
+    }
+
+    if (!state.authed) return err(route, 401, "unauthorized");
+
+    if (path === "/me") {
+      if (method === "GET") return json(route, 200, state.user);
+      if (method === "PATCH") {
+        state.user = { ...state.user, ...(req.postDataJSON() as object) };
+        return json(route, 200, state.user);
+      }
+      if (method === "DELETE") {
+        state.authed = false;
+        state.sessions = [];
+        return route.fulfill({ status: 204 });
+      }
+    }
+
+    if (path === "/sessions" && method === "GET") {
+      const q = url.searchParams.get("q")?.toLowerCase();
+      const pinned = url.searchParams.get("pinned");
+      const tag = url.searchParams.get("tag");
+      const limit = Number(url.searchParams.get("limit") ?? 20);
+      const cursor = Number(url.searchParams.get("cursor") ?? 0);
+      let items = state.sessions.map(summary);
+      if (q) items = items.filter((s) => s.title.toLowerCase().includes(q) || s.snippet?.toLowerCase().includes(q));
+      if (pinned === "true") items = items.filter((s) => s.pinned);
+      if (tag) items = items.filter((s) => s.tags.includes(tag));
+      const page = items.slice(cursor, cursor + limit);
+      return json(route, 200, { items: page, next_cursor: cursor + limit < items.length ? String(cursor + limit) : null });
+    }
+    if (path === "/sessions" && method === "POST") {
+      const s = newSession(COPY[lang].title, lang);
+      state.sessions.unshift(s);
+      return json(route, 201, s);
+    }
+
+    const m = /^\/sessions\/([^/]+)(\/[a-z]+)?$/.exec(path);
+    if (m) {
+      const s = state.sessions.find((x) => x.id === m[1]);
+      if (!s) return err(route, 404, "not_found");
+      const sub = m[2];
+      if (!sub) {
+        if (method === "GET") return json(route, 200, s);
+        if (method === "PATCH") {
+          Object.assign(s, req.postDataJSON(), { updated_at: now() });
+          return json(route, 200, summary(s));
+        }
+        if (method === "DELETE") {
+          state.sessions = state.sessions.filter((x) => x.id !== s.id);
+          return route.fulfill({ status: 204 });
+        }
+      }
+      if (sub === "/image") return route.fulfill({ status: 200, contentType: "image/jpeg", body: FIXTURE_JPEG });
+      if (sub === "/analyses" && method === "POST") {
+        const body = req.postDataJSON() as { kind: AnalysisKind; language?: Language };
+        await new Promise((r) => setTimeout(r, 450));
+        const a = makeAnalysis(s.id, body.kind, body.language ?? lang, visionMode === "live" ? "live" : visionMode === "demo" ? "demo" : "basic");
+        s.analyses.push(a);
+        s.analysis_count += 1;
+        s.snippet = a.result?.summary?.split(".")[0] ?? a.result?.full_text?.split("\n")[0] ?? null;
+        return json(route, 201, a);
+      }
+      if (sub === "/messages" && method === "POST") {
+        const body = req.postDataJSON() as { content: string };
+        await new Promise((r) => setTimeout(r, 350));
+        if (state.failNextMessage) {
+          state.failNextMessage = false;
+          return err(route, 502, "provider_error");
+        }
+        const user: Message = { id: uuid(), session_id: s.id, role: "user", content: body.content, provider: null, status: "completed", error: null, created_at: now() };
+        const live = visionMode === "live";
+        const assistant: Message = {
+          id: uuid(),
+          session_id: s.id,
+          role: "assistant",
+          content: live ? COPY[lang].answer : COPY[lang].basicAnswer,
+          provider: live ? { provider: "ollama", model: "qwen2.5vl:7b", mode: "live" } : { provider: "basic", model: null, mode: "basic" },
+          status: "completed",
+          error: null,
+          created_at: now(),
+        };
+        s.messages.push(user, assistant);
+        s.message_count += 2;
+        return json(route, 201, { user_message: user, assistant_message: assistant });
+      }
+      if (sub === "/export") {
+        return route.fulfill({
+          status: 200,
+          contentType: "text/plain",
+          headers: { "Content-Disposition": `attachment; filename="session.${url.searchParams.get("format")}"` },
+          body: "export",
+        });
+      }
+    }
+    return err(route, 404, "not_found");
+  });
+  return state;
+}

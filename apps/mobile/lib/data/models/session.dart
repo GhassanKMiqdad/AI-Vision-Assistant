@@ -23,15 +23,15 @@ class Message {
   });
 
   factory Message.fromJson(Json json) => Message(
-        id: json['id'] as String,
-        sessionId: json['session_id'] as String,
-        role: MessageRole.parse(json['role']),
-        content: (json['content'] as String?) ?? '',
-        provider: json['provider'] == null ? null : ProviderRef.fromJson(asJson(json['provider'])),
-        status: AnalysisStatus.parse(json['status']),
-        error: json['error'] == null ? null : ErrorBody.fromJson(asJson(json['error'])),
-        createdAt: asDate(json['created_at']),
-      );
+    id: json['id'] as String,
+    sessionId: json['session_id'] as String,
+    role: MessageRole.parse(json['role']),
+    content: (json['content'] as String?) ?? '',
+    provider: json['provider'] == null ? null : ProviderRef.fromJson(asJson(json['provider'])),
+    status: AnalysisStatus.parse(json['status']),
+    error: json['error'] == null ? null : ErrorBody.fromJson(asJson(json['error'])),
+    createdAt: asDate(json['created_at']),
+  );
 
   final String id;
   final String sessionId;
@@ -45,32 +45,29 @@ class Message {
   bool get isFailed => status == AnalysisStatus.failed;
 
   Json toJson() => {
-        'id': id,
-        'session_id': sessionId,
-        'role': role.wire,
-        'content': content,
-        'provider': provider?.toJson(),
-        'status': status.wire,
-        'error': error?.toJson(),
-        'created_at': dateToJson(createdAt),
-      };
+    'id': id,
+    'session_id': sessionId,
+    'role': role.wire,
+    'content': content,
+    'provider': provider?.toJson(),
+    'status': status.wire,
+    'error': error?.toJson(),
+    'created_at': dateToJson(createdAt),
+  };
 }
 
 class MessageExchange {
   const MessageExchange({required this.userMessage, required this.assistantMessage});
 
   factory MessageExchange.fromJson(Json json) => MessageExchange(
-        userMessage: Message.fromJson(asJson(json['user_message'])),
-        assistantMessage: Message.fromJson(asJson(json['assistant_message'])),
-      );
+    userMessage: Message.fromJson(asJson(json['user_message'])),
+    assistantMessage: Message.fromJson(asJson(json['assistant_message'])),
+  );
 
   final Message userMessage;
   final Message assistantMessage;
 
-  Json toJson() => {
-        'user_message': userMessage.toJson(),
-        'assistant_message': assistantMessage.toJson(),
-      };
+  Json toJson() => {'user_message': userMessage.toJson(), 'assistant_message': assistantMessage.toJson()};
 }
 
 class ImageAsset {
@@ -86,15 +83,15 @@ class ImageAsset {
   });
 
   factory ImageAsset.fromJson(Json json) => ImageAsset(
-        mimeType: json['mime_type'] as String,
-        originalMimeType: (json['original_mime_type'] as String?) ?? json['mime_type'] as String,
-        width: asInt(json['width']),
-        height: asInt(json['height']),
-        sizeBytes: asInt(json['size_bytes']),
-        pageCount: asIntOrNull(json['page_count']),
-        sha256: (json['sha256'] as String?) ?? '',
-        exifStripped: (json['exif_stripped'] as bool?) ?? true,
-      );
+    mimeType: json['mime_type'] as String,
+    originalMimeType: (json['original_mime_type'] as String?) ?? json['mime_type'] as String,
+    width: asInt(json['width']),
+    height: asInt(json['height']),
+    sizeBytes: asInt(json['size_bytes']),
+    pageCount: asIntOrNull(json['page_count']),
+    sha256: (json['sha256'] as String?) ?? '',
+    exifStripped: (json['exif_stripped'] as bool?) ?? true,
+  );
 
   final String mimeType;
   final String originalMimeType;
@@ -110,15 +107,15 @@ class ImageAsset {
   String get orientation => width == height ? 'square' : (width > height ? 'landscape' : 'portrait');
 
   Json toJson() => {
-        'mime_type': mimeType,
-        'original_mime_type': originalMimeType,
-        'width': width,
-        'height': height,
-        'size_bytes': sizeBytes,
-        'page_count': pageCount,
-        'sha256': sha256,
-        'exif_stripped': exifStripped,
-      };
+    'mime_type': mimeType,
+    'original_mime_type': originalMimeType,
+    'width': width,
+    'height': height,
+    'size_bytes': sizeBytes,
+    'page_count': pageCount,
+    'sha256': sha256,
+    'exif_stripped': exifStripped,
+  };
 }
 
 class SessionSummary {
@@ -137,18 +134,18 @@ class SessionSummary {
   });
 
   factory SessionSummary.fromJson(Json json) => SessionSummary(
-        id: json['id'] as String,
-        title: (json['title'] as String?) ?? '',
-        pinned: (json['pinned'] as bool?) ?? false,
-        tags: asList(json['tags'], (e) => e as String),
-        sourceKind: (json['source_kind'] as String?) ?? 'image',
-        previewUrl: (json['preview_url'] as String?) ?? '/api/v1/sessions/${json['id']}/image',
-        snippet: json['snippet'] as String?,
-        analysisCount: asIntOrNull(json['analysis_count']) ?? 0,
-        messageCount: asIntOrNull(json['message_count']) ?? 0,
-        createdAt: asDate(json['created_at']),
-        updatedAt: asDate(json['updated_at']),
-      );
+    id: json['id'] as String,
+    title: (json['title'] as String?) ?? '',
+    pinned: (json['pinned'] as bool?) ?? false,
+    tags: asList(json['tags'], (e) => e as String),
+    sourceKind: (json['source_kind'] as String?) ?? 'image',
+    previewUrl: (json['preview_url'] as String?) ?? '/api/v1/sessions/${json['id']}/image',
+    snippet: json['snippet'] as String?,
+    analysisCount: asIntOrNull(json['analysis_count']) ?? 0,
+    messageCount: asIntOrNull(json['message_count']) ?? 0,
+    createdAt: asDate(json['created_at']),
+    updatedAt: asDate(json['updated_at']),
+  );
 
   final String id;
   final String title;
@@ -169,32 +166,32 @@ class SessionSummary {
   int get plateNumber => plateNumberFor(id);
 
   SessionSummary copyWith({bool? pinned, String? title}) => SessionSummary(
-        id: id,
-        title: title ?? this.title,
-        pinned: pinned ?? this.pinned,
-        tags: tags,
-        sourceKind: sourceKind,
-        previewUrl: previewUrl,
-        snippet: snippet,
-        analysisCount: analysisCount,
-        messageCount: messageCount,
-        createdAt: createdAt,
-        updatedAt: updatedAt,
-      );
+    id: id,
+    title: title ?? this.title,
+    pinned: pinned ?? this.pinned,
+    tags: tags,
+    sourceKind: sourceKind,
+    previewUrl: previewUrl,
+    snippet: snippet,
+    analysisCount: analysisCount,
+    messageCount: messageCount,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
 
   Json toJson() => {
-        'id': id,
-        'title': title,
-        'pinned': pinned,
-        'tags': tags,
-        'source_kind': sourceKind,
-        'preview_url': previewUrl,
-        'snippet': snippet,
-        'analysis_count': analysisCount,
-        'message_count': messageCount,
-        'created_at': dateToJson(createdAt),
-        'updated_at': dateToJson(updatedAt),
-      };
+    'id': id,
+    'title': title,
+    'pinned': pinned,
+    'tags': tags,
+    'source_kind': sourceKind,
+    'preview_url': previewUrl,
+    'snippet': snippet,
+    'analysis_count': analysisCount,
+    'message_count': messageCount,
+    'created_at': dateToJson(createdAt),
+    'updated_at': dateToJson(updatedAt),
+  };
 }
 
 int plateNumberFor(String id) {
@@ -245,12 +242,7 @@ class SessionDetail extends SessionSummary {
   final List<Analysis> analyses;
   final List<Message> messages;
 
-  SessionDetail copyWithDetail({
-    List<Analysis>? analyses,
-    List<Message>? messages,
-    bool? pinned,
-    String? title,
-  }) =>
+  SessionDetail copyWithDetail({List<Analysis>? analyses, List<Message>? messages, bool? pinned, String? title}) =>
       SessionDetail(
         id: id,
         title: title ?? this.title,
@@ -270,20 +262,18 @@ class SessionDetail extends SessionSummary {
 
   @override
   Json toJson() => {
-        ...super.toJson(),
-        'image': image.toJson(),
-        'analyses': analyses.map((a) => a.toJson()).toList(),
-        'messages': messages.map((m) => m.toJson()).toList(),
-      };
+    ...super.toJson(),
+    'image': image.toJson(),
+    'analyses': analyses.map((a) => a.toJson()).toList(),
+    'messages': messages.map((m) => m.toJson()).toList(),
+  };
 }
 
 class CursorPage<T> {
   const CursorPage({required this.items, required this.nextCursor});
 
-  factory CursorPage.fromJson(Json json, T Function(Json) item) => CursorPage(
-        items: asList(json['items'], (e) => item(asJson(e))),
-        nextCursor: json['next_cursor'] as String?,
-      );
+  factory CursorPage.fromJson(Json json, T Function(Json) item) =>
+      CursorPage(items: asList(json['items'], (e) => item(asJson(e))), nextCursor: json['next_cursor'] as String?);
 
   final List<T> items;
   final String? nextCursor;

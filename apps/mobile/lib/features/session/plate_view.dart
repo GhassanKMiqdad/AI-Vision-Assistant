@@ -18,16 +18,16 @@ import '../settings/settings_controller.dart';
 import 'speech_service.dart';
 
 String kindLabel(AppLocalizations l, AnalysisKind k) => switch (k) {
-      AnalysisKind.describe => l.kindDescribe,
-      AnalysisKind.ocr => l.kindOcr,
-      AnalysisKind.document => l.kindDocument,
-    };
+  AnalysisKind.describe => l.kindDescribe,
+  AnalysisKind.ocr => l.kindOcr,
+  AnalysisKind.document => l.kindDocument,
+};
 
 String kindTitle(AppLocalizations l, AnalysisKind k) => switch (k) {
-      AnalysisKind.describe => l.kindDescribeTitle,
-      AnalysisKind.ocr => l.kindOcrTitle,
-      AnalysisKind.document => l.kindDocumentTitle,
-    };
+  AnalysisKind.describe => l.kindDescribeTitle,
+  AnalysisKind.ocr => l.kindOcrTitle,
+  AnalysisKind.document => l.kindDocumentTitle,
+};
 
 /// A completed analysis printed as an atlas plate.
 class PlateView extends ConsumerStatefulWidget {
@@ -40,7 +40,10 @@ class PlateView extends ConsumerStatefulWidget {
     required this.onSelect,
     required this.image,
     required this.aspectRatio,
+    this.onRerun,
   });
+
+  final VoidCallback? onRerun;
 
   final Analysis analysis;
   final int plateNumber;
@@ -68,11 +71,13 @@ class _PlateViewState extends ConsumerState<PlateView> {
     final l = context.l10n;
     final header = '${l.plateNumber(formatPlateNumber(widget.plateNumber))} — ${kindTitle(l, widget.analysis.kind)}';
     final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(ShareParams(
-      text: '$header\n\n${_r.readableText}',
-      subject: header,
-      sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
-    ));
+    await SharePlus.instance.share(
+      ShareParams(
+        text: '$header\n\n${_r.readableText}',
+        subject: header,
+        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+      ),
+    );
   }
 
   Future<void> _speak(SpeechService speech) async {
@@ -128,7 +133,11 @@ class _PlateViewState extends ConsumerState<PlateView> {
       ],
       if (!r.hasRegions && (r.objects.isNotEmpty || r.textBlocks.isNotEmpty)) ...[
         const SizedBox(height: AvaSpace.s3),
-        Text(l.regionsNone, key: const ValueKey('regions-none'), style: ava.text.data.copyWith(color: p.textTertiary)),
+        Text(
+          l.regionsNone,
+          key: const ValueKey('regions-none'),
+          style: ava.text.data.copyWith(color: p.textTertiary),
+        ),
       ],
       if (r.textBlocks.isNotEmpty || (r.fullText?.isNotEmpty ?? false)) ...[
         const SizedBox(height: AvaSpace.s6),
@@ -147,7 +156,13 @@ class _PlateViewState extends ConsumerState<PlateView> {
         if (r.textBlocks.isEmpty)
           SelectableText(r.fullText!, textDirection: dir, style: type.body)
         else
-          for (final (i, b) in r.textBlocks.indexed) _TextLine(block: b, annotation: text[i], selected: widget.selectedId == text[i].id, onSelect: widget.onSelect),
+          for (final (i, b) in r.textBlocks.indexed)
+            _TextLine(
+              block: b,
+              annotation: text[i],
+              selected: widget.selectedId == text[i].id,
+              onSelect: widget.onSelect,
+            ),
       ],
       if (r.document != null) ...[
         const SizedBox(height: AvaSpace.s6),
@@ -180,34 +195,37 @@ class _PlateViewState extends ConsumerState<PlateView> {
                   padding: const EdgeInsetsDirectional.only(top: 7, end: AvaSpace.s3),
                   child: Container(width: 6, height: 6, color: p.warning),
                 ),
-                Expanded(child: Text(w, style: ava.text.small.copyWith(color: p.textPrimary))),
+                Expanded(
+                  child: Text(w, style: ava.text.small.copyWith(color: p.textPrimary)),
+                ),
               ],
             ),
           ),
       ],
       const SizedBox(height: AvaSpace.s5),
-      const HairlineDivider(),
-      Wrap(
-        spacing: AvaSpace.s1,
-        children: [
-          ToolButton(glyph: AvaGlyphKind.copy, label: l.toolCopy, onPressed: hasReadable ? _copy : null),
-          ToolButton(glyph: AvaGlyphKind.share, label: l.toolShare, onPressed: hasReadable ? _share : null),
-          ValueListenableBuilder<bool>(
-            valueListenable: speech.speaking,
-            builder: (context, speaking, _) => ToolButton(
-              glyph: speaking ? AvaGlyphKind.stop : AvaGlyphKind.speak,
-              label: speaking ? l.toolStop : l.toolListen,
+      const SizedBox(height: AvaSpace.s2),
+      ValueListenableBuilder<bool>(
+        valueListenable: speech.speaking,
+        builder: (context, speaking, _) => ToolRail(
+          tools: [
+            RailTool(AvaGlyphKind.copy, l.toolCopy, hasReadable ? _copy : null),
+            RailTool(AvaGlyphKind.share, l.toolShare, hasReadable ? _share : null),
+            RailTool(
+              speaking ? AvaGlyphKind.stop : AvaGlyphKind.speak,
+              speaking ? l.toolStop : l.toolListen,
+              hasReadable ? () => _speak(speech) : null,
               active: speaking,
-              onPressed: hasReadable ? () => _speak(speech) : null,
             ),
-          ),
-          ToolButton(
-            glyph: AvaGlyphKind.layers,
-            label: _exploded ? l.toolCollapse : l.toolExplode,
-            active: _exploded,
-            onPressed: () => setState(() => _exploded = !_exploded),
-          ),
-        ],
+            RailTool(
+              AvaGlyphKind.layers,
+              _exploded ? l.toolCollapseShort : l.toolExplodeShort,
+              () => setState(() => _exploded = !_exploded),
+              active: _exploded,
+              semanticLabel: _exploded ? l.toolCollapse : l.toolExplode,
+            ),
+            RailTool(AvaGlyphKind.retry, l.rerun, widget.onRerun),
+          ],
+        ),
       ),
       AnimatedSize(
         duration: context.motion(AvaDurations.deliberate),
@@ -231,12 +249,12 @@ class _PlateViewState extends ConsumerState<PlateView> {
   }
 
   List<String> _limitations(AppLocalizations l, AnalysisResult r) => [
-        ...r.warnings,
-        if (r.quality.lowLight) l.qualityLowLight,
-        if (r.quality.blurry) l.qualityBlurry,
-        if (r.quality.lowResolution) l.qualityLowRes,
-        ...r.quality.notes,
-      ];
+    ...r.warnings,
+    if (r.quality.lowLight) l.qualityLowLight,
+    if (r.quality.blurry) l.qualityBlurry,
+    if (r.quality.lowResolution) l.qualityLowRes,
+    ...r.quality.notes,
+  ];
 }
 
 class _TextLine extends StatelessWidget {
@@ -295,19 +313,21 @@ class _ConfidenceTick extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(formatConfidence(value), style: ava.text.data),
+        Text(formatConfidence(value), textDirection: TextDirection.ltr, style: ava.text.data),
         const SizedBox(height: 3),
         SizedBox(
           width: 32,
           height: 2,
-          child: Stack(children: [
-            Container(color: p.hairline),
-            FractionallySizedBox(
-              alignment: AlignmentDirectional.centerStart,
-              widthFactor: (value ?? 0).clamp(0, 1),
-              child: Container(color: p.lumen),
-            ),
-          ]),
+          child: Stack(
+            children: [
+              Container(color: p.hairline),
+              FractionallySizedBox(
+                alignment: AlignmentDirectional.centerStart,
+                widthFactor: (value ?? 0).clamp(0, 1),
+                child: Container(color: p.lumen),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -326,15 +346,19 @@ class _FieldRow extends StatelessWidget {
     final vLang = detectLanguage(field.value);
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(vertical: AvaSpace.s3),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.hairline))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.hairline)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(child: Text(ava.text.microCase(field.key), style: ava.text.micro)),
-              Text('${field.kind.toUpperCase()}  ${formatConfidence(field.confidence)}',
-                  style: ava.text.data.copyWith(color: p.textTertiary)),
+              Text(
+                '${field.kind.toUpperCase()}  ${formatConfidence(field.confidence)}',
+                style: ava.text.data.copyWith(color: p.textTertiary),
+              ),
             ],
           ),
           const SizedBox(height: AvaSpace.s1),
@@ -377,7 +401,11 @@ class _Measurements extends StatelessWidget {
                     children: [
                       Text(ava.text.microCase(k), style: ava.text.micro.copyWith(color: p.textTertiary)),
                       const SizedBox(height: 2),
-                      Text(v, style: ava.text.data.copyWith(color: p.textPrimary, fontSize: 14)),
+                      Text(
+                        v,
+                        textDirection: TextDirection.ltr,
+                        style: ava.text.data.copyWith(color: p.textPrimary, fontSize: 14),
+                      ),
                     ],
                   ),
                 ),
@@ -389,7 +417,8 @@ class _Measurements extends StatelessWidget {
           Text(ava.text.microCase(l.measureColors), style: ava.text.micro.copyWith(color: p.textTertiary)),
           const SizedBox(height: AvaSpace.s2),
           Semantics(
-            label: '${l.measureColors}: ${m.dominantColors.map((c) => '${c.hex} ${(c.ratio * 100).round()}%').join(', ')}',
+            label:
+                '${l.measureColors}: ${m.dominantColors.map((c) => '${c.hex} ${(c.ratio * 100).round()}%').join(', ')}',
             excludeSemantics: true,
             child: Directionality(
               textDirection: TextDirection.ltr,
@@ -399,13 +428,15 @@ class _Measurements extends StatelessWidget {
                   Container(
                     height: 14,
                     decoration: BoxDecoration(border: Border.all(color: p.hairline)),
-                    child: Row(children: [
-                      for (final c in m.dominantColors)
-                        Expanded(
-                          flex: (c.ratio * 1000).round().clamp(1, 1000),
-                          child: Container(color: _hex(c.hex)),
-                        ),
-                    ]),
+                    child: Row(
+                      children: [
+                        for (final c in m.dominantColors)
+                          Expanded(
+                            flex: (c.ratio * 1000).round().clamp(1, 1000),
+                            child: Container(color: _hex(c.hex)),
+                          ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: AvaSpace.s1),
                   Wrap(

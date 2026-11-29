@@ -52,25 +52,25 @@ class PlateHeader extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: AvaSpace.s3,
-            runSpacing: AvaSpace.s1,
-            children: [
-              Wrap(
-                spacing: AvaSpace.s3,
-                crossAxisAlignment: WrapCrossAlignment.end,
-                children: [
-                  Text(
-                    '${l.plateNumber(formatPlateNumber(plateNumber))} · ${sequence.toString().padLeft(2, '0')}',
-                    style: ava.text.data.copyWith(color: p.textPrimary),
-                  ),
-                  Text(ava.text.microCase(kindLabel), style: ava.text.micro.copyWith(color: p.lumen)),
-                ],
-              ),
-              Text(formatStamp(date), style: ava.text.data.copyWith(color: p.textTertiary)),
-            ],
-          ),
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.end,
+              spacing: AvaSpace.s3,
+              runSpacing: AvaSpace.s1,
+              children: [
+                Wrap(
+                  spacing: AvaSpace.s3,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  children: [
+                    Text(
+                      '${l.plateNumber(formatPlateNumber(plateNumber))} · ${sequence.toString().padLeft(2, '0')}',
+                      style: ava.text.data.copyWith(color: p.textPrimary),
+                    ),
+                    Text(ava.text.microCase(kindLabel), style: ava.text.micro.copyWith(color: p.lumen)),
+                  ],
+                ),
+                Text(formatStamp(date), style: ava.text.data.copyWith(color: p.textTertiary)),
+              ],
+            ),
           ),
           const SizedBox(height: AvaSpace.s3),
           Semantics(header: true, child: Text(title, style: ava.text.displayL)),

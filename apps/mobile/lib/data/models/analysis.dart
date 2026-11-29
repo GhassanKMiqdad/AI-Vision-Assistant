@@ -8,10 +8,10 @@ enum AnalysisKind {
   document;
 
   static AnalysisKind parse(Object? v) => switch (v) {
-        'ocr' => AnalysisKind.ocr,
-        'document' => AnalysisKind.document,
-        _ => AnalysisKind.describe,
-      };
+    'ocr' => AnalysisKind.ocr,
+    'document' => AnalysisKind.document,
+    _ => AnalysisKind.describe,
+  };
   String get wire => name;
 }
 
@@ -29,10 +29,10 @@ class ProviderRef {
   const ProviderRef({required this.provider, required this.model, required this.mode});
 
   factory ProviderRef.fromJson(Json json) => ProviderRef(
-        provider: (json['provider'] as String?) ?? 'none',
-        model: json['model'] as String?,
-        mode: ProviderMode.parse(json['mode']),
-      );
+    provider: (json['provider'] as String?) ?? 'none',
+    model: json['model'] as String?,
+    mode: ProviderMode.parse(json['mode']),
+  );
 
   final String provider;
   final String? model;
@@ -45,12 +45,8 @@ class ProviderRef {
 class Box {
   const Box({required this.x, required this.y, required this.w, required this.h});
 
-  factory Box.fromJson(Json json) => Box(
-        x: asDouble(json['x']),
-        y: asDouble(json['y']),
-        w: asDouble(json['w']),
-        h: asDouble(json['h']),
-      );
+  factory Box.fromJson(Json json) =>
+      Box(x: asDouble(json['x']), y: asDouble(json['y']), w: asDouble(json['w']), h: asDouble(json['h']));
 
   static Box? fromJsonOrNull(Object? v) => v == null ? null : Box.fromJson(asJson(v));
 
@@ -69,11 +65,11 @@ class DetectedObject {
   const DetectedObject({required this.label, this.confidence, this.box, required this.source});
 
   factory DetectedObject.fromJson(Json json) => DetectedObject(
-        label: json['label'] as String,
-        confidence: asDoubleOrNull(json['confidence']),
-        box: Box.fromJsonOrNull(json['box']),
-        source: (json['source'] as String?) ?? 'vlm',
-      );
+    label: json['label'] as String,
+    confidence: asDoubleOrNull(json['confidence']),
+    box: Box.fromJsonOrNull(json['box']),
+    source: (json['source'] as String?) ?? 'vlm',
+  );
 
   final String label;
   final double? confidence;
@@ -82,30 +78,19 @@ class DetectedObject {
   /// `"vlm" | "detector"`.
   final String source;
 
-  Json toJson() => {
-        'label': label,
-        'confidence': confidence,
-        'box': box?.toJson(),
-        'source': source,
-      };
+  Json toJson() => {'label': label, 'confidence': confidence, 'box': box?.toJson(), 'source': source};
 }
 
 class TextBlock {
-  const TextBlock({
-    required this.text,
-    this.confidence,
-    this.box,
-    this.language,
-    required this.lineIndex,
-  });
+  const TextBlock({required this.text, this.confidence, this.box, this.language, required this.lineIndex});
 
   factory TextBlock.fromJson(Json json) => TextBlock(
-        text: json['text'] as String,
-        confidence: asDoubleOrNull(json['confidence']),
-        box: Box.fromJsonOrNull(json['box']),
-        language: json['language'] as String?,
-        lineIndex: asIntOrNull(json['line_index']) ?? 0,
-      );
+    text: json['text'] as String,
+    confidence: asDoubleOrNull(json['confidence']),
+    box: Box.fromJsonOrNull(json['box']),
+    language: json['language'] as String?,
+    lineIndex: asIntOrNull(json['line_index']) ?? 0,
+  );
 
   final String text;
   final double? confidence;
@@ -116,23 +101,23 @@ class TextBlock {
   final int lineIndex;
 
   Json toJson() => {
-        'text': text,
-        'confidence': confidence,
-        'box': box?.toJson(),
-        'language': language,
-        'line_index': lineIndex,
-      };
+    'text': text,
+    'confidence': confidence,
+    'box': box?.toJson(),
+    'language': language,
+    'line_index': lineIndex,
+  };
 }
 
 class DocumentField {
   const DocumentField({required this.key, required this.value, required this.kind, this.confidence});
 
   factory DocumentField.fromJson(Json json) => DocumentField(
-        key: json['key'] as String,
-        value: json['value'] as String,
-        kind: (json['kind'] as String?) ?? 'text',
-        confidence: asDoubleOrNull(json['confidence']),
-      );
+    key: json['key'] as String,
+    value: json['value'] as String,
+    kind: (json['kind'] as String?) ?? 'text',
+    confidence: asDoubleOrNull(json['confidence']),
+  );
 
   final String key;
   final String value;
@@ -148,20 +133,16 @@ class DocumentStructure {
   const DocumentStructure({required this.docType, required this.fields, required this.pages});
 
   factory DocumentStructure.fromJson(Json json) => DocumentStructure(
-        docType: json['doc_type'] as String?,
-        fields: asList(json['fields'], (e) => DocumentField.fromJson(asJson(e))),
-        pages: asIntOrNull(json['pages']) ?? 1,
-      );
+    docType: json['doc_type'] as String?,
+    fields: asList(json['fields'], (e) => DocumentField.fromJson(asJson(e))),
+    pages: asIntOrNull(json['pages']) ?? 1,
+  );
 
   final String? docType;
   final List<DocumentField> fields;
   final int pages;
 
-  Json toJson() => {
-        'doc_type': docType,
-        'fields': fields.map((f) => f.toJson()).toList(),
-        'pages': pages,
-      };
+  Json toJson() => {'doc_type': docType, 'fields': fields.map((f) => f.toJson()).toList(), 'pages': pages};
 }
 
 class DominantColor {
@@ -186,15 +167,15 @@ class ImageMeasurements {
   });
 
   factory ImageMeasurements.fromJson(Json json) => ImageMeasurements(
-        width: asInt(json['width']),
-        height: asInt(json['height']),
-        aspectRatio: asDouble(json['aspect_ratio']),
-        meanBrightness: asDouble(json['mean_brightness']),
-        contrast: asDouble(json['contrast']),
-        sharpness: asDoubleOrNull(json['sharpness']),
-        dominantColors: asList(json['dominant_colors'], (e) => DominantColor.fromJson(asJson(e))),
-        orientation: (json['orientation'] as String?) ?? 'landscape',
-      );
+    width: asInt(json['width']),
+    height: asInt(json['height']),
+    aspectRatio: asDouble(json['aspect_ratio']),
+    meanBrightness: asDouble(json['mean_brightness']),
+    contrast: asDouble(json['contrast']),
+    sharpness: asDoubleOrNull(json['sharpness']),
+    dominantColors: asList(json['dominant_colors'], (e) => DominantColor.fromJson(asJson(e))),
+    orientation: (json['orientation'] as String?) ?? 'landscape',
+  );
 
   final int width;
   final int height;
@@ -206,15 +187,15 @@ class ImageMeasurements {
   final String orientation;
 
   Json toJson() => {
-        'width': width,
-        'height': height,
-        'aspect_ratio': aspectRatio,
-        'mean_brightness': meanBrightness,
-        'contrast': contrast,
-        'sharpness': sharpness,
-        'dominant_colors': dominantColors.map((c) => c.toJson()).toList(),
-        'orientation': orientation,
-      };
+    'width': width,
+    'height': height,
+    'aspect_ratio': aspectRatio,
+    'mean_brightness': meanBrightness,
+    'contrast': contrast,
+    'sharpness': sharpness,
+    'dominant_colors': dominantColors.map((c) => c.toJson()).toList(),
+    'orientation': orientation,
+  };
 }
 
 class QualityReport {
@@ -227,15 +208,20 @@ class QualityReport {
   });
 
   factory QualityReport.fromJson(Json json) => QualityReport(
-        ocrMeanConfidence: asDoubleOrNull(json['ocr_mean_confidence']),
-        lowLight: (json['low_light'] as bool?) ?? false,
-        blurry: (json['blurry'] as bool?) ?? false,
-        lowResolution: (json['low_resolution'] as bool?) ?? false,
-        notes: asList(json['notes'], (e) => e as String),
-      );
+    ocrMeanConfidence: asDoubleOrNull(json['ocr_mean_confidence']),
+    lowLight: (json['low_light'] as bool?) ?? false,
+    blurry: (json['blurry'] as bool?) ?? false,
+    lowResolution: (json['low_resolution'] as bool?) ?? false,
+    notes: asList(json['notes'], (e) => e as String),
+  );
 
-  static const QualityReport empty =
-      QualityReport(ocrMeanConfidence: null, lowLight: false, blurry: false, lowResolution: false, notes: []);
+  static const QualityReport empty = QualityReport(
+    ocrMeanConfidence: null,
+    lowLight: false,
+    blurry: false,
+    lowResolution: false,
+    notes: [],
+  );
 
   final double? ocrMeanConfidence;
   final bool lowLight;
@@ -244,12 +230,12 @@ class QualityReport {
   final List<String> notes;
 
   Json toJson() => {
-        'ocr_mean_confidence': ocrMeanConfidence,
-        'low_light': lowLight,
-        'blurry': blurry,
-        'low_resolution': lowResolution,
-        'notes': notes,
-      };
+    'ocr_mean_confidence': ocrMeanConfidence,
+    'low_light': lowLight,
+    'blurry': blurry,
+    'low_resolution': lowResolution,
+    'notes': notes,
+  };
 }
 
 class AnalysisResult {
@@ -266,16 +252,16 @@ class AnalysisResult {
   });
 
   factory AnalysisResult.fromJson(Json json) => AnalysisResult(
-        summary: json['summary'] as String?,
-        objects: asList(json['objects'], (e) => DetectedObject.fromJson(asJson(e))),
-        textBlocks: asList(json['text_blocks'], (e) => TextBlock.fromJson(asJson(e))),
-        fullText: json['full_text'] as String?,
-        document: json['document'] == null ? null : DocumentStructure.fromJson(asJson(json['document'])),
-        tags: asList(json['tags'], (e) => e as String),
-        measurements: ImageMeasurements.fromJson(asJson(json['measurements'])),
-        quality: json['quality'] == null ? QualityReport.empty : QualityReport.fromJson(asJson(json['quality'])),
-        warnings: asList(json['warnings'], (e) => e as String),
-      );
+    summary: json['summary'] as String?,
+    objects: asList(json['objects'], (e) => DetectedObject.fromJson(asJson(e))),
+    textBlocks: asList(json['text_blocks'], (e) => TextBlock.fromJson(asJson(e))),
+    fullText: json['full_text'] as String?,
+    document: json['document'] == null ? null : DocumentStructure.fromJson(asJson(json['document'])),
+    tags: asList(json['tags'], (e) => e as String),
+    measurements: ImageMeasurements.fromJson(asJson(json['measurements'])),
+    quality: json['quality'] == null ? QualityReport.empty : QualityReport.fromJson(asJson(json['quality'])),
+    warnings: asList(json['warnings'], (e) => e as String),
+  );
 
   final String? summary;
   final List<DetectedObject> objects;
@@ -288,8 +274,7 @@ class AnalysisResult {
   final List<String> warnings;
 
   /// Only regions the model actually returned. We never draw boxes it didn't.
-  bool get hasRegions =>
-      objects.any((o) => o.box?.isValid ?? false) || textBlocks.any((t) => t.box?.isValid ?? false);
+  bool get hasRegions => objects.any((o) => o.box?.isValid ?? false) || textBlocks.any((t) => t.box?.isValid ?? false);
 
   /// The text a reader would copy, share or hear, in reading order.
   String get readableText {
@@ -299,23 +284,22 @@ class AnalysisResult {
         fullText!.trim()
       else if (textBlocks.isNotEmpty)
         textBlocks.map((b) => b.text).join('\n'),
-      if (document != null)
-        ...document!.fields.map((f) => '${f.key}: ${f.value}'),
+      if (document != null) ...document!.fields.map((f) => '${f.key}: ${f.value}'),
     ];
     return parts.join('\n\n');
   }
 
   Json toJson() => {
-        'summary': summary,
-        'objects': objects.map((o) => o.toJson()).toList(),
-        'text_blocks': textBlocks.map((t) => t.toJson()).toList(),
-        'full_text': fullText,
-        'document': document?.toJson(),
-        'tags': tags,
-        'measurements': measurements.toJson(),
-        'quality': quality.toJson(),
-        'warnings': warnings,
-      };
+    'summary': summary,
+    'objects': objects.map((o) => o.toJson()).toList(),
+    'text_blocks': textBlocks.map((t) => t.toJson()).toList(),
+    'full_text': fullText,
+    'document': document?.toJson(),
+    'tags': tags,
+    'measurements': measurements.toJson(),
+    'quality': quality.toJson(),
+    'warnings': warnings,
+  };
 }
 
 class Analysis {
@@ -368,16 +352,16 @@ class Analysis {
   bool get isFailed => status == AnalysisStatus.failed;
 
   Json toJson() => {
-        'id': id,
-        'session_id': sessionId,
-        'kind': kind.wire,
-        'status': status.wire,
-        'language': language.wire,
-        'provider': provider.toJson(),
-        'result': result?.toJson(),
-        'error': error?.toJson(),
-        'created_at': dateToJson(createdAt),
-        'completed_at': completedAt == null ? null : dateToJson(completedAt!),
-        'duration_ms': durationMs,
-      };
+    'id': id,
+    'session_id': sessionId,
+    'kind': kind.wire,
+    'status': status.wire,
+    'language': language.wire,
+    'provider': provider.toJson(),
+    'result': result?.toJson(),
+    'error': error?.toJson(),
+    'created_at': dateToJson(createdAt),
+    'completed_at': completedAt == null ? null : dateToJson(completedAt!),
+    'duration_ms': durationMs,
+  };
 }

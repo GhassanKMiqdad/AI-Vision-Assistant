@@ -672,4 +672,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get speechUnavailable =>
       'Speech isn’t available for this language on this device.';
+
+  @override
+  String get toolExplodeShort => 'Explode';
+
+  @override
+  String get toolCollapseShort => 'Collapse';
+
+  @override
+  String readingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count readings',
+      one: '1 reading',
+      zero: 'no readings',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String questionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions',
+      one: '1 question',
+      zero: 'no questions',
+    );
+    return '$_temp0';
+  }
 }

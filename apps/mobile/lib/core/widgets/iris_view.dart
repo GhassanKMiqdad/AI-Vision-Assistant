@@ -12,31 +12,31 @@ enum IrisState { idle, armed, ingest, analysing, resolved, error }
 
 extension IrisStateX on IrisState {
   double get aperture => switch (this) {
-        IrisState.idle => AvaIrisApertures.idle,
-        IrisState.armed => AvaIrisApertures.armed,
-        IrisState.ingest => AvaIrisApertures.ingest,
-        IrisState.analysing => AvaIrisApertures.analysing,
-        IrisState.resolved => AvaIrisApertures.resolved,
-        IrisState.error => AvaIrisApertures.error,
-      };
+    IrisState.idle => AvaIrisApertures.idle,
+    IrisState.armed => AvaIrisApertures.armed,
+    IrisState.ingest => AvaIrisApertures.ingest,
+    IrisState.analysing => AvaIrisApertures.analysing,
+    IrisState.resolved => AvaIrisApertures.resolved,
+    IrisState.error => AvaIrisApertures.error,
+  };
 
   String describe(AppLocalizations l) => switch (this) {
-        IrisState.idle => l.irisIdle,
-        IrisState.armed => l.irisArmed,
-        IrisState.ingest => l.irisIngest,
-        IrisState.analysing => l.irisAnalysing,
-        IrisState.resolved => l.irisResolved,
-        IrisState.error => l.irisError,
-      };
+    IrisState.idle => l.irisIdle,
+    IrisState.armed => l.irisArmed,
+    IrisState.ingest => l.irisIngest,
+    IrisState.analysing => l.irisAnalysing,
+    IrisState.resolved => l.irisResolved,
+    IrisState.error => l.irisError,
+  };
 
   String status(AppLocalizations l) => switch (this) {
-        IrisState.idle => l.statusIdle,
-        IrisState.armed => l.statusArmed,
-        IrisState.ingest => l.statusIngest,
-        IrisState.analysing => l.statusAnalysing,
-        IrisState.resolved => l.statusResolved,
-        IrisState.error => l.statusError,
-      };
+    IrisState.idle => l.statusIdle,
+    IrisState.armed => l.statusArmed,
+    IrisState.ingest => l.statusIngest,
+    IrisState.analysing => l.statusAnalysing,
+    IrisState.resolved => l.statusResolved,
+    IrisState.error => l.statusError,
+  };
 }
 
 /// Seven-blade aperture, painted in 2.5D. It is both the system-state
@@ -81,13 +81,16 @@ class IrisView extends StatefulWidget {
 }
 
 class _IrisViewState extends State<IrisView> with TickerProviderStateMixin {
-  late final AnimationController _aperture =
-      AnimationController(vsync: this, value: widget.state.aperture);
+  late final AnimationController _aperture = AnimationController(vsync: this, value: widget.state.aperture);
   late final AnimationController _breath = AnimationController(vsync: this, duration: AvaDurations.breath);
-  late final AnimationController _detent =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 520 * AvaMotion.detentSteps));
-  late final AnimationController _tremor =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
+  late final AnimationController _detent = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520 * AvaMotion.detentSteps),
+  );
+  late final AnimationController _tremor = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 380),
+  );
 
   bool _reduced = false;
   double _detentBase = 0;
@@ -130,9 +133,7 @@ class _IrisViewState extends State<IrisView> with TickerProviderStateMixin {
     }
     switch (to) {
       case IrisState.ingest:
-        _aperture
-            .animateTo(1, duration: AvaDurations.quick, curve: AvaCurves.shutter)
-            .whenCompleteOrCancel(() {
+        _aperture.animateTo(1, duration: AvaDurations.quick, curve: AvaCurves.shutter).whenCompleteOrCancel(() {
           if (mounted && widget.state == IrisState.ingest) {
             _aperture.animateTo(0.9, duration: AvaDurations.deliberate, curve: AvaCurves.settle);
           }
@@ -374,8 +375,12 @@ class IrisPainter extends CustomPainter {
       ctrl[i] = mid + n * ((tF - a) * 0.22);
     }
 
-    final bladeLight = Color.lerp(p.raised, p.textPrimary, dark ? 0.16 : 0.05)!;
-    final bladeDark = Color.lerp(p.sunken, p.raised, dark ? 0.35 : 0.55)!;
+    // Obsidian: anodised graphite. Paper: ink-dark blades, like a real
+    // diaphragm laid on a light table.
+    final bladeLight = dark
+        ? Color.lerp(p.raised, p.textPrimary, 0.30)!
+        : Color.lerp(p.lineStrong, p.textSecondary, 0.2)!;
+    final bladeDark = dark ? Color.lerp(p.sunken, p.raised, 0.15)! : Color.lerp(p.textSecondary, p.textPrimary, 0.6)!;
     final rect = Rect.fromCircle(center: c, radius: rimR);
 
     canvas.save();
@@ -393,15 +398,14 @@ class IrisPainter extends CustomPainter {
 
       final midAngle = rot + i * _alpha;
       final lit = 0.5 + 0.5 * math.cos(midAngle - _lightAngle);
-      final base = Color.lerp(bladeDark, bladeLight, lit * 0.85)!;
+      final base = Color.lerp(bladeDark, bladeLight, 0.15 + lit * 0.85)!;
       final edge = (v[prev] + v[i]) / 2;
       final rimPoint = c + Offset(math.cos(midAngle + _alpha * 0.4), math.sin(midAngle + _alpha * 0.4)) * rimR;
       canvas.drawPath(
         path,
         Paint()
-          ..shader = LinearGradient(
-            colors: [Color.lerp(base, bladeLight, 0.35)!, Color.lerp(base, bladeDark, 0.55)!],
-          ).createShader(Rect.fromPoints(edge, rimPoint)),
+          ..shader = LinearGradient(colors: [Color.lerp(base, bladeLight, 0.35)!, Color.lerp(base, bladeDark, 0.55)!])
+              .createShader(Rect.fromPoints(edge, rimPoint)),
       );
 
       // Seam: a lit edge and a shadow edge give the blades thickness.
@@ -459,7 +463,7 @@ class IrisPainter extends CustomPainter {
           colors: [
             p.textPrimary.withValues(alpha: 0.0),
             p.textPrimary.withValues(alpha: dark ? 0.0 : 0.0),
-            p.textPrimary.withValues(alpha: dark ? 0.55 : 0.35),
+            p.textPrimary.withValues(alpha: dark ? 0.8 : 0.5),
             p.textPrimary.withValues(alpha: 0.0),
             p.textPrimary.withValues(alpha: 0.0),
           ],

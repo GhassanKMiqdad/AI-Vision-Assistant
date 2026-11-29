@@ -48,12 +48,12 @@ class WorkspaceState {
   final CaptureSource? lastSource;
 
   IrisState get iris => switch (phase) {
-        WorkspacePhase.idle => IrisState.idle,
-        WorkspacePhase.armed || WorkspacePhase.picking => IrisState.armed,
-        WorkspacePhase.uploading => IrisState.ingest,
-        WorkspacePhase.failed => IrisState.error,
-        WorkspacePhase.done => IrisState.resolved,
-      };
+    WorkspacePhase.idle => IrisState.idle,
+    WorkspacePhase.armed || WorkspacePhase.picking => IrisState.armed,
+    WorkspacePhase.uploading => IrisState.ingest,
+    WorkspacePhase.failed => IrisState.error,
+    WorkspacePhase.done => IrisState.resolved,
+  };
 
   bool get busy => phase == WorkspacePhase.picking || phase == WorkspacePhase.uploading;
 }
@@ -105,7 +105,9 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     }
     state = WorkspaceState(phase: WorkspacePhase.uploading, picked: picked, progress: 0, lastSource: source);
     try {
-      final session = await ref.read(sessionRepositoryProvider).create(
+      final session = await ref
+          .read(sessionRepositoryProvider)
+          .create(
             bytes: picked.bytes,
             filename: picked.name,
             mimeType: picked.mimeType!,

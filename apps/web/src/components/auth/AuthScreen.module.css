@@ -1,0 +1,247 @@
+.shell {
+  min-block-size: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.skip {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 100;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  background: var(--c-ion);
+  color: var(--c-on-ion);
+  border-radius: var(--radius-control);
+  text-decoration: none;
+  transform: translateY(-160%);
+}
+.skip:focus-visible {
+  transform: none;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-block-size: var(--bar-h);
+  padding-inline: var(--gutter);
+  border-block-end: var(--hairline) solid var(--c-hairline);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 44px;
+  text-decoration: none;
+}
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+:lang(ar) .wordmark {
+  font-weight: 600;
+  font-size: 1.15rem;
+}
+.tools {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+/* Poster: the iris is cropped by the edge of the page, like a lens seen up close. */
+.poster {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  align-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--gutter);
+  min-block-size: 220px;
+  border-block-end: var(--hairline) solid var(--c-hairline);
+}
+@media (min-width: 900px) {
+  .poster {
+    min-block-size: calc(100dvh - var(--bar-h));
+    padding-block: var(--space-7);
+    border-block-end: 0;
+    border-inline-end: var(--hairline) solid var(--c-hairline);
+  }
+}
+.serial {
+  position: relative;
+  z-index: 1;
+  color: var(--c-text-tertiary);
+}
+.tagline {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  font-family: var(--font-display);
+  font-size: clamp(2.75rem, 1.5rem + 5.5vw, 7rem);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+:lang(ar) .tagline {
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+  font-size: clamp(2.5rem, 1.4rem + 5vw, 6.25rem);
+}
+.tagline span:nth-child(2) {
+  color: var(--c-text-secondary);
+  padding-inline-start: 0.6em;
+}
+.tagline span:nth-child(3) {
+  color: var(--c-text-tertiary);
+  padding-inline-start: 1.2em;
+}
+.posterIris {
+  position: absolute;
+  inline-size: min(70vw, 300px);
+  inset-block-start: -40px;
+  inset-inline-end: -90px;
+  opacity: 0.9;
+}
+@media (min-width: 900px) {
+  .posterIris {
+    inline-size: min(56vw, 760px);
+    inset-block-start: auto;
+    inset-block-end: -22%;
+    inset-inline-end: -18%;
+  }
+}
+
+.main {
+  display: grid;
+  align-content: center;
+  padding: var(--space-6) var(--gutter) var(--space-8);
+  outline: none;
+}
+.formCol {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  margin-inline: auto;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--c-text-tertiary);
+}
+.rule {
+  inline-size: var(--space-6);
+  block-size: 1px;
+  background: var(--c-line-strong);
+}
+.title {
+  font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
+}
+.lede {
+  color: var(--c-text-secondary);
+}
+.form {
+  display: grid;
+  gap: var(--space-5);
+  margin-block-start: var(--space-3);
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+.label {
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-text-secondary);
+}
+.optional {
+  color: var(--c-text-tertiary);
+  font-weight: 400;
+}
+.input {
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding-inline: 0;
+  border: 0;
+  border-block-end: 1px solid var(--c-line-strong);
+  background: transparent;
+  font-size: var(--type-body-l-size);
+  color: var(--c-text-primary);
+  transition: border-color var(--dur-quick) var(--ease-standard);
+}
+.input:focus {
+  outline: none;
+  border-block-end-color: var(--c-ion);
+  box-shadow: 0 1px 0 0 var(--c-ion);
+}
+.input[aria-invalid] {
+  border-block-end-color: var(--c-danger);
+}
+/* Logical text alignment so LTR e-mail fields still sit at the start in Arabic. */
+:global([dir="rtl"]) .input[dir="ltr"] {
+  text-align: right;
+}
+.passwordRow {
+  display: flex;
+  align-items: stretch;
+}
+.reveal {
+  display: grid;
+  place-items: center;
+  min-inline-size: 44px;
+  border-block-end: 1px solid var(--c-line-strong);
+  color: var(--c-text-tertiary);
+}
+.reveal:hover {
+  color: var(--c-text-primary);
+}
+.hint {
+  font-size: var(--type-small-size);
+  color: var(--c-text-tertiary);
+}
+.fieldError {
+  font-size: var(--type-small-size);
+  color: var(--c-danger);
+}
+.formError {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-3);
+  border-inline-start: 2px solid var(--c-danger);
+  background: color-mix(in oklab, var(--c-danger) 8%, transparent);
+  color: var(--c-text-primary);
+  font-size: var(--type-small-size);
+}
+.formError svg {
+  color: var(--c-danger);
+  flex: none;
+  transform: translateY(2px);
+}
+.submit {
+  justify-self: stretch;
+}
+.switch {
+  font-size: var(--type-small-size);
+  color: var(--c-text-secondary);
+}
+.switch a {
+  color: var(--c-ion);
+  font-weight: 500;
+}
+.privacy {
+  color: var(--c-text-tertiary);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--hairline) solid var(--c-hairline);
+}

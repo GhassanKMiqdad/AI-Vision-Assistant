@@ -200,8 +200,10 @@ class AvaTypeSpec {
   final double size;
   final double lineHeight;
   final int weight;
+
   /// Letter spacing in em. Must be ignored for Arabic.
   final double tracking;
+
   /// 'display' | 'text' | 'mono'
   final String family;
 }

@@ -42,8 +42,9 @@ function usePalette(): Palette {
 }
 
 function Environment() {
-  const { gl, scene } = useThree();
+  const get = useThree((s) => s.get);
   useEffect(() => {
+    const { gl, scene } = get();
     const pmrem = new THREE.PMREMGenerator(gl);
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = env;
@@ -52,7 +53,7 @@ function Environment() {
       env.dispose();
       pmrem.dispose();
     };
-  }, [gl, scene]);
+  }, [get]);
   return null;
 }
 

@@ -45,14 +45,13 @@ class AvaGlyph extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = color ?? DefaultTextStyle.of(context).style.color ?? const Color(0xFF888888);
     final rtl = Directionality.maybeOf(context) == TextDirection.rtl;
-    Widget glyph = CustomPaint(
-      size: Size.square(size),
-      painter: _GlyphPainter(kind, c, strokeWidth ?? 1.5),
-    );
+    Widget glyph = CustomPaint(size: Size.square(size), painter: _GlyphPainter(kind, c, strokeWidth ?? 1.5));
     if (rtl && _directional.contains(kind)) {
       glyph = Transform.flip(flipX: true, child: glyph);
     }
-    return ExcludeSemantics(child: SizedBox.square(dimension: size, child: glyph));
+    return ExcludeSemantics(
+      child: SizedBox.square(dimension: size, child: glyph),
+    );
   }
 }
 

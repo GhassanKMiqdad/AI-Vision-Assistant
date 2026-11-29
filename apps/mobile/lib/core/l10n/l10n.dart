@@ -23,11 +23,26 @@ extension L10nContext on BuildContext {
   AppLocalizations get l10n => AppLocalizations.of(this);
 }
 
+final RegExp _arabicScript = RegExp(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]');
+
+/// Wraps a technical value (sizes, dimensions, MIME tokens) in a Unicode
+/// left-to-right isolate so it never reorders inside Arabic prose.
+String ltr(String s) => '\u2066$s\u2069';
+
+/// Technical data is always laid out LTR unless it actually contains Arabic.
+TextDirection dataDirection(String s) => _arabicScript.hasMatch(s) ? TextDirection.rtl : TextDirection.ltr;
+
 String formatBytes(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
-  final mb = bytes / (1024 * 1024);
-  return '${mb.toStringAsFixed(mb >= 10 || mb == mb.roundToDouble() ? 0 : 1)} MB';
+  final String raw;
+  if (bytes < 1024) {
+    raw = '$bytes B';
+  } else if (bytes < 1024 * 1024) {
+    raw = '${(bytes / 1024).toStringAsFixed(0)} KB';
+  } else {
+    final mb = bytes / (1024 * 1024);
+    raw = '${mb.toStringAsFixed(mb >= 10 || mb == mb.roundToDouble() ? 0 : 1)} MB';
+  }
+  return ltr(raw);
 }
 
 /// MIME → short mono token (`JPEG`, `PNG`, `PDF`).
@@ -63,9 +78,7 @@ String describeApiError(
     case ApiErrorCode.fileTooLarge:
       return l.errFileTooLarge(formatBytes((limits ?? UploadLimits.defaults).maxUploadBytes));
     case ApiErrorCode.unsupportedMediaType:
-      return l.errUnsupportedType(
-        (limits ?? UploadLimits.defaults).acceptedMimeTypes.map(mimeToken).join(', '),
-      );
+      return l.errUnsupportedType((limits ?? UploadLimits.defaults).acceptedMimeTypes.map(mimeToken).join(', '));
     case ApiErrorCode.invalidImage:
       return l.errInvalidImage;
     case ApiErrorCode.providerUnavailable:

@@ -67,15 +67,14 @@ class SessionView {
     ApiException? Function()? runError,
     String? Function()? pendingQuestion,
     (String, ApiException)? Function()? askFailure,
-  }) =>
-      SessionView(
-        detail: detail ?? this.detail,
-        kind: kind ?? this.kind,
-        running: running == null ? this.running : running(),
-        runError: runError == null ? this.runError : runError(),
-        pendingQuestion: pendingQuestion == null ? this.pendingQuestion : pendingQuestion(),
-        askFailure: askFailure == null ? this.askFailure : askFailure(),
-      );
+  }) => SessionView(
+    detail: detail ?? this.detail,
+    kind: kind ?? this.kind,
+    running: running == null ? this.running : running(),
+    runError: runError == null ? this.runError : runError(),
+    pendingQuestion: pendingQuestion == null ? this.pendingQuestion : pendingQuestion(),
+    askFailure: askFailure == null ? this.askFailure : askFailure(),
+  );
 }
 
 class SessionController extends AsyncNotifier<SessionView> {
@@ -106,10 +105,12 @@ class SessionController extends AsyncNotifier<SessionView> {
       final analysis = await ref.read(sessionRepositoryProvider).analyse(sessionId, kind, language);
       if (!ref.mounted) return;
       final v = _view;
-      state = AsyncData(v.copyWith(
-        detail: v.detail.copyWithDetail(analyses: [...v.detail.analyses, analysis]),
-        running: () => null,
-      ));
+      state = AsyncData(
+        v.copyWith(
+          detail: v.detail.copyWithDetail(analyses: [...v.detail.analyses, analysis]),
+          running: () => null,
+        ),
+      );
     } on ApiException catch (e) {
       if (!ref.mounted) return;
       state = AsyncData(_view.copyWith(running: () => null, runError: () => e));
@@ -125,12 +126,14 @@ class SessionController extends AsyncNotifier<SessionView> {
       final exchange = await ref.read(sessionRepositoryProvider).ask(sessionId, q, language);
       if (!ref.mounted) return;
       final v = _view;
-      state = AsyncData(v.copyWith(
-        detail: v.detail.copyWithDetail(
-          messages: [...v.detail.messages, exchange.userMessage, exchange.assistantMessage],
+      state = AsyncData(
+        v.copyWith(
+          detail: v.detail.copyWithDetail(
+            messages: [...v.detail.messages, exchange.userMessage, exchange.assistantMessage],
+          ),
+          pendingQuestion: () => null,
         ),
-        pendingQuestion: () => null,
-      ));
+      );
     } on ApiException catch (e) {
       if (!ref.mounted) return;
       state = AsyncData(_view.copyWith(pendingQuestion: () => null, askFailure: () => (q, e)));
@@ -154,8 +157,9 @@ class SessionController extends AsyncNotifier<SessionView> {
   Future<void> delete() => ref.read(sessionRepositoryProvider).delete(sessionId);
 }
 
-final sessionControllerProvider =
-    AsyncNotifierProvider.autoDispose.family<SessionController, SessionView, String>(SessionController.new);
+final sessionControllerProvider = AsyncNotifierProvider.autoDispose.family<SessionController, SessionView, String>(
+  SessionController.new,
+);
 
 final sessionImageProvider = FutureProvider.autoDispose.family<Uint8List, String>((ref, id) {
   return ref.watch(sessionRepositoryProvider).image(id);

@@ -6,11 +6,11 @@ import 'tokens.g.dart';
 enum AvaPaletteId { obsidian, paper, obsidianContrast, paperContrast }
 
 AvaPalette paletteFor(AvaPaletteId id) => switch (id) {
-      AvaPaletteId.obsidian => AvaPalettes.obsidian,
-      AvaPaletteId.paper => AvaPalettes.paper,
-      AvaPaletteId.obsidianContrast => AvaPalettes.obsidianContrast,
-      AvaPaletteId.paperContrast => AvaPalettes.paperContrast,
-    };
+  AvaPaletteId.obsidian => AvaPalettes.obsidian,
+  AvaPaletteId.paper => AvaPalettes.paper,
+  AvaPaletteId.obsidianContrast => AvaPalettes.obsidianContrast,
+  AvaPaletteId.paperContrast => AvaPalettes.paperContrast,
+};
 
 /// Design-system access point: `AvaTheme.of(context)`.
 @immutable
@@ -51,10 +51,10 @@ class AvaTheme extends ThemeExtension<AvaTheme> {
 
   /// Picks the typographic set for a piece of content, by its language.
   AvaTextTheme forContent(String? language) => switch (language) {
-        'ar' => textAr,
-        'en' => textEn,
-        _ => text,
-      };
+    'ar' => textAr,
+    'en' => textEn,
+    _ => text,
+  };
 
   static AvaTheme of(BuildContext context) => Theme.of(context).extension<AvaTheme>()!;
 

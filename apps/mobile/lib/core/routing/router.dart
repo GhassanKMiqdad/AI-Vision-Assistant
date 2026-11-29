@@ -54,11 +54,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.settings, pageBuilder: (c, s) => page(c, s, const SettingsScreen())),
       GoRoute(
         path: '/plate/:id',
-        pageBuilder: (c, s) => page(
-          c,
-          s,
-          SessionScreen(sessionId: s.pathParameters['id']!, fresh: s.uri.queryParameters['fresh'] == '1'),
-        ),
+        pageBuilder: (c, s) =>
+            page(c, s, SessionScreen(sessionId: s.pathParameters['id']!, fresh: s.uri.queryParameters['fresh'] == '1')),
       ),
     ],
   );

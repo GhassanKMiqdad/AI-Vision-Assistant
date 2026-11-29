@@ -35,38 +35,33 @@ enum ApiErrorCode {
 
   /// Fallback when a non-2xx response carries no parsable error body.
   static ApiErrorCode fromStatus(int? status) => switch (status) {
-        400 => ApiErrorCode.badRequest,
-        401 => ApiErrorCode.unauthorized,
-        403 => ApiErrorCode.forbidden,
-        404 => ApiErrorCode.notFound,
-        409 => ApiErrorCode.conflict,
-        413 => ApiErrorCode.fileTooLarge,
-        415 => ApiErrorCode.unsupportedMediaType,
-        422 => ApiErrorCode.validationError,
-        429 => ApiErrorCode.rateLimited,
-        502 => ApiErrorCode.providerError,
-        503 => ApiErrorCode.providerUnavailable,
-        504 => ApiErrorCode.providerTimeout,
-        500 => ApiErrorCode.internalError,
-        _ => ApiErrorCode.unknown,
-      };
+    400 => ApiErrorCode.badRequest,
+    401 => ApiErrorCode.unauthorized,
+    403 => ApiErrorCode.forbidden,
+    404 => ApiErrorCode.notFound,
+    409 => ApiErrorCode.conflict,
+    413 => ApiErrorCode.fileTooLarge,
+    415 => ApiErrorCode.unsupportedMediaType,
+    422 => ApiErrorCode.validationError,
+    429 => ApiErrorCode.rateLimited,
+    502 => ApiErrorCode.providerError,
+    503 => ApiErrorCode.providerUnavailable,
+    504 => ApiErrorCode.providerTimeout,
+    500 => ApiErrorCode.internalError,
+    _ => ApiErrorCode.unknown,
+  };
 }
 
 /// `ErrorBody { code, message, details?, request_id }`.
 class ErrorBody {
-  const ErrorBody({
-    required this.code,
-    required this.message,
-    this.details,
-    this.requestId,
-  });
+  const ErrorBody({required this.code, required this.message, this.details, this.requestId});
 
   factory ErrorBody.fromJson(Json json) => ErrorBody(
-        code: ApiErrorCode.parse(json['code']),
-        message: (json['message'] as String?) ?? '',
-        details: json['details'],
-        requestId: json['request_id'] as String?,
-      );
+    code: ApiErrorCode.parse(json['code']),
+    message: (json['message'] as String?) ?? '',
+    details: json['details'],
+    requestId: json['request_id'] as String?,
+  );
 
   final ApiErrorCode code;
   final String message;
@@ -76,12 +71,7 @@ class ErrorBody {
   final Object? details;
   final String? requestId;
 
-  Json toJson() => {
-        'code': code.wire,
-        'message': message,
-        'details': details,
-        'request_id': requestId,
-      };
+  Json toJson() => {'code': code.wire, 'message': message, 'details': details, 'request_id': requestId};
 }
 
 /// The single exception type the data layer throws.

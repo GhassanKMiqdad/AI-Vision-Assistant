@@ -48,12 +48,9 @@ class AuthController extends AsyncNotifier<AuthState> {
 
   Future<void> signUp(String email, String password, {String? displayName}) async {
     final locale = ref.read(settingsProvider).language;
-    final user = await ref.read(authRepositoryProvider).signUp(
-          email,
-          password,
-          displayName: displayName,
-          locale: locale,
-        );
+    final user = await ref
+        .read(authRepositoryProvider)
+        .signUp(email, password, displayName: displayName, locale: locale);
     state = AsyncData(SignedIn(user));
   }
 

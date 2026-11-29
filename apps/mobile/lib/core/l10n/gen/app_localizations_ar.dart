@@ -669,4 +669,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get speechUnavailable => 'النطق غير متاح لهذه اللغة على هذا الجهاز.';
+
+  @override
+  String get toolExplodeShort => 'تفكيك';
+
+  @override
+  String get toolCollapseShort => 'ضمّ';
+
+  @override
+  String readingsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count قراءة',
+      many: '$count قراءة',
+      few: '$count قراءات',
+      two: 'قراءتان',
+      one: 'قراءة واحدة',
+      zero: 'لا قراءات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String questionsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سؤال',
+      many: '$count سؤالًا',
+      few: '$count أسئلة',
+      two: 'سؤالان',
+      one: 'سؤال واحد',
+      zero: 'لا أسئلة',
+    );
+    return '$_temp0';
+  }
 }

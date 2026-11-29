@@ -34,28 +34,28 @@ class PlateAnnotation {
 }
 
 List<PlateAnnotation> perceptionAnnotations(AnalysisResult r) => [
-      for (var i = 0; i < r.objects.length; i++)
-        PlateAnnotation(
-          id: 'o$i',
-          number: i + 1,
-          label: r.objects[i].label,
-          layer: AnnotationLayer.perception,
-          confidence: r.objects[i].confidence,
-          box: (r.objects[i].box?.isValid ?? false) ? r.objects[i].box : null,
-        ),
-    ];
+  for (var i = 0; i < r.objects.length; i++)
+    PlateAnnotation(
+      id: 'o$i',
+      number: i + 1,
+      label: r.objects[i].label,
+      layer: AnnotationLayer.perception,
+      confidence: r.objects[i].confidence,
+      box: (r.objects[i].box?.isValid ?? false) ? r.objects[i].box : null,
+    ),
+];
 
 List<PlateAnnotation> textAnnotations(AnalysisResult r) => [
-      for (var i = 0; i < r.textBlocks.length; i++)
-        PlateAnnotation(
-          id: 't$i',
-          number: r.textBlocks[i].lineIndex + 1,
-          label: r.textBlocks[i].text,
-          layer: AnnotationLayer.text,
-          confidence: r.textBlocks[i].confidence,
-          box: (r.textBlocks[i].box?.isValid ?? false) ? r.textBlocks[i].box : null,
-        ),
-    ];
+  for (var i = 0; i < r.textBlocks.length; i++)
+    PlateAnnotation(
+      id: 't$i',
+      number: r.textBlocks[i].lineIndex + 1,
+      label: r.textBlocks[i].text,
+      layer: AnnotationLayer.text,
+      confidence: r.textBlocks[i].confidence,
+      box: (r.textBlocks[i].box?.isValid ?? false) ? r.textBlocks[i].box : null,
+    ),
+];
 
 String formatConfidence(double? c) => c == null ? '—' : c.clamp(0, 1).toStringAsFixed(2);
 
@@ -85,12 +85,7 @@ class FramedImage extends StatelessWidget {
 /// Draws returned regions in Lumen (machine perception) and links them to the
 /// annotation list: tap a region to select its annotation and vice versa.
 class RegionOverlay extends StatelessWidget {
-  const RegionOverlay({
-    super.key,
-    required this.annotations,
-    required this.selectedId,
-    required this.onSelect,
-  });
+  const RegionOverlay({super.key, required this.annotations, required this.selectedId, required this.onSelect});
 
   final List<PlateAnnotation> annotations;
   final String? selectedId;
@@ -102,35 +97,37 @@ class RegionOverlay extends StatelessWidget {
     if (located.isEmpty) return const SizedBox.shrink(key: ValueKey('region-overlay-empty'));
     final ava = AvaTheme.of(context);
     final l = context.l10n;
-    return LayoutBuilder(builder: (context, c) {
-      final size = c.biggest;
-      return GestureDetector(
-        key: const ValueKey('region-overlay'),
-        behavior: HitTestBehavior.translucent,
-        onTapUp: (d) {
-          final hit = _hit(located, d.localPosition, size);
-          onSelect(hit == null || hit.id == selectedId ? null : hit.id);
-        },
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: context.motion(AvaDurations.deliberate),
-          curve: AvaCurves.focus,
-          builder: (context, ink, _) => CustomPaint(
-            size: size,
-            painter: _RegionPainter(
-              regions: located,
-              selectedId: selectedId,
-              lumen: ava.palette.lumen,
-              onLumen: ava.palette.canvas,
-              ink: ink,
-              tagStyle: ava.text.data.copyWith(fontSize: 10, height: 1),
-              semanticLabel: (a) => l.annotationSemantics(a.number, a.label),
-              onSelect: onSelect,
+    return LayoutBuilder(
+      builder: (context, c) {
+        final size = c.biggest;
+        return GestureDetector(
+          key: const ValueKey('region-overlay'),
+          behavior: HitTestBehavior.translucent,
+          onTapUp: (d) {
+            final hit = _hit(located, d.localPosition, size);
+            onSelect(hit == null || hit.id == selectedId ? null : hit.id);
+          },
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: context.motion(AvaDurations.deliberate),
+            curve: AvaCurves.focus,
+            builder: (context, ink, _) => CustomPaint(
+              size: size,
+              painter: _RegionPainter(
+                regions: located,
+                selectedId: selectedId,
+                lumen: ava.palette.lumen,
+                onLumen: ava.palette.canvas,
+                ink: ink,
+                tagStyle: ava.text.data.copyWith(fontSize: 10, height: 1),
+                semanticLabel: (a) => l.annotationSemantics(a.number, a.label),
+                onSelect: onSelect,
+              ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   static PlateAnnotation? _hit(List<PlateAnnotation> regions, Offset p, Size size) {
@@ -224,7 +221,8 @@ class _RegionPainter extends CustomPainter {
   }
 
   @override
-  SemanticsBuilderCallback get semanticsBuilder => (size) => [
+  SemanticsBuilderCallback get semanticsBuilder =>
+      (size) => [
         for (final a in regions)
           CustomPainterSemantics(
             rect: _rect(a.box!, size),
@@ -302,7 +300,10 @@ class AnnotationList extends StatelessWidget {
                         children: [
                           Text(a.label, style: type.bodyL),
                           if (!a.located)
-                            Text(ava.text.microCase(l.notLocated), style: ava.text.micro.copyWith(color: p.textTertiary)),
+                            Text(
+                              ava.text.microCase(l.notLocated),
+                              style: ava.text.micro.copyWith(color: p.textTertiary),
+                            ),
                         ],
                       ),
                     ),

@@ -46,7 +46,7 @@ class SectionLabel extends StatelessWidget {
             Text(index!, style: ava.text.data.copyWith(color: ava.palette.textTertiary)),
             const SizedBox(width: AvaSpace.s2),
           ],
-          Flexible(child: Text(ava.text.microCase(text), style: ava.text.micro)),
+          Flexible(flex: 0, child: Text(ava.text.microCase(text), style: ava.text.micro)),
           const SizedBox(width: AvaSpace.s3),
           const Expanded(child: HairlineDivider()),
           if (trailing != null) ...[const SizedBox(width: AvaSpace.s3), trailing!],
@@ -112,10 +112,12 @@ class _AvaPressableState extends State<AvaPressable> {
         onShowFocusHighlight: (v) => setState(() => _focused = v),
         onShowHoverHighlight: (v) => setState(() => _hovered = v),
         actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
-            widget.onTap?.call();
-            return null;
-          }),
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap?.call();
+              return null;
+            },
+          ),
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -175,8 +177,8 @@ class AvaButton extends StatelessWidget {
     this.glyph,
     this.expand = false,
     this.semanticHint,
-  })  : tone = AvaButtonTone.quiet,
-        busy = false;
+  }) : tone = AvaButtonTone.quiet,
+       busy = false;
 
   final String label;
   final VoidCallback? onPressed;
@@ -200,10 +202,7 @@ class AvaButton extends StatelessWidget {
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (glyph != null) ...[
-          AvaGlyph(glyph!, size: 18, color: fg),
-          const SizedBox(width: AvaSpace.s2),
-        ],
+        if (glyph != null) ...[AvaGlyph(glyph!, size: 18, color: fg), const SizedBox(width: AvaSpace.s2)],
         Flexible(
           child: Text(
             label,
@@ -211,10 +210,7 @@ class AvaButton extends StatelessWidget {
             style: ava.text.label.copyWith(color: fg),
           ),
         ),
-        if (busy) ...[
-          const SizedBox(width: AvaSpace.s3),
-          _DetentTicks(color: fg),
-        ],
+        if (busy) ...[const SizedBox(width: AvaSpace.s3), _DetentTicks(color: fg)],
       ],
     );
     return AvaPressable(
@@ -319,7 +315,10 @@ class GlyphButton extends StatelessWidget {
         onTap: onPressed,
         semanticLabel: label,
         selected: selected,
-        child: Center(child: AvaGlyph(glyph, color: color ?? p.textPrimary)),
+        child: SizedBox.square(
+          dimension: 48,
+          child: Center(child: AvaGlyph(glyph, color: color ?? p.textPrimary)),
+        ),
       ),
     );
   }
@@ -349,7 +348,73 @@ class ToolButton extends StatelessWidget {
           children: [
             AvaGlyph(glyph, size: 18, color: color),
             const SizedBox(width: AvaSpace.s2),
-            Flexible(child: Text(label, style: ava.text.label.copyWith(color: color))),
+            Flexible(
+              child: Text(label, style: ava.text.label.copyWith(color: color)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RailTool {
+  const RailTool(this.glyph, this.label, this.onTap, {this.active = false, this.semanticLabel});
+  final AvaGlyphKind glyph;
+  final String label;
+  final VoidCallback? onTap;
+  final bool active;
+  final String? semanticLabel;
+}
+
+/// A ruled strip of equal tool cells (glyph over micro label), separated by
+/// hairlines — the plate's instrument rail.
+class ToolRail extends StatelessWidget {
+  const ToolRail({super.key, required this.tools});
+  final List<RailTool> tools;
+
+  @override
+  Widget build(BuildContext context) {
+    final ava = AvaTheme.of(context);
+    final p = ava.palette;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.symmetric(horizontal: BorderSide(color: p.hairline)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, t) in tools.indexed) ...[
+              if (i > 0) const HairlineDivider(vertical: true),
+              Expanded(
+                child: AvaPressable(
+                  onTap: t.onTap,
+                  semanticLabel: t.semanticLabel ?? t.label,
+                  toggled: t.active ? true : null,
+                  excludeChildSemantics: true,
+                  radius: 0,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(vertical: AvaSpace.s3, horizontal: AvaSpace.s1),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AvaGlyph(t.glyph, size: 20, color: t.active ? p.ion : p.textPrimary),
+                        const SizedBox(height: AvaSpace.s1),
+                        Text(
+                          ava.text.microCase(t.label),
+                          textAlign: TextAlign.center,
+                          style: ava.text.micro.copyWith(
+                            color: t.active ? p.ion : p.textSecondary,
+                            letterSpacing: ava.text.isArabic ? 0 : 0.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -401,10 +466,7 @@ class AvaSegmented<T> extends StatelessWidget {
                     bottom: BorderSide(color: v == value ? p.ion : p.hairline, width: v == value ? 2 : 1),
                   ),
                 ),
-                child: Text(
-                  label,
-                  style: ava.text.label.copyWith(color: v == value ? p.textPrimary : p.textSecondary),
-                ),
+                child: Text(label, style: ava.text.label.copyWith(color: v == value ? p.textPrimary : p.textSecondary)),
               ),
             ),
         ],
@@ -453,38 +515,40 @@ class DetentSlider extends StatelessWidget {
       onDecrease: idx > 0 ? () => set(idx - 1) : null,
       slider: true,
       child: ExcludeSemantics(
-        child: LayoutBuilder(builder: (context, c) {
-          final w = c.maxWidth;
-          int hit(double dx) {
-            final local = Directionality.of(context) == TextDirection.rtl ? w - dx : dx;
-            return ((local / w) * (steps.length - 1)).round().clamp(0, steps.length - 1);
-          }
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final w = c.maxWidth;
+            int hit(double dx) {
+              final local = Directionality.of(context) == TextDirection.rtl ? w - dx : dx;
+              return ((local / w) * (steps.length - 1)).round().clamp(0, steps.length - 1);
+            }
 
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (d) => set(hit(d.localPosition.dx)),
-            onHorizontalDragUpdate: (d) {
-              final i = hit(d.localPosition.dx);
-              if (i != idx) {
-                HapticFeedback.selectionClick();
-                set(i);
-              }
-            },
-            child: SizedBox(
-              height: 48,
-              child: CustomPaint(
-                painter: _DetentPainter(
-                  count: steps.length,
-                  index: idx,
-                  rtl: Directionality.of(context) == TextDirection.rtl,
-                  track: p.hairline,
-                  tick: p.lineStrong,
-                  active: p.ion,
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) => set(hit(d.localPosition.dx)),
+              onHorizontalDragUpdate: (d) {
+                final i = hit(d.localPosition.dx);
+                if (i != idx) {
+                  HapticFeedback.selectionClick();
+                  set(i);
+                }
+              },
+              child: SizedBox(
+                height: 48,
+                child: CustomPaint(
+                  painter: _DetentPainter(
+                    count: steps.length,
+                    index: idx,
+                    rtl: Directionality.of(context) == TextDirection.rtl,
+                    track: p.hairline,
+                    tick: p.lineStrong,
+                    active: p.ion,
+                  ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          },
+        ),
       ),
     );
   }
@@ -535,10 +599,7 @@ class _DetentPainter extends CustomPainter {
       );
     }
     final cx = x(index);
-    canvas.drawRect(
-      Rect.fromCenter(center: Offset(cx, y), width: 10, height: 22),
-      Paint()..color = active,
-    );
+    canvas.drawRect(Rect.fromCenter(center: Offset(cx, y), width: 10, height: 22), Paint()..color = active);
   }
 
   @override
@@ -565,9 +626,9 @@ class AvaTopBar extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 56),
             child: Row(
               children: [
-                ?leading,
+                if (leading != null) title == null ? Flexible(child: leading!) : leading!,
                 const SizedBox(width: AvaSpace.s2),
-                Expanded(child: title ?? const SizedBox.shrink()),
+                if (title != null) Expanded(child: title!) else const Spacer(),
                 ...actions,
               ],
             ),
@@ -719,8 +780,10 @@ Future<bool> showAvaConfirm(
     transitionBuilder: (context, anim, _, child) => FadeTransition(
       opacity: CurvedAnimation(parent: anim, curve: AvaCurves.focus),
       child: ScaleTransition(
-        scale: Tween(begin: context.reduceMotion ? 1.0 : 0.98, end: 1.0)
-            .animate(CurvedAnimation(parent: anim, curve: AvaCurves.settle)),
+        scale: Tween(
+          begin: context.reduceMotion ? 1.0 : 0.98,
+          end: 1.0,
+        ).animate(CurvedAnimation(parent: anim, curve: AvaCurves.settle)),
         child: child,
       ),
     ),

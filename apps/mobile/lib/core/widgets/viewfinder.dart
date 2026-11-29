@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../l10n/l10n.dart';
 import '../theme/ava_theme.dart';
 import '../theme/tokens.g.dart';
 
@@ -109,11 +110,7 @@ class StageSurface extends StatelessWidget {
     final p = AvaTheme.of(context).palette;
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: RadialGradient(
-          radius: 0.9,
-          colors: [p.surface, p.sunken],
-          stops: const [0.55, 1],
-        ),
+        gradient: RadialGradient(radius: 0.9, colors: [p.surface, p.sunken], stops: const [0.55, 1]),
       ),
       child: child,
     );
@@ -138,7 +135,7 @@ class MetaStrip extends StatelessWidget {
     final children = <Widget>[];
     for (var i = 0; i < items.length; i++) {
       if (i > 0) children.add(sep);
-      children.add(Text(items[i], style: style));
+      children.add(Text(items[i], textDirection: dataDirection(items[i]), style: style));
     }
     return Semantics(
       label: semanticLabel ?? [...items, ?trailing].join(', '),
@@ -148,7 +145,7 @@ class MetaStrip extends StatelessWidget {
             Expanded(
               child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: children),
             ),
-            if (trailing != null) Text(trailing!, style: style),
+            if (trailing != null) Text(trailing!, textDirection: TextDirection.ltr, style: style),
           ],
         ),
       ),

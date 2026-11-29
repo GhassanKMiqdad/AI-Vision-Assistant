@@ -89,7 +89,9 @@ class _Entry extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsetsDirectional.only(top: AvaSpace.s5, bottom: AvaSpace.s5),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.hairline))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.hairline)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -154,7 +156,9 @@ class _Entry extends StatelessWidget {
       final reason = describeErrorBody(l, answer?.error, origin: origin);
       return Container(
         key: ValueKey('answer-failed-${entry.index}'),
-        decoration: BoxDecoration(border: BorderDirectional(start: BorderSide(color: p.danger, width: 2))),
+        decoration: BoxDecoration(
+          border: BorderDirectional(start: BorderSide(color: p.danger, width: 2)),
+        ),
         padding: const EdgeInsetsDirectional.only(start: AvaSpace.s3),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,11 +187,7 @@ class _Entry extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            answer.content,
-            textDirection: directionFor(aLang),
-            style: ava.forContent(aLang).bodyL,
-          ),
+          Text(answer.content, textDirection: directionFor(aLang), style: ava.forContent(aLang).bodyL),
           if (answer.provider != null) ...[
             const SizedBox(height: AvaSpace.s3),
             ProvenanceLine(provider: answer.provider!, at: answer.createdAt),

@@ -31,10 +31,10 @@ class AppSettings {
 
   /// Resolves the reduced-motion preference against the platform flag.
   bool reduceMotion({required bool platformDisablesAnimations}) => switch (motion) {
-        MotionPref.on => true,
-        MotionPref.off => false,
-        MotionPref.system => platformDisablesAnimations,
-      };
+    MotionPref.on => true,
+    MotionPref.off => false,
+    MotionPref.system => platformDisablesAnimations,
+  };
 
   AppSettings copyWith({
     AvaLanguage? language,
@@ -42,14 +42,13 @@ class AppSettings {
     bool? highContrast,
     MotionPref? motion,
     double? speechRate,
-  }) =>
-      AppSettings(
-        language: language ?? this.language,
-        theme: theme ?? this.theme,
-        highContrast: highContrast ?? this.highContrast,
-        motion: motion ?? this.motion,
-        speechRate: speechRate ?? this.speechRate,
-      );
+  }) => AppSettings(
+    language: language ?? this.language,
+    theme: theme ?? this.theme,
+    highContrast: highContrast ?? this.highContrast,
+    motion: motion ?? this.motion,
+    speechRate: speechRate ?? this.speechRate,
+  );
 }
 
 const speechRateSteps = <double>[0.6, 0.8, 1.0, 1.2, 1.4];

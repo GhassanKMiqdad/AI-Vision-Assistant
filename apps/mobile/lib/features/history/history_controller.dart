@@ -30,15 +30,14 @@ class HistoryState {
     bool? pinnedOnly,
     bool? loadingMore,
     ApiException? Function()? loadMoreError,
-  }) =>
-      HistoryState(
-        items: items ?? this.items,
-        nextCursor: nextCursor == null ? this.nextCursor : nextCursor(),
-        query: query ?? this.query,
-        pinnedOnly: pinnedOnly ?? this.pinnedOnly,
-        loadingMore: loadingMore ?? this.loadingMore,
-        loadMoreError: loadMoreError == null ? this.loadMoreError : loadMoreError(),
-      );
+  }) => HistoryState(
+    items: items ?? this.items,
+    nextCursor: nextCursor == null ? this.nextCursor : nextCursor(),
+    query: query ?? this.query,
+    pinnedOnly: pinnedOnly ?? this.pinnedOnly,
+    loadingMore: loadingMore ?? this.loadingMore,
+    loadMoreError: loadMoreError == null ? this.loadMoreError : loadMoreError(),
+  );
 }
 
 /// The archive index: cursor pagination, search, pinned filter.
@@ -90,11 +89,9 @@ class HistoryController extends AsyncNotifier<HistoryState> {
           .read(sessionRepositoryProvider)
           .list(query: _query, pinnedOnly: _pinnedOnly, cursor: s.nextCursor);
       final cur = state.value ?? s;
-      state = AsyncData(cur.copyWith(
-        items: [...cur.items, ...page.items],
-        nextCursor: () => page.nextCursor,
-        loadingMore: false,
-      ));
+      state = AsyncData(
+        cur.copyWith(items: [...cur.items, ...page.items], nextCursor: () => page.nextCursor, loadingMore: false),
+      );
     } on ApiException catch (e) {
       final cur = state.value ?? s;
       state = AsyncData(cur.copyWith(loadingMore: false, loadMoreError: () => e));
@@ -140,5 +137,6 @@ class HistoryController extends AsyncNotifier<HistoryState> {
   }
 }
 
-final historyControllerProvider =
-    AsyncNotifierProvider.autoDispose<HistoryController, HistoryState>(HistoryController.new);
+final historyControllerProvider = AsyncNotifierProvider.autoDispose<HistoryController, HistoryState>(
+  HistoryController.new,
+);

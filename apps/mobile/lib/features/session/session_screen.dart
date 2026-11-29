@@ -64,16 +64,21 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         leading: const BackGlyphButton(),
         title: TopBarTitle(
           view == null ? '' : l.plateNumber(formatPlateNumber(view.detail.plateNumber)),
-          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            IrisView(key: const ValueKey('session-iris'), state: iris, size: 24),
-            const SizedBox(width: AvaSpace.s2),
-            Text(
-              AvaTheme.of(context).text.microCase(iris.status(l)),
-              style: AvaTheme.of(context).text.micro.copyWith(
-                    color: iris == IrisState.error ? AvaTheme.of(context).palette.danger : null,
-                  ),
-            ),
-          ]),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IrisView(key: const ValueKey('session-iris'), state: iris, size: 24),
+              const SizedBox(width: AvaSpace.s2),
+              Flexible(
+                child: Text(
+                  AvaTheme.of(context).text.microCase(iris.status(l)),
+                  overflow: TextOverflow.ellipsis,
+                  style: AvaTheme.of(context).text.micro
+                      .copyWith(color: iris == IrisState.error ? AvaTheme.of(context).palette.danger : null),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           if (view != null) ...[
@@ -96,9 +101,13 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         skipLoadingOnReload: true,
         loading: () => Padding(
           padding: const EdgeInsetsDirectional.all(AvaSpace.s5),
-          child: Column(children: [
-            Expanded(child: _Stage(sessionId: widget.sessionId, view: null, selected: null, onSelect: (_) {})),
-          ]),
+          child: Column(
+            children: [
+              Expanded(
+                child: _Stage(sessionId: widget.sessionId, view: null, selected: null, onSelect: (_) {}),
+              ),
+            ],
+          ),
         ),
         error: (e, _) => Padding(
           padding: const EdgeInsetsDirectional.all(AvaSpace.s5),
@@ -110,14 +119,16 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             onAction: () => ref.invalidate(provider),
           ),
         ),
-        data: (v) => _Body(
-          view: v,
-          selected: _selected,
-          onSelect: (id) => setState(() => _selected = id),
-          origin: origin,
-        ),
+        data: (v) =>
+            _Body(view: v, selected: _selected, onSelect: (id) => setState(() => _selected = id), origin: origin),
       ),
-      bottom: view == null ? null : _Composer(sessionId: widget.sessionId, busy: view.pendingQuestion != null),
+      bottom: view == null
+          ? null
+          : _Composer(
+              sessionId: widget.sessionId,
+              busy: view.pendingQuestion != null,
+              nextIndex: buildInterview(view.detail.messages, pendingQuestion: view.pendingQuestion).length + 1,
+            ),
     );
   }
 
@@ -155,25 +166,29 @@ class _Body extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom > 0;
-    return LayoutBuilder(builder: (context, c) {
-      // Stage is pinned; it yields height to the keyboard while typing.
-      final stageH = keyboard
-          ? math.min(120.0, c.maxHeight * 0.3)
-          : math.max(180.0, math.min(c.maxHeight * 0.42, c.maxWidth * 0.82));
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AnimatedContainer(
-            duration: context.motion(AvaDurations.base),
-            curve: AvaCurves.settle,
-            height: stageH,
-            child: _Stage(sessionId: view.detail.id, view: view, selected: selected, onSelect: onSelect),
-          ),
-          const HairlineDivider(),
-          Expanded(child: _Reading(view: view, selected: selected, onSelect: onSelect, origin: origin)),
-        ],
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Stage is pinned; it yields height to the keyboard while typing.
+        final stageH = keyboard
+            ? math.min(120.0, c.maxHeight * 0.3)
+            : math.max(180.0, math.min(c.maxHeight * 0.42, c.maxWidth * 0.82));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AnimatedContainer(
+              duration: context.motion(AvaDurations.base),
+              curve: AvaCurves.settle,
+              height: stageH,
+              child: _Stage(sessionId: view.detail.id, view: view, selected: selected, onSelect: onSelect),
+            ),
+            const HairlineDivider(),
+            Expanded(
+              child: _Reading(view: view, selected: selected, onSelect: onSelect, origin: origin),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -212,7 +227,9 @@ class _Stage extends StatelessWidget {
     final v = view;
     final img = v?.detail.image;
     final result = v?.current?.result;
-    final regions = result == null ? <PlateAnnotation>[] : [...perceptionAnnotations(result), ...textAnnotations(result)];
+    final regions = result == null
+        ? <PlateAnnotation>[]
+        : [...perceptionAnnotations(result), ...textAnnotations(result)];
     final orientation = switch (img?.orientation) {
       'portrait' => l.orientationPortrait,
       'square' => l.orientationSquare,
@@ -240,13 +257,15 @@ class _Stage extends StatelessWidget {
               ),
               if (img != null) ...[
                 const SizedBox(height: AvaSpace.s2),
-                MetaStrip(items: [
-                  '${img.width}×${img.height}',
-                  formatBytes(img.sizeBytes),
-                  mimeToken(img.originalMimeType),
-                  if (img.pageCount != null) '${img.pageCount} PP',
-                  AvaTheme.of(context).text.microCase(orientation),
-                ]),
+                MetaStrip(
+                  items: [
+                    '${img.width}×${img.height}',
+                    formatBytes(img.sizeBytes),
+                    mimeToken(img.originalMimeType),
+                    if (img.pageCount != null) '${img.pageCount} PP',
+                    AvaTheme.of(context).text.microCase(orientation),
+                  ],
+                ),
               ],
             ],
           ),
@@ -328,14 +347,7 @@ class _Reading extends ConsumerWidget {
               image: MemoryImage(ref.watch(sessionImageProvider(view.detail.id)).value ?? _transparent),
               fit: BoxFit.fill,
             ),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AvaButton.quiet(
-              label: l.rerun,
-              glyph: AvaGlyphKind.retry,
-              onPressed: view.busy ? null : () => ctrl.run(kind),
-            ),
+            onRerun: view.busy ? null : () => ctrl.run(kind),
           ),
         ],
       );
@@ -374,22 +386,29 @@ class _Reading extends ConsumerWidget {
                         child: child,
                       ),
               ),
-              layoutBuilder: (current, previous) => Stack(
-                alignment: AlignmentDirectional.topStart,
-                children: [...previous, ?current],
-              ),
+              layoutBuilder: (current, previous) =>
+                  Stack(alignment: AlignmentDirectional.topStart, children: [...previous, ?current]),
               child: plate,
             ),
           ),
         ),
         SliverPadding(
           padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s5, AvaSpace.s7, AvaSpace.s5, AvaSpace.s7),
-          sliver: SliverList.list(children: [
-            SectionLabel(l.sectionInterview, index: '§6'),
-            InterviewThread(entries: entries, onRetry: ctrl.ask, origin: origin),
-            if (failure != null)
-              _LocalFailure(question: failure.$1, error: failure.$2, origin: origin, onRetry: () => ctrl.ask(failure.$1), index: entries.length + 1),
-          ]),
+          sliver: SliverList.list(
+            children: [
+              SectionLabel(l.sectionInterview, index: '§6'),
+              const SizedBox(height: AvaSpace.s3),
+              InterviewThread(entries: entries, onRetry: ctrl.ask, origin: origin),
+              if (failure != null)
+                _LocalFailure(
+                  question: failure.$1,
+                  error: failure.$2,
+                  origin: origin,
+                  onRetry: () => ctrl.ask(failure.$1),
+                  index: entries.length + 1,
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -459,60 +478,70 @@ class _KindTabs extends StatelessWidget {
     final ava = AvaTheme.of(context);
     final p = ava.palette;
     return Container(
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.hairline))),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, k) in AnalysisKind.values.indexed)
-            Expanded(
-              child: AvaPressable(
-                key: ValueKey('kind-${k.wire}'),
-                onTap: () => onSelect(k),
-                selected: k == value,
-                semanticLabel: kindLabel(l, k),
-                excludeChildSemantics: true,
-                radius: 0,
-                child: AnimatedContainer(
-                  duration: context.motion(AvaDurations.quick),
-                  padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s4, AvaSpace.s3, AvaSpace.s2, AvaSpace.s3),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: k == value ? p.ion : const Color(0x00000000), width: 2),
-                      left: i == 0 ? BorderSide.none : BorderSide(color: p.hairline),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(children: [
-                        Text('0${i + 1}', style: ava.text.data.copyWith(color: k == value ? p.ion : p.textTertiary)),
-                        const SizedBox(width: AvaSpace.s2),
-                        if (running == k)
-                          const IrisView(state: IrisState.analysing, size: 12)
-                        else if (analysed.contains(k))
-                          Container(width: 5, height: 5, color: p.lumen),
-                      ]),
-                      const SizedBox(height: AvaSpace.s1),
-                      Text(
-                        kindLabel(l, k),
-                        style: ava.text.label.copyWith(color: k == value ? p.textPrimary : p.textSecondary),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.hairline)),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, k) in AnalysisKind.values.indexed)
+              Expanded(
+                child: AvaPressable(
+                  key: ValueKey('kind-${k.wire}'),
+                  onTap: () => onSelect(k),
+                  selected: k == value,
+                  semanticLabel: kindLabel(l, k),
+                  excludeChildSemantics: true,
+                  radius: 0,
+                  child: AnimatedContainer(
+                    duration: context.motion(AvaDurations.quick),
+                    padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s4, AvaSpace.s3, AvaSpace.s2, AvaSpace.s3),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(color: k == value ? p.ion : const Color(0x00000000), width: 2),
+                        left: i == 0 ? BorderSide.none : BorderSide(color: p.hairline),
                       ),
-                    ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              '0${i + 1}',
+                              style: ava.text.data.copyWith(color: k == value ? p.ion : p.textTertiary),
+                            ),
+                            const SizedBox(width: AvaSpace.s2),
+                            if (running == k)
+                              const IrisView(state: IrisState.analysing, size: 12)
+                            else if (analysed.contains(k))
+                              Container(width: 5, height: 5, color: p.lumen),
+                          ],
+                        ),
+                        const SizedBox(height: AvaSpace.s1),
+                        Text(
+                          kindLabel(l, k),
+                          style: ava.text.label.copyWith(color: k == value ? p.textPrimary : p.textSecondary),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _Composer extends ConsumerStatefulWidget {
-  const _Composer({required this.sessionId, required this.busy});
+  const _Composer({required this.sessionId, required this.busy, required this.nextIndex});
   final String sessionId;
   final bool busy;
+  final int nextIndex;
 
   @override
   ConsumerState<_Composer> createState() => _ComposerState();
@@ -548,7 +577,10 @@ class _ComposerState extends ConsumerState<_Composer> {
     final ava = AvaTheme.of(context);
     final p = ava.palette;
     return Container(
-      decoration: BoxDecoration(color: p.surface, border: Border(top: BorderSide(color: p.hairline))),
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(top: BorderSide(color: p.hairline)),
+      ),
       padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s5, AvaSpace.s1, AvaSpace.s2, AvaSpace.s1),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -562,9 +594,8 @@ class _ComposerState extends ConsumerState<_Composer> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                l.questionIndex(0).replaceAll('0', '·'),
-                style: ava.text.data.copyWith(color: p.ion),
+              ExcludeSemantics(
+                child: Text(l.questionIndex(widget.nextIndex), style: ava.text.data.copyWith(color: p.ion)),
               ),
               const SizedBox(width: AvaSpace.s3),
               Expanded(

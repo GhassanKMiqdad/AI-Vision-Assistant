@@ -248,7 +248,11 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
         leading: const BackGlyphButton(),
         title: TopBarTitle(l.navArchive),
         actions: [
-          GlyphButton(glyph: AvaGlyphKind.settings, label: l.navSettings, onPressed: () => context.push(Routes.settings)),
+          GlyphButton(
+            glyph: AvaGlyphKind.settings,
+            label: l.navSettings,
+            onPressed: () => context.push(Routes.settings),
+          ),
         ],
       ),
       body: RefreshIndicator(
@@ -290,7 +294,9 @@ class _ArchiveRow extends ConsumerWidget {
     final title = summary.title.isEmpty ? l.untitled : summary.title;
     final thumb = ref.watch(sessionImageProvider(summary.id));
     return Container(
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.hairline))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: p.hairline)),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -319,7 +325,8 @@ class _ArchiveRow extends ConsumerWidget {
                               child: Image.memory(b, fit: BoxFit.cover, cacheWidth: 180, gaplessPlayback: true),
                             ),
                             loading: () => const SizedBox.expand(),
-                            error: (_, _) => Center(child: AvaGlyph(AvaGlyphKind.library, size: 18, color: p.textTertiary)),
+                            error: (_, _) =>
+                                Center(child: AvaGlyph(AvaGlyphKind.library, size: 18, color: p.textTertiary)),
                           ),
                         ),
                       ),
@@ -333,25 +340,35 @@ class _ArchiveRow extends ConsumerWidget {
                             spacing: AvaSpace.s3,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Text(l.plateNumber(formatPlateNumber(summary.plateNumber)),
-                                  style: ava.text.data.copyWith(color: p.textPrimary)),
-                              Text(formatStamp(summary.updatedAt), style: ava.text.data.copyWith(color: p.textTertiary)),
                               if (summary.pinned) AvaGlyph(AvaGlyphKind.pinned, size: 12, color: p.ion),
+                              Text(
+                                l.plateNumber(formatPlateNumber(summary.plateNumber)),
+                                style: ava.text.data.copyWith(color: p.textPrimary),
+                              ),
+                              Text(
+                                formatStamp(summary.updatedAt),
+                                style: ava.text.data.copyWith(color: p.textTertiary),
+                              ),
                             ],
                           ),
                           const SizedBox(height: AvaSpace.s1),
-                          Text(title, style: ava.text.title.copyWith(fontFamily: ava.text.displayM.fontFamily,
+                          Text(
+                            title,
+                            style: ava.text.title.copyWith(
+                              fontFamily: ava.text.displayM.fontFamily,
                               fontFamilyFallback: ava.text.displayM.fontFamilyFallback,
                               fontWeight: ava.text.displayM.fontWeight,
                               fontVariations: ava.text.displayM.fontVariations,
-                              fontSize: ava.text.title.fontSize! * 1.12)),
+                              fontSize: ava.text.title.fontSize! * (ava.text.isArabic ? 0.95 : 1.12),
+                            ),
+                          ),
                           if (summary.snippet != null && summary.snippet!.isNotEmpty) ...[
                             const SizedBox(height: AvaSpace.s1),
                             Text(summary.snippet!, maxLines: 2, overflow: TextOverflow.ellipsis, style: ava.text.small),
                           ],
                           const SizedBox(height: AvaSpace.s2),
                           Text(
-                            '${summary.analysisCount} R · ${summary.messageCount} Q · ${summary.sourceKind.toUpperCase()}',
+                            '${l.readingsCount(summary.analysisCount)} · ${l.questionsCount((summary.messageCount + 1) ~/ 2)} · ${ltr(summary.sourceKind.toUpperCase())}',
                             style: ava.text.data.copyWith(color: p.textTertiary, fontSize: 11),
                           ),
                         ],
@@ -385,7 +402,9 @@ class _LoadMore extends StatelessWidget {
     if (!state.hasMore) {
       return Padding(
         padding: const EdgeInsetsDirectional.all(AvaSpace.s6),
-        child: Center(child: Text('—  ${state.items.length}  —', style: ava.text.data.copyWith(color: ava.palette.textTertiary))),
+        child: Center(
+          child: Text('—  ${state.items.length}  —', style: ava.text.data.copyWith(color: ava.palette.textTertiary)),
+        ),
       );
     }
     return Padding(
@@ -393,8 +412,10 @@ class _LoadMore extends StatelessWidget {
       child: Column(
         children: [
           if (state.loadMoreError != null)
-            Text(describeApiError(l, state.loadMoreError!, origin: origin),
-                style: ava.text.small.copyWith(color: ava.palette.danger)),
+            Text(
+              describeApiError(l, state.loadMoreError!, origin: origin),
+              style: ava.text.small.copyWith(color: ava.palette.danger),
+            ),
           if (state.loadingMore)
             const IrisView(state: IrisState.analysing, size: 28)
           else
@@ -448,11 +469,15 @@ class _ActionSheet extends StatelessWidget {
                     radius: 0,
                     child: Padding(
                       padding: const EdgeInsetsDirectional.symmetric(horizontal: AvaSpace.s5, vertical: AvaSpace.s4),
-                      child: Row(children: [
-                        AvaGlyph(glyph, color: danger ? p.danger : p.textPrimary),
-                        const SizedBox(width: AvaSpace.s4),
-                        Expanded(child: Text(label, style: ava.text.body.copyWith(color: danger ? p.danger : p.textPrimary))),
-                      ]),
+                      child: Row(
+                        children: [
+                          AvaGlyph(glyph, color: danger ? p.danger : p.textPrimary),
+                          const SizedBox(width: AvaSpace.s4),
+                          Expanded(
+                            child: Text(label, style: ava.text.body.copyWith(color: danger ? p.danger : p.textPrimary)),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 const HairlineDivider(),
@@ -463,7 +488,9 @@ class _ActionSheet extends StatelessWidget {
                   radius: 0,
                   child: Padding(
                     padding: const EdgeInsetsDirectional.all(AvaSpace.s4),
-                    child: Center(child: Text(cancel, style: ava.text.label.copyWith(color: p.textSecondary))),
+                    child: Center(
+                      child: Text(cancel, style: ava.text.label.copyWith(color: p.textSecondary)),
+                    ),
                   ),
                 ),
               ],

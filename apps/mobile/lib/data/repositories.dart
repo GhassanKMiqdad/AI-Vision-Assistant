@@ -25,12 +25,9 @@ class AuthRepository {
   }
 
   Future<User> signUp(String email, String password, {String? displayName, AvaLanguage? locale}) async {
-    final auth = await _api.register(RegisterRequest(
-      email: email.trim(),
-      password: password,
-      displayName: displayName?.trim(),
-      locale: locale,
-    ));
+    final auth = await _api.register(
+      RegisterRequest(email: email.trim(), password: password, displayName: displayName?.trim(), locale: locale),
+    );
     await _api.adopt(auth);
     return auth.user;
   }

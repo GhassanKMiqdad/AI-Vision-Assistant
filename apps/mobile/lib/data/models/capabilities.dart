@@ -8,11 +8,11 @@ enum ProviderMode {
   unavailable;
 
   static ProviderMode parse(Object? v) => switch (v) {
-        'live' => ProviderMode.live,
-        'basic' => ProviderMode.basic,
-        'demo' => ProviderMode.demo,
-        _ => ProviderMode.unavailable,
-      };
+    'live' => ProviderMode.live,
+    'basic' => ProviderMode.basic,
+    'demo' => ProviderMode.demo,
+    _ => ProviderMode.unavailable,
+  };
 
   String get wire => name;
 
@@ -30,12 +30,12 @@ class ProviderStatus {
   });
 
   factory ProviderStatus.fromJson(Json json) => ProviderStatus(
-        provider: (json['provider'] as String?) ?? 'none',
-        model: json['model'] as String?,
-        mode: ProviderMode.parse(json['mode']),
-        languages: asList(json['languages'], AvaLanguage.parse),
-        note: json['note'] as String?,
-      );
+    provider: (json['provider'] as String?) ?? 'none',
+    model: json['model'] as String?,
+    mode: ProviderMode.parse(json['mode']),
+    languages: asList(json['languages'], AvaLanguage.parse),
+    note: json['note'] as String?,
+  );
 
   static const ProviderStatus none = ProviderStatus(
     provider: 'none',
@@ -52,12 +52,12 @@ class ProviderStatus {
   final String? note;
 
   Json toJson() => {
-        'provider': provider,
-        'model': model,
-        'mode': mode.wire,
-        'languages': languages.map((l) => l.wire).toList(),
-        'note': note,
-      };
+    'provider': provider,
+    'model': model,
+    'mode': mode.wire,
+    'languages': languages.map((l) => l.wire).toList(),
+    'note': note,
+  };
 }
 
 class UploadLimits {
@@ -69,11 +69,11 @@ class UploadLimits {
   });
 
   factory UploadLimits.fromJson(Json json) => UploadLimits(
-        maxUploadBytes: asInt(json['max_upload_bytes']),
-        acceptedMimeTypes: asList(json['accepted_mime_types'], (e) => e as String),
-        maxPdfPages: asInt(json['max_pdf_pages']),
-        maxQuestionChars: asInt(json['max_question_chars']),
-      );
+    maxUploadBytes: asInt(json['max_upload_bytes']),
+    acceptedMimeTypes: asList(json['accepted_mime_types'], (e) => e as String),
+    maxPdfPages: asInt(json['max_pdf_pages']),
+    maxQuestionChars: asInt(json['max_question_chars']),
+  );
 
   /// Contract defaults (section 5), used until `/capabilities` answers.
   static const UploadLimits defaults = UploadLimits(
@@ -89,29 +89,22 @@ class UploadLimits {
   final int maxQuestionChars;
 
   Json toJson() => {
-        'max_upload_bytes': maxUploadBytes,
-        'accepted_mime_types': acceptedMimeTypes,
-        'max_pdf_pages': maxPdfPages,
-        'max_question_chars': maxQuestionChars,
-      };
+    'max_upload_bytes': maxUploadBytes,
+    'accepted_mime_types': acceptedMimeTypes,
+    'max_pdf_pages': maxPdfPages,
+    'max_question_chars': maxQuestionChars,
+  };
 }
 
 class Capabilities {
-  const Capabilities({
-    required this.vision,
-    required this.ocr,
-    required this.detection,
-    required this.limits,
-  });
+  const Capabilities({required this.vision, required this.ocr, required this.detection, required this.limits});
 
   factory Capabilities.fromJson(Json json) => Capabilities(
-        vision: ProviderStatus.fromJson(asJson(json['vision'])),
-        ocr: ProviderStatus.fromJson(asJson(json['ocr'])),
-        detection: json['detection'] == null
-            ? ProviderStatus.none
-            : ProviderStatus.fromJson(asJson(json['detection'])),
-        limits: UploadLimits.fromJson(asJson(json['limits'])),
-      );
+    vision: ProviderStatus.fromJson(asJson(json['vision'])),
+    ocr: ProviderStatus.fromJson(asJson(json['ocr'])),
+    detection: json['detection'] == null ? ProviderStatus.none : ProviderStatus.fromJson(asJson(json['detection'])),
+    limits: UploadLimits.fromJson(asJson(json['limits'])),
+  );
 
   final ProviderStatus vision;
   final ProviderStatus ocr;
@@ -119,9 +112,9 @@ class Capabilities {
   final UploadLimits limits;
 
   Json toJson() => {
-        'vision': vision.toJson(),
-        'ocr': ocr.toJson(),
-        'detection': detection.toJson(),
-        'limits': limits.toJson(),
-      };
+    'vision': vision.toJson(),
+    'ocr': ocr.toJson(),
+    'detection': detection.toJson(),
+    'limits': limits.toJson(),
+  };
 }

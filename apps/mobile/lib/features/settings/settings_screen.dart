@@ -125,7 +125,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _Row(
             index: '05',
             label: l.setSpeechRate,
-            trailing: Text(l.speechRateValue(s.speechRate.toStringAsFixed(1)), style: ava.text.data.copyWith(color: p.ion)),
+            trailing: Text(
+              l.speechRateValue(s.speechRate.toStringAsFixed(1)),
+              textDirection: TextDirection.ltr,
+              style: ava.text.data.copyWith(color: p.ion),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -136,11 +140,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   format: (v) => l.speechRateValue(v.toStringAsFixed(1)),
                   onChanged: ctrl.setSpeechRate,
                 ),
-                Row(children: [
-                  Text(l.speechSlower, style: ava.text.data.copyWith(color: p.textTertiary)),
-                  const Spacer(),
-                  Text(l.speechFaster, style: ava.text.data.copyWith(color: p.textTertiary)),
-                ]),
+                Row(
+                  children: [
+                    Text(l.speechSlower, style: ava.text.data.copyWith(color: p.textTertiary)),
+                    const Spacer(),
+                    Text(l.speechFaster, style: ava.text.data.copyWith(color: p.textTertiary)),
+                  ],
+                ),
               ],
             ),
           ),
@@ -148,7 +154,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           SectionLabel(l.sectionAccount),
           const SizedBox(height: AvaSpace.s4),
           if (user != null) ...[
-            if (user.displayName != null && user.displayName!.isNotEmpty) Text(user.displayName!, style: ava.text.title),
+            if (user.displayName != null && user.displayName!.isNotEmpty)
+              Text(user.displayName!, style: ava.text.title),
             Text(user.email, style: ava.text.data.copyWith(color: p.textSecondary, fontSize: 13)),
             const SizedBox(height: AvaSpace.s4),
           ],
@@ -157,11 +164,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             runSpacing: AvaSpace.s3,
             children: [
               AvaButton.quiet(label: l.signOut, onPressed: _busy ? null : _signOut),
-              AvaButton(
-                label: l.deleteAccount,
-                tone: AvaButtonTone.danger,
-                onPressed: _busy ? null : _deleteAccount,
-              ),
+              AvaButton(label: l.deleteAccount, tone: AvaButtonTone.danger, onPressed: _busy ? null : _deleteAccount),
             ],
           ),
           const SizedBox(height: AvaSpace.s7),
@@ -189,16 +192,22 @@ class _Row extends StatelessWidget {
     final p = ava.palette;
     return Container(
       padding: const EdgeInsetsDirectional.symmetric(vertical: AvaSpace.s4),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: p.hairline))),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: p.hairline)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            Text(index, style: ava.text.data.copyWith(color: p.textTertiary)),
-            const SizedBox(width: AvaSpace.s3),
-            Expanded(child: Text(ava.text.microCase(label), style: ava.text.micro.copyWith(color: p.textPrimary))),
-            ?trailing,
-          ]),
+          Row(
+            children: [
+              Text(index, style: ava.text.data.copyWith(color: p.textTertiary)),
+              const SizedBox(width: AvaSpace.s3),
+              Expanded(
+                child: Text(ava.text.microCase(label), style: ava.text.micro.copyWith(color: p.textPrimary)),
+              ),
+              ?trailing,
+            ],
+          ),
           const SizedBox(height: AvaSpace.s3),
           child,
           if (note != null) ...[
@@ -226,7 +235,11 @@ class _KeyValue extends StatelessWidget {
         children: [
           SizedBox(width: 96, child: Text(ava.text.microCase(k), style: ava.text.micro)),
           Expanded(
-            child: Text(v, textDirection: TextDirection.ltr, style: ava.text.data.copyWith(color: ava.palette.textPrimary)),
+            child: Text(
+              v,
+              textDirection: TextDirection.ltr,
+              style: ava.text.data.copyWith(color: ava.palette.textPrimary),
+            ),
           ),
         ],
       ),

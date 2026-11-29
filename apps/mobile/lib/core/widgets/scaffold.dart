@@ -52,7 +52,10 @@ class BrandMark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Hero(tag: 'ava-iris-mark', child: IrisView(state: state, size: 26)),
+        Hero(
+          tag: 'ava-iris-mark',
+          child: IrisView(state: state, size: 26),
+        ),
         if (showWordmark) ...[
           const SizedBox(width: AvaSpace.s3),
           Flexible(
@@ -103,7 +106,7 @@ class TopBarTitle extends StatelessWidget {
             ),
           ),
         ),
-        if (trailing != null) ...[const SizedBox(width: AvaSpace.s3), trailing!],
+        if (trailing != null) ...[const SizedBox(width: AvaSpace.s3), Flexible(child: trailing!)],
       ],
     );
   }

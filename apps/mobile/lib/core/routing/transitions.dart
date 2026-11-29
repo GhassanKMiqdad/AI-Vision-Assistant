@@ -12,14 +12,14 @@ import '../theme/tokens.g.dart';
 /// everything to a ≤120 ms crossfade.
 class FocusPullPage<T> extends CustomTransitionPage<T> {
   FocusPullPage({required super.child, required bool reduced, super.key, super.name, super.arguments})
-      : super(
-          transitionDuration: reduced ? AvaDurations.reducedMax : AvaDurations.deliberate,
-          reverseTransitionDuration: reduced ? AvaDurations.reducedMax : AvaDurations.base,
-          transitionsBuilder: (context, animation, secondary, child) {
-            if (reduced) return FadeTransition(opacity: animation, child: child);
-            return _FocusPull(animation: animation, secondary: secondary, child: child);
-          },
-        );
+    : super(
+        transitionDuration: reduced ? AvaDurations.reducedMax : AvaDurations.deliberate,
+        reverseTransitionDuration: reduced ? AvaDurations.reducedMax : AvaDurations.base,
+        transitionsBuilder: (context, animation, secondary, child) {
+          if (reduced) return FadeTransition(opacity: animation, child: child);
+          return _FocusPull(animation: animation, secondary: secondary, child: child);
+        },
+      );
 }
 
 class _FocusPull extends StatelessWidget {
@@ -41,7 +41,10 @@ class _FocusPull extends StatelessWidget {
         final scale = AvaMotion.focusScale - (AvaMotion.focusScale - 1) * t - recede.value * 0.015;
         Widget out = Transform.scale(scale: scale, child: child);
         if (blur > 0.05) {
-          out = ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: out);
+          out = ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+            child: out,
+          );
         }
         return Opacity(opacity: (t * (1 - recede.value * 0.35)).clamp(0.0, 1.0), child: out);
       },

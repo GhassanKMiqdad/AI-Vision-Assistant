@@ -1261,6 +1261,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Speech isn’t available for this language on this device.'**
   String get speechUnavailable;
+
+  /// No description provided for @toolExplodeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Explode'**
+  String get toolExplodeShort;
+
+  /// No description provided for @toolCollapseShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get toolCollapseShort;
+
+  /// No description provided for @readingsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no readings} =1{1 reading} other{{count} readings}}'**
+  String readingsCount(int count);
+
+  /// No description provided for @questionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no questions} =1{1 question} other{{count} questions}}'**
+  String questionsCount(int count);
 }
 
 class _AppLocalizationsDelegate

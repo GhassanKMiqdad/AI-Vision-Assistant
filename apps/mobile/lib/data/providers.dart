@@ -23,10 +23,10 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(ref.watch(apiClientProvider)));
-final sessionRepositoryProvider =
-    Provider<SessionRepository>((ref) => SessionRepository(ref.watch(apiClientProvider)));
-final capabilitiesRepositoryProvider =
-    Provider<CapabilitiesRepository>((ref) => CapabilitiesRepository(ref.watch(apiClientProvider)));
+final sessionRepositoryProvider = Provider<SessionRepository>((ref) => SessionRepository(ref.watch(apiClientProvider)));
+final capabilitiesRepositoryProvider = Provider<CapabilitiesRepository>(
+  (ref) => CapabilitiesRepository(ref.watch(apiClientProvider)),
+);
 
 /// `/capabilities`; `null` data means "unreachable, using contract defaults".
 final capabilitiesProvider = FutureProvider<Capabilities?>((ref) async {
