@@ -5,10 +5,10 @@ from __future__ import annotations
 import logging
 from typing import Annotated
 
-from ava_ai.contracts import AnalysisEngine
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import text
 
+from ava_ai.contracts import AnalysisEngine
 from ava_api import __version__
 from ava_api.deps import SettingsDep
 from ava_api.engine import UnavailableEngine, get_engine

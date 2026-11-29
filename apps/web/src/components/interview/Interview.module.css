@@ -1,0 +1,195 @@
+.interview {
+  display: grid;
+  gap: var(--space-5);
+  padding-block-start: var(--space-6);
+  border-block-start: 1px solid var(--c-line-strong);
+}
+.head {
+  display: grid;
+  gap: var(--space-2);
+}
+.lede,
+.empty {
+  color: var(--c-text-secondary);
+  max-inline-size: 56ch;
+}
+.empty {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.35;
+  color: var(--c-text-tertiary);
+}
+:lang(ar) .empty {
+  font-size: 1.15rem;
+}
+
+.thread {
+  display: grid;
+  gap: var(--space-6);
+}
+.turn {
+  display: grid;
+  gap: var(--space-3);
+  animation: turn-in var(--dur-deliberate) var(--ease-settle) both;
+}
+
+/* The human voice: display serif with a running index. */
+.q {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.qIndex {
+  font-size: var(--type-micro-size);
+  color: var(--c-ion);
+}
+.qText {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  line-height: 1.22;
+  overflow-wrap: anywhere;
+}
+:lang(ar) .qText {
+  font-weight: 600;
+  line-height: 1.5;
+  font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.55rem);
+}
+
+/* The machine voice: reading sans, iris glyph, provenance. */
+.a {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.glyph {
+  display: inline-grid;
+  padding-block-start: 0.3em;
+  color: var(--c-iris);
+}
+.aBody {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-4);
+  border-inline-start: var(--hairline) solid color-mix(in oklab, var(--c-iris) 45%, var(--c-hairline));
+  min-inline-size: 0;
+}
+.answer {
+  max-inline-size: var(--measure);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.prov {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--c-iris);
+}
+.pending {
+  color: var(--c-text-tertiary);
+}
+.failed {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  color: var(--c-danger);
+  font-size: var(--type-small-size);
+}
+.failed p {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.failed svg {
+  flex: none;
+  transform: translateY(2px);
+}
+
+.composer {
+  position: sticky;
+  inset-block-end: 0;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  background: var(--c-canvas);
+  border-block-start: var(--hairline) solid var(--c-hairline);
+}
+.nextQ {
+  font-size: var(--type-micro-size);
+  color: var(--c-text-tertiary);
+  padding-block-start: 0.9em;
+}
+.field {
+  inline-size: 100%;
+  min-block-size: 48px;
+  max-block-size: 12rem;
+  field-sizing: content;
+  resize: none;
+  padding-block: var(--space-2);
+  padding-inline: 0;
+  border: 0;
+  border-block-end: 1px solid var(--c-line-strong);
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  line-height: 1.3;
+  color: var(--c-text-primary);
+  transition: border-color var(--dur-quick) var(--ease-standard);
+}
+:lang(ar) .field {
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+.field::placeholder {
+  color: var(--c-text-tertiary);
+}
+.field:focus {
+  outline: none;
+  border-block-end-color: var(--c-ion);
+}
+.field:focus-visible {
+  outline: none;
+  box-shadow: 0 1px 0 0 var(--c-ion);
+}
+.field[aria-invalid] {
+  border-block-end-color: var(--c-danger);
+}
+.row {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.hint {
+  flex: 1;
+  color: var(--c-text-tertiary);
+}
+.count {
+  color: var(--c-text-tertiary);
+}
+.count[data-over] {
+  color: var(--c-danger);
+}
+
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(calc(var(--focus-blur) / 2));
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .turn {
+    animation: fade-in var(--dur-reduced-max) linear both;
+  }
+}
+:root[data-motion="reduced"] .turn {
+  animation: fade-in var(--dur-reduced-max) linear both;
+}

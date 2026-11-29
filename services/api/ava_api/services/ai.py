@@ -25,6 +25,9 @@ import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from ava_ai.contracts import (
     AIError,
     AnalysisEngine,
@@ -36,9 +39,6 @@ from ava_ai.contracts import (
     ProviderStatus,
     ProviderUnavailable,
 )
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from ava_api.context import request_id_var
 from ava_api.db import models as m
 from ava_api.errors import ErrorCode, ProviderUnavailableError, ValidationFailed

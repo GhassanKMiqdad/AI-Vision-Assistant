@@ -6,7 +6,11 @@
   "brand": {
     "name": "AI Vision Assistant",
     "wordmark": "Vision Assistant",
-    "tagline": ["See.", "Understand.", "Explore."],
+    "tagline": [
+      "See.",
+      "Understand.",
+      "Explore."
+    ],
     "taglineInline": "See. Understand. Explore."
   },
   "common": {
@@ -101,9 +105,18 @@
     "title": "Show me what you’re looking at.",
     "lede": "Place a photograph, a scan or a PDF on the stage. I’ll report what I can measure, read any Arabic or English text, and answer your questions about it.",
     "verbs": [
-      { "name": "Look", "desc": "A plain reading of the scene." },
-      { "name": "Read", "desc": "Text extracted in reading order." },
-      { "name": "Ask", "desc": "An interview about the image." }
+      {
+        "name": "Look",
+        "desc": "A plain reading of the scene."
+      },
+      {
+        "name": "Read",
+        "desc": "Text extracted in reading order."
+      },
+      {
+        "name": "Ask",
+        "desc": "An interview about the image."
+      }
     ],
     "choose": "Choose an image",
     "camera": "Use camera",
@@ -280,7 +293,11 @@
     "stop": "Stop",
     "speaking": "Reading aloud.",
     "noVoice": "No {lang} voice is installed on this device, so this plate can’t be read aloud.",
-    "noSpeech": "This browser can’t read aloud."
+    "noSpeech": "This browser can’t read aloud.",
+    "langNames": {
+      "ar": "Arabic",
+      "en": "English"
+    }
   },
   "interview": {
     "title": "Interview",
@@ -325,9 +342,18 @@
       "tags": "Tags",
       "date": "Date"
     },
-    "analyses": { "one": "{n} plate", "other": "{n} plates" },
-    "messages": { "one": "{n} answer", "other": "{n} answers" },
-    "shown": { "one": "{n} entry", "other": "{n} entries" },
+    "analyses": {
+      "one": "{n} plate",
+      "other": "{n} plates"
+    },
+    "messages": {
+      "one": "{n} answer",
+      "other": "{n} answers"
+    },
+    "shown": {
+      "one": "{n} entry",
+      "other": "{n} entries"
+    },
     "pdf": "PDF",
     "delete": "Delete “{title}”",
     "deleteTitle": "Delete “{title}”?",

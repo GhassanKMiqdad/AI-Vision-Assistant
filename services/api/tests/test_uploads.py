@@ -59,7 +59,9 @@ async def test_title_and_language_form_fields(client: httpx.AsyncClient, user) -
 
 
 async def test_png_webp_accepted(client: httpx.AsyncClient, user) -> None:
-    png = await upload(client, user, png_bytes(alpha=True), filename="a.png", content_type="image/png")
+    png = await upload(
+        client, user, png_bytes(alpha=True), filename="a.png", content_type="image/png"
+    )
     assert png["image"]["original_mime_type"] == "image/png"
     assert png["image"]["mime_type"] == "image/jpeg"  # preview is always JPEG
     webp = await upload(client, user, webp_bytes(), filename="a.webp", content_type="image/webp")
@@ -81,12 +83,18 @@ async def test_png_webp_accepted(client: httpx.AsyncClient, user) -> None:
     assert original_webp.headers["content-type"] == "image/webp"
 
 
-async def test_spoofed_extension_and_content_type_are_ignored(client: httpx.AsyncClient, user) -> None:
+async def test_spoofed_extension_and_content_type_are_ignored(
+    client: httpx.AsyncClient, user
+) -> None:
     # PNG bytes pretending to be a JPEG: accepted, but identified as PNG.
     body = await upload(client, user, png_bytes(), filename="evil.jpg", content_type="image/jpeg")
     assert body["image"]["original_mime_type"] == "image/png"
     # Non-image bytes pretending to be an image: rejected by magic bytes.
-    for data, name in ((b"<html>hi</html>", "x.png"), (gif_bytes(), "x.jpg"), (b"MZ\x90\x00", "x.pdf")):
+    for data, name in (
+        (b"<html>hi</html>", "x.png"),
+        (gif_bytes(), "x.jpg"),
+        (b"MZ\x90\x00", "x.pdf"),
+    ):
         resp = await client.post(
             "/api/v1/sessions",
             headers=user.headers,
@@ -227,7 +235,9 @@ async def test_exif_gps_stripped_and_orientation_applied(
         img = Image.open(io.BytesIO(resp.content))
         assert img.size == (20, 40)
         assert len(img.getexif()) == 0
-        assert "exif" not in img.info and "comment" not in img.info and "icc_profile" not in img.info
+        assert (
+            "exif" not in img.info and "comment" not in img.info and "icc_profile" not in img.info
+        )
         assert b"Exif" not in resp.content
         assert b"secret comment" not in resp.content
         assert b"TestCam" not in resp.content
@@ -248,7 +258,9 @@ async def test_large_image_preview_is_downscaled(client: httpx.AsyncClient, user
     assert Image.open(io.BytesIO(original.content)).size == (3000, 1000)
 
 
-async def test_pdf_upload_renders_pages_and_text(client: httpx.AsyncClient, user, storage_dir) -> None:
+async def test_pdf_upload_renders_pages_and_text(
+    client: httpx.AsyncClient, user, storage_dir
+) -> None:
     data = pdf_bytes(["Page one text", "Second page", "Third"])
     body = await upload(client, user, data, filename="report.pdf", content_type="application/pdf")
     assert body["source_kind"] == "pdf"
@@ -259,7 +271,9 @@ async def test_pdf_upload_renders_pages_and_text(client: httpx.AsyncClient, user
     assert img["page_count"] == 3
     # Letter page (612x792 pt) at 150 DPI.
     assert img["width"] == 1275 and img["height"] in (1650, 1651)
-    names = sorted(p.relative_to(storage_dir).as_posix().split("/", 4)[-1] for p in _files(storage_dir))
+    names = sorted(
+        p.relative_to(storage_dir).as_posix().split("/", 4)[-1] for p in _files(storage_dir)
+    )
     assert names == ["original.jpg", "pages/0002.jpg", "pages/0003.jpg", "preview.jpg", "text.json"]
     assert not any(p.suffix == ".pdf" for p in _files(storage_dir))  # the PDF itself is not kept
     original = await client.get(
@@ -277,7 +291,9 @@ async def test_pdf_upload_renders_pages_and_text(client: httpx.AsyncClient, user
     ],
     ids=["corrupt", "encrypted", "too-many-pages"],
 )
-async def test_bad_pdfs_rejected(client: httpx.AsyncClient, user, data: bytes, fragment: str) -> None:
+async def test_bad_pdfs_rejected(
+    client: httpx.AsyncClient, user, data: bytes, fragment: str
+) -> None:
     resp = await client.post(
         "/api/v1/sessions",
         headers=user.headers,

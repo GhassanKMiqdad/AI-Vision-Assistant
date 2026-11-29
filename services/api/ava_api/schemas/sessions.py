@@ -4,9 +4,9 @@ import unicodedata
 import uuid
 from typing import Annotated, Literal
 
-from ava_ai.contracts import AnalysisResult, ProviderRef
 from pydantic import AfterValidator, ConfigDict, Field
 
+from ava_ai.contracts import AnalysisResult, ProviderRef
 from ava_api.errors import ErrorBody
 from ava_api.schemas.common import APIModel, Language, RequestModel, UTCTimestamp
 

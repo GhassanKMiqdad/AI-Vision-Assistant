@@ -13,12 +13,12 @@ from pathlib import PurePosixPath, PureWindowsPath
 from typing import Literal
 
 import anyio.to_thread
-from ava_ai.contracts import PreparedImage
 from fastapi import UploadFile
 from sqlalchemy import and_, func, or_, select, type_coerce
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ava_ai.contracts import PreparedImage
 from ava_api.db import models as m
 from ava_api.errors import BadRequest, NotFound
 from ava_api.media.ingest import IngestedMedia, extension_for, ingest, read_upload

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import httpx
 import pytest
+
 from ava_ai.contracts import (
     InvalidInput,
     ProviderFailed,
@@ -11,7 +12,6 @@ from ava_ai.contracts import (
     ProviderTimeout,
     ProviderUnavailable,
 )
-
 from tests.conftest import make_client, register
 from tests.fakes import pdf_bytes, sample_result
 from tests.helpers import upload
@@ -20,7 +20,9 @@ from tests.helpers import upload
 async def test_analysis_success(client: httpx.AsyncClient, user, fake_engine) -> None:
     session = await upload(client, user, language="en")
     resp = await client.post(
-        f"/api/v1/sessions/{session['id']}/analyses", headers=user.headers, json={"kind": "describe"}
+        f"/api/v1/sessions/{session['id']}/analyses",
+        headers=user.headers,
+        json={"kind": "describe"},
     )
     assert resp.status_code == 201
     a = resp.json()
@@ -47,7 +49,9 @@ async def test_analysis_success(client: httpx.AsyncClient, user, fake_engine) ->
     assert detail["updated_at"] >= session["updated_at"]
 
 
-async def test_language_override_and_basic_mode(client: httpx.AsyncClient, user, fake_engine) -> None:
+async def test_language_override_and_basic_mode(
+    client: httpx.AsyncClient, user, fake_engine
+) -> None:
     sid = (await upload(client, user))["id"]
     fake_engine.provider = ProviderRef(provider="basic", model=None, mode="basic")
     fake_engine.result = sample_result(summary=None, full_text=None)
@@ -60,7 +64,9 @@ async def test_language_override_and_basic_mode(client: httpx.AsyncClient, user,
     assert a["language"] == "ar"
     assert a["provider"]["mode"] == "basic"
     assert a["result"]["summary"] is None
-    assert (await client.get(f"/api/v1/sessions/{sid}", headers=user.headers)).json()["snippet"] is None
+    assert (await client.get(f"/api/v1/sessions/{sid}", headers=user.headers)).json()[
+        "snippet"
+    ] is None
 
 
 @pytest.mark.parametrize(
@@ -101,7 +107,9 @@ async def test_engine_timeout_enforced_by_api(app_factory, fake_engine) -> None:
     async with make_client(app) as c:
         u = await register(c, "slow@example.com")
         sid = (await upload(c, u))["id"]
-        resp = await c.post(f"/api/v1/sessions/{sid}/analyses", headers=u.headers, json={"kind": "ocr"})
+        resp = await c.post(
+            f"/api/v1/sessions/{sid}/analyses", headers=u.headers, json={"kind": "ocr"}
+        )
         assert resp.status_code == 201
         assert resp.json()["error"]["code"] == "provider_timeout"
     await app.state.db_engine.dispose()
@@ -126,7 +134,9 @@ async def test_unavailable_capability_returns_503_and_stores_nothing(
 async def test_analysis_validation(client: httpx.AsyncClient, user) -> None:
     sid = (await upload(client, user))["id"]
     for body in ({}, {"kind": "segment"}, {"kind": "ocr", "language": "fr"}):
-        resp = await client.post(f"/api/v1/sessions/{sid}/analyses", headers=user.headers, json=body)
+        resp = await client.post(
+            f"/api/v1/sessions/{sid}/analyses", headers=user.headers, json=body
+        )
         assert resp.status_code == 422
 
 
@@ -135,7 +145,10 @@ async def test_pdf_pages_and_native_text_reach_engine(
 ) -> None:
     sid = (
         await upload(
-            client, user, pdf_bytes(["Alpha page", "Beta page"]), filename="d.pdf",
+            client,
+            user,
+            pdf_bytes(["Alpha page", "Beta page"]),
+            filename="d.pdf",
             content_type="application/pdf",
         )
     )["id"]

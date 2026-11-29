@@ -8,8 +8,8 @@ from pathlib import Path
 
 import httpx
 import pytest
-from ava_ai.contracts import AnalysisEngine
 
+from ava_ai.contracts import AnalysisEngine
 from ava_api import engine as engine_mod
 from ava_api.engine import UnavailableEngine, get_engine
 from tests.conftest import make_client

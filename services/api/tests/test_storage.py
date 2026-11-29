@@ -25,8 +25,18 @@ async def test_put_get_delete(tmp_path) -> None:
 
 @pytest.mark.parametrize(
     "key",
-    ["../etc/passwd", "/abs/path", "users/../../x", "users//x", "users/./x", "a\\b", "users/x\x00",
-     "", ".hidden/x", "users/ x"],
+    [
+        "../etc/passwd",
+        "/abs/path",
+        "users/../../x",
+        "users//x",
+        "users/./x",
+        "a\\b",
+        "users/x\x00",
+        "",
+        ".hidden/x",
+        "users/ x",
+    ],
 )
 async def test_path_traversal_rejected(tmp_path, key: str) -> None:
     s = LocalStorage(tmp_path / "root")

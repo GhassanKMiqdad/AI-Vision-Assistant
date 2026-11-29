@@ -1,0 +1,351 @@
+.plate {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-6) var(--space-5);
+  border-block-start: 1px solid var(--c-line-strong);
+  animation: focus-pull var(--dur-cinematic) var(--ease-focus) both;
+}
+
+.head {
+  display: grid;
+  gap: var(--space-3);
+}
+.margin {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.plateNo {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--c-text-primary);
+}
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.title {
+  max-inline-size: 18ch;
+}
+.stamp {
+  margin-block-start: 0.45em;
+}
+.modeNote {
+  max-inline-size: 52ch;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--c-warning);
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-lh);
+  color: var(--c-text-secondary);
+}
+.modeNote[data-mode="demo"] {
+  border-inline-start-color: var(--c-iris);
+}
+
+/* Atlas sections: a narrow margin label column, then the content. */
+.section {
+  display: grid;
+  gap: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--hairline) solid var(--c-hairline);
+}
+@media (min-width: 1200px) {
+  .section {
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+.sectionLabel {
+  color: var(--c-text-tertiary);
+  padding-block-start: 0.3em;
+}
+.sectionBody {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.reading {
+  max-inline-size: var(--measure);
+  text-wrap: pretty;
+}
+
+.annotations,
+.textBlocks {
+  display: grid;
+}
+.annotation,
+.textBlock {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  grid-template-areas: "m label meta" ". where where";
+  align-items: baseline;
+  column-gap: var(--space-3);
+  inline-size: 100%;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-1);
+  border-block-end: var(--hairline) solid var(--c-hairline);
+  text-align: start;
+  transition: background-color var(--dur-quick) var(--ease-standard);
+  cursor: default;
+}
+.annotation[data-located],
+.textBlock[data-located] {
+  cursor: pointer;
+}
+.annotation[data-located]:hover,
+.textBlock[data-located]:hover,
+.annotation[data-active],
+.textBlock[data-active] {
+  background: color-mix(in oklab, var(--c-lumen) 8%, transparent);
+}
+.marker {
+  grid-area: m;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 50%;
+  font-size: 0.6875rem;
+  color: var(--c-text-secondary);
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard);
+}
+.annotation[data-located] .marker {
+  border-color: var(--c-lumen);
+  color: var(--c-lumen);
+}
+.annotation[data-active] .marker {
+  background: var(--c-lumen);
+  color: var(--c-canvas);
+}
+.annLabel {
+  grid-area: label;
+  font-size: var(--type-body-size);
+}
+.annMeta {
+  grid-area: meta;
+  color: var(--c-text-tertiary);
+}
+.annWhere {
+  grid-area: where;
+  color: var(--c-text-tertiary);
+}
+.annotation[data-located] .annWhere {
+  color: color-mix(in oklab, var(--c-lumen) 80%, var(--c-text-tertiary));
+}
+.hint {
+  color: var(--c-text-tertiary);
+}
+
+.textBlock {
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  grid-template-areas: "m label meta";
+}
+.lineNo {
+  grid-area: m;
+  font-size: var(--type-micro-size);
+  color: var(--c-text-tertiary);
+}
+.textBlock[data-located] .lineNo {
+  color: var(--c-lumen);
+}
+.blockText {
+  grid-area: label;
+  overflow-wrap: anywhere;
+}
+.blockConf {
+  grid-area: meta;
+  color: var(--c-text-tertiary);
+  margin-inline-start: var(--space-2);
+}
+.fullText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  display: grid;
+}
+.field {
+  display: grid;
+  grid-template-columns: minmax(7rem, 40%) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: var(--hairline) solid var(--c-hairline);
+}
+.field dt {
+  display: grid;
+  gap: 2px;
+  color: var(--c-text-secondary);
+  font-size: var(--type-small-size);
+}
+.fieldKind {
+  color: var(--c-text-tertiary);
+}
+.field dd {
+  overflow-wrap: anywhere;
+}
+
+.spec {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-small-size);
+}
+.spec th,
+.spec td {
+  padding-block: 6px;
+  border-block-end: var(--hairline) solid var(--c-hairline);
+  text-align: start;
+  vertical-align: baseline;
+}
+.spec th {
+  font-weight: 400;
+  color: var(--c-text-secondary);
+  inline-size: 42%;
+  padding-inline-end: var(--space-3);
+}
+.spec td {
+  font-family: var(--font-mono-latin), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8125rem;
+}
+.spec td:not([dir]) {
+  font-family: inherit;
+  font-size: inherit;
+}
+.spec td[dir="ltr"] {
+  text-align: end;
+}
+:global([dir="rtl"]) .spec td[dir="ltr"] {
+  text-align: start;
+}
+.meter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.meterTrack {
+  display: inline-block;
+  inline-size: 72px;
+  block-size: 3px;
+  background: var(--c-hairline);
+}
+.meterFill {
+  display: block;
+  block-size: 100%;
+  background: var(--c-text-secondary);
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-family: var(--font-mono-latin), ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+.swatches li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  inline-size: 12px;
+  block-size: 12px;
+  border: 1px solid var(--c-hairline);
+}
+
+.flags,
+.warnings,
+.notes {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--type-small-size);
+}
+.flags li,
+.warnings li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.flags li::before,
+.warnings li::before {
+  content: "";
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  background: var(--c-warning);
+  transform: translateY(-1px);
+}
+.notes {
+  color: var(--c-text-secondary);
+}
+
+.tagList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.tagList li {
+  padding-block: 2px;
+  padding-inline: var(--space-2);
+  border: var(--hairline) solid var(--c-hairline);
+  border-radius: var(--radius-instrument);
+  font-size: var(--type-label-size);
+  color: var(--c-text-secondary);
+}
+
+.failed {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-5);
+  border: var(--hairline) solid color-mix(in oklab, var(--c-danger) 50%, var(--c-hairline));
+}
+
+.provenance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--hairline) solid var(--c-hairline);
+  color: var(--c-iris);
+}
+.voiceGlyph {
+  flex: none;
+}
+.tools {
+  margin-block-start: calc(-1 * var(--space-2));
+}
+
+@keyframes focus-pull {
+  from {
+    opacity: 0;
+    filter: blur(var(--focus-blur));
+    transform: scale(var(--focus-scale));
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .plate {
+    animation: fade-in var(--dur-reduced-max) linear both;
+  }
+}
+:root[data-motion="reduced"] .plate {
+  animation: fade-in var(--dur-reduced-max) linear both;
+}

@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from typing import Literal
 
-from ava_ai.contracts import ProviderStatus
 from pydantic import BaseModel
+
+from ava_ai.contracts import ProviderStatus
 
 
 class Health(BaseModel):

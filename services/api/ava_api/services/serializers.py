@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from ava_ai.contracts import AnalysisResult, ProviderRef
-
 from ava_api.db import models as m
 from ava_api.errors import ErrorBody
 from ava_api.schemas import sessions as s

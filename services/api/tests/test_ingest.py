@@ -66,7 +66,7 @@ def test_animated_webp_uses_first_frame(settings: Settings) -> None:
     buf = io.BytesIO()
     frames[0].save(buf, "WEBP", save_all=True, append_images=frames[1:], lossless=True)
     out = ingest(buf.getvalue(), settings)
-    r, g, b = Image.open(io.BytesIO(out.preview)).getpixel((10, 10))
+    r, _g, b = Image.open(io.BytesIO(out.preview)).getpixel((10, 10))
     assert r > 200 and b < 60
 
 

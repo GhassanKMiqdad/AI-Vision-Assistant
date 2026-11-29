@@ -9,6 +9,8 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Any
 
+from PIL import ExifTags, Image
+
 from ava_ai.contracts import (
     AnalysisKind,
     AnalysisOutcome,
@@ -24,7 +26,6 @@ from ava_ai.contracts import (
     ProviderStatus,
     TextBlock,
 )
-from PIL import ExifTags, Image
 
 
 def measurements(w: int = 64, h: int = 48) -> ImageMeasurements:
@@ -156,7 +157,9 @@ def _noise(n: int) -> bytes:
 
 
 def png_bytes(size: tuple[int, int] = (40, 30), *, alpha: bool = False) -> bytes:
-    img = Image.new("RGBA" if alpha else "RGB", size, (10, 120, 200, 128) if alpha else (10, 120, 200))
+    img = Image.new(
+        "RGBA" if alpha else "RGB", size, (10, 120, 200, 128) if alpha else (10, 120, 200)
+    )
     out = io.BytesIO()
     from PIL import PngImagePlugin
 
@@ -192,9 +195,10 @@ def pdf_bytes(pages: list[str] | None = None, *, encrypt: bool = False) -> bytes
     """Minimal valid PDF with one Helvetica text line per page (native text layer)."""
     pages = pages or ["Hello AVA"]
     n = len(pages)
+    kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(n))
     objs: list[bytes] = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        f"<< /Type /Pages /Kids [{' '.join(f'{4 + 2 * i} 0 R' for i in range(n))}] /Count {n} >>".encode(),
+        f"<< /Type /Pages /Kids [{kids}] /Count {n} >>".encode(),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     ]
     for i, text in enumerate(pages):
@@ -208,7 +212,11 @@ def pdf_bytes(pages: list[str] | None = None, *, encrypt: bool = False) -> bytes
         objs.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
     if encrypt:
         objs.append(
-            b"<< /Filter /Standard /V 1 /R 2 /O <" + b"11" * 32 + b"> /U <" + b"22" * 32 + b"> /P -4 >>"
+            b"<< /Filter /Standard /V 1 /R 2 /O <"
+            + b"11" * 32
+            + b"> /U <"
+            + b"22" * 32
+            + b"> /P -4 >>"
         )
     out = bytearray(b"%PDF-1.4\n")
     offsets = []

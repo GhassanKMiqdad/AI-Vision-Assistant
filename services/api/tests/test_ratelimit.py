@@ -30,7 +30,9 @@ async def test_auth_rate_limit_per_ip(app_factory) -> None:
         assert resp.status_code == 429
         assert resp.json()["error"]["code"] == "rate_limited"
         assert 1 <= int(resp.headers["retry-after"]) <= 60
-        assert resp.json()["error"]["details"]["retry_after_seconds"] == int(resp.headers["retry-after"])
+        assert resp.json()["error"]["details"]["retry_after_seconds"] == int(
+            resp.headers["retry-after"]
+        )
         # Non-auth endpoints are not affected.
         assert (await c.get("/api/v1/health")).status_code == 200
     await app.state.db_engine.dispose()
@@ -47,9 +49,15 @@ async def test_upload_and_ai_limits_per_user(app_factory) -> None:
         assert limited["error"]["code"] == "rate_limited"
         await upload(c, b)  # other users have their own budget
 
-        r1 = await c.post(f"/api/v1/sessions/{sid}/analyses", headers=a.headers, json={"kind": "ocr"})
-        r2 = await c.post(f"/api/v1/sessions/{sid}/messages", headers=a.headers, json={"content": "q"})
-        r3 = await c.post(f"/api/v1/sessions/{sid}/messages", headers=a.headers, json={"content": "q"})
+        r1 = await c.post(
+            f"/api/v1/sessions/{sid}/analyses", headers=a.headers, json={"kind": "ocr"}
+        )
+        r2 = await c.post(
+            f"/api/v1/sessions/{sid}/messages", headers=a.headers, json={"content": "q"}
+        )
+        r3 = await c.post(
+            f"/api/v1/sessions/{sid}/messages", headers=a.headers, json={"content": "q"}
+        )
         assert (r1.status_code, r2.status_code, r3.status_code) == (201, 201, 429)
         assert "retry-after" in r3.headers
     await app.state.db_engine.dispose()

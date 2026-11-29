@@ -5,9 +5,9 @@ from __future__ import annotations
 import uuid
 from typing import Annotated, Literal
 
-from ava_ai.contracts import AnalysisEngine
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
 
+from ava_ai.contracts import AnalysisEngine
 from ava_api.deps import DB, CurrentUser, SettingsDep, StorageDep, limit_ai, limit_uploads
 from ava_api.engine import get_engine
 from ava_api.errors import NotFound, responses

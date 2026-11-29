@@ -65,7 +65,7 @@ class HistoryController extends AsyncNotifier<HistoryState> {
   }
 
   Future<void> _reload() async {
-    state = const AsyncLoading<HistoryState>().copyWithPrevious(state);
+    // Keep showing the current index until the new query answers.
     state = await AsyncValue.guard(_fetch);
   }
 

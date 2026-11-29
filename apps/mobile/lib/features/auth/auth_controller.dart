@@ -29,7 +29,7 @@ class AuthController extends AsyncNotifier<AuthState> {
   @override
   Future<AuthState> build() async {
     final repo = ref.watch(authRepositoryProvider);
-    _expiry?.cancel();
+    unawaited(_expiry?.cancel());
     _expiry = repo.sessionExpired.listen((_) => state = const AsyncData(SignedOut(expired: true)));
     ref.onDispose(() => _expiry?.cancel());
     try {

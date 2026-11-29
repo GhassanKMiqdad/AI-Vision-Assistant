@@ -60,7 +60,11 @@ async def test_patch_title_pin_tags(client: httpx.AsyncClient, user) -> None:
     resp = await client.patch(
         f"/api/v1/sessions/{sid}",
         headers=user.headers,
-        json={"title": "  Electricity   bill ", "pinned": True, "tags": ["bills", " home ", "bills"]},
+        json={
+            "title": "  Electricity   bill ",
+            "pinned": True,
+            "tags": ["bills", " home ", "bills"],
+        },
     )
     assert resp.status_code == 200
     body = resp.json()
@@ -118,7 +122,9 @@ async def test_list_order_filters_and_pagination(client: httpx.AsyncClient, user
 
     tagged = (await client.get("/api/v1/sessions?tag=urgent", headers=user.headers)).json()
     assert [i["id"] for i in tagged["items"]] == [ids[1]]
-    assert (await client.get("/api/v1/sessions?tag=urg", headers=user.headers)).json()["items"] == []
+    assert (await client.get("/api/v1/sessions?tag=urg", headers=user.headers)).json()[
+        "items"
+    ] == []
 
 
 async def test_pagination_bounds_and_bad_cursor(client: httpx.AsyncClient, user) -> None:
@@ -137,7 +143,9 @@ async def test_search_title_snippet_and_analysis_text(
     a = (await upload(client, user, title="Electricity bill"))["id"]
     b = (await upload(client, user, title="Cat picture"))["id"]
     c = (await upload(client, user, title="فاتورة الماء"))["id"]
-    fake_engine.result = sample_result(summary="A receipt from ACME_Corp 100%", full_text="Total 99")
+    fake_engine.result = sample_result(
+        summary="A receipt from ACME_Corp 100%", full_text="Total 99"
+    )
     await client.post(f"/api/v1/sessions/{b}/analyses", headers=user.headers, json={"kind": "ocr"})
 
     async def search(q: str) -> list[str]:
@@ -159,13 +167,19 @@ async def test_search_title_snippet_and_analysis_text(
 
 async def test_list_counts_and_snippet(client: httpx.AsyncClient, user) -> None:
     sid = (await upload(client, user))["id"]
-    await client.post(f"/api/v1/sessions/{sid}/analyses", headers=user.headers, json={"kind": "describe"})
-    await client.post(f"/api/v1/sessions/{sid}/messages", headers=user.headers, json={"content": "hi"})
+    await client.post(
+        f"/api/v1/sessions/{sid}/analyses", headers=user.headers, json={"kind": "describe"}
+    )
+    await client.post(
+        f"/api/v1/sessions/{sid}/messages", headers=user.headers, json={"content": "hi"}
+    )
     item = (await client.get("/api/v1/sessions", headers=user.headers)).json()["items"][0]
     assert item["analysis_count"] == 1
     assert item["message_count"] == 2
     assert item["snippet"] == "A red square on a table"
-    patched = await client.patch(f"/api/v1/sessions/{sid}", headers=user.headers, json={"pinned": True})
+    patched = await client.patch(
+        f"/api/v1/sessions/{sid}", headers=user.headers, json={"pinned": True}
+    )
     assert patched.json()["analysis_count"] == 1 and patched.json()["message_count"] == 2
 
 
@@ -174,8 +188,12 @@ async def test_delete_session_removes_rows_and_files(
 ) -> None:
     keep = (await upload(client, user))["id"]
     sid = (await upload(client, user))["id"]
-    await client.post(f"/api/v1/sessions/{sid}/analyses", headers=user.headers, json={"kind": "describe"})
-    await client.post(f"/api/v1/sessions/{sid}/messages", headers=user.headers, json={"content": "q"})
+    await client.post(
+        f"/api/v1/sessions/{sid}/analyses", headers=user.headers, json={"kind": "describe"}
+    )
+    await client.post(
+        f"/api/v1/sessions/{sid}/messages", headers=user.headers, json={"content": "q"}
+    )
     assert any(sid in str(p) for p in _files(storage_dir))
 
     resp = await client.delete(f"/api/v1/sessions/{sid}", headers=user.headers)

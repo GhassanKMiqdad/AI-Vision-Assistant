@@ -17,8 +17,12 @@ async def test_delete_me_cascades_everything(
     bob = await register(client, "stays@example.com")
     for _ in range(2):
         sid = (await upload(client, alice))["id"]
-        await client.post(f"/api/v1/sessions/{sid}/analyses", headers=alice.headers, json={"kind": "ocr"})
-        await client.post(f"/api/v1/sessions/{sid}/messages", headers=alice.headers, json={"content": "q"})
+        await client.post(
+            f"/api/v1/sessions/{sid}/analyses", headers=alice.headers, json={"kind": "ocr"}
+        )
+        await client.post(
+            f"/api/v1/sessions/{sid}/messages", headers=alice.headers, json={"content": "q"}
+        )
     bob_sid = (await upload(client, bob))["id"]
 
     resp = await client.delete("/api/v1/me", headers=alice.headers)
@@ -38,7 +42,8 @@ async def test_delete_me_cascades_everything(
     refresh = await client.post("/api/v1/auth/refresh", json={"refresh_token": alice.refresh_token})
     assert refresh.status_code == 401
     login = await client.post(
-        "/api/v1/auth/login", json={"email": "gone@example.com", "password": "correct horse battery"}
+        "/api/v1/auth/login",
+        json={"email": "gone@example.com", "password": "correct horse battery"},
     )
     assert login.status_code == 401
     # The e-mail can be registered again.
