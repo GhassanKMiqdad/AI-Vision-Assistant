@@ -117,9 +117,8 @@ Map<String, dynamic> basicAnalysisJson() => {
   'result': {
     'summary':
         'A landscape image, 1200 × 900 px, mid brightness with warm dominant tones. No vision model is configured.',
-    'objects': [
-      {'label': 'Warm brown dominant tone', 'confidence': null, 'box': null, 'source': 'detector'},
-    ],
+    // Basic mode never returns objects (see ai/ava_ai/providers/vision_basic.py).
+    'objects': [],
     'text_blocks': [],
     'full_text': null,
     'document': null,

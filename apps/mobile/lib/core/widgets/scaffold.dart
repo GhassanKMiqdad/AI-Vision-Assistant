@@ -58,11 +58,16 @@ class BrandMark extends StatelessWidget {
         ),
         if (showWordmark) ...[
           const SizedBox(width: AvaSpace.s3),
+          // A brand name scales down to fit; it is never truncated.
           Flexible(
-            child: Text(
-              l.appName,
-              overflow: TextOverflow.ellipsis,
-              style: ava.text.displayM.copyWith(fontSize: (ava.text.displayM.fontSize ?? 34) * 0.62, height: 1.1),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                l.appName,
+                maxLines: 1,
+                style: ava.text.displayM.copyWith(fontSize: (ava.text.displayM.fontSize ?? 34) * 0.62, height: 1.1),
+              ),
             ),
           ),
         ],

@@ -111,8 +111,8 @@ void main() {
       expect(find.text('BASIC'), findsOneWidget, reason: 'the word appears once, in the stamp');
       expect(find.byKey(const ValueKey('region-overlay')), findsNothing);
       expect(find.byKey(const ValueKey('region-overlay-empty')), findsOneWidget);
-      expect(find.byKey(const ValueKey('regions-none')), findsOneWidget);
-      expect(find.text('NOT LOCATED ON THE IMAGE'), findsOneWidget);
+      // No findings are invented in basic mode.
+      expect(find.text('NOT LOCATED ON THE IMAGE'), findsNothing);
     });
 
     testWidgets('live result draws only the regions the model returned', (t) async {

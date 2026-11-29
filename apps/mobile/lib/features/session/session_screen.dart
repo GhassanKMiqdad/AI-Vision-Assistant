@@ -396,7 +396,7 @@ class _Reading extends ConsumerWidget {
           padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s5, AvaSpace.s7, AvaSpace.s5, AvaSpace.s7),
           sliver: SliverList.list(
             children: [
-              SectionLabel(l.sectionInterview, index: '§6'),
+              SectionLabel(l.sectionInterview),
               const SizedBox(height: AvaSpace.s3),
               InterviewThread(entries: entries, onRetry: ctrl.ask, origin: origin),
               if (failure != null)

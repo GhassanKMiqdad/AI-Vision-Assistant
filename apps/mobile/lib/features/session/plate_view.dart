@@ -98,6 +98,9 @@ class _PlateViewState extends ConsumerState<PlateView> {
     final a = widget.analysis;
     final r = _r;
     final lang = a.language.wire;
+    // Sections are numbered in the order they are rendered (absent ones leave no gap).
+    var section = 0;
+    String nextSection() => '§${++section}';
     final type = ava.forContent(lang);
     final dir = directionFor(lang);
     final speech = ref.watch(speechServiceProvider);
@@ -122,7 +125,7 @@ class _PlateViewState extends ConsumerState<PlateView> {
         Text(l.summaryNone, style: ava.text.bodyL.copyWith(color: p.textTertiary)),
       if (r.objects.isNotEmpty) ...[
         const SizedBox(height: AvaSpace.s6),
-        SectionLabel(l.sectionAnnotations, index: '§1'),
+        SectionLabel(l.sectionAnnotations, index: nextSection()),
         const SizedBox(height: AvaSpace.s2),
         AnnotationList(
           annotations: perception,
@@ -143,7 +146,7 @@ class _PlateViewState extends ConsumerState<PlateView> {
         const SizedBox(height: AvaSpace.s6),
         SectionLabel(
           l.sectionText,
-          index: '§2',
+          index: nextSection(),
           trailing: Text(
             [
               l.textLines(r.textBlocks.length),
@@ -168,7 +171,7 @@ class _PlateViewState extends ConsumerState<PlateView> {
         const SizedBox(height: AvaSpace.s6),
         SectionLabel(
           l.sectionDocument,
-          index: '§3',
+          index: nextSection(),
           trailing: r.document!.docType == null ? null : Text(r.document!.docType!.toUpperCase(), style: ava.text.data),
         ),
         for (final f in r.document!.fields) _FieldRow(field: f, language: lang),
@@ -178,12 +181,12 @@ class _PlateViewState extends ConsumerState<PlateView> {
         Text(r.tags.map((t) => '#$t').join('   '), style: ava.text.data.copyWith(color: p.lumen)),
       ],
       const SizedBox(height: AvaSpace.s6),
-      SectionLabel(l.sectionMeasurements, index: '§4'),
+      SectionLabel(l.sectionMeasurements, index: nextSection()),
       const SizedBox(height: AvaSpace.s3),
       _Measurements(m: r.measurements),
       if (_limitations(l, r).isNotEmpty) ...[
         const SizedBox(height: AvaSpace.s6),
-        SectionLabel(l.sectionWarnings, index: '§5'),
+        SectionLabel(l.sectionWarnings, index: nextSection()),
         const SizedBox(height: AvaSpace.s2),
         for (final w in _limitations(l, r))
           Padding(

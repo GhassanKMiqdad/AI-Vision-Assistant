@@ -38,13 +38,21 @@ void main() {
     });
 
     test('null boxes are preserved as null and never counted as regions', () {
-      final a = Analysis.fromJson(basicAnalysisJson());
-      final r = a.result!;
+      // A live model may name an object without locating it.
+      final json = describeAnalysisJson();
+      (json['result'] as Map<String, dynamic>)['objects'] = [
+        {'label': 'lamp', 'confidence': null, 'box': null, 'source': 'vlm'},
+      ];
+      final r = Analysis.fromJson(json).result!;
       expect(r.objects.single.box, isNull);
       expect(r.objects.single.confidence, isNull);
       expect(r.hasRegions, isFalse);
-      expect(a.provider.mode, ProviderMode.basic);
-      expect(a.provider.mode.needsStamp, isTrue);
+
+      // Basic mode never carries objects and always needs a stamp.
+      final basic = Analysis.fromJson(basicAnalysisJson());
+      expect(basic.result!.objects, isEmpty);
+      expect(basic.provider.mode, ProviderMode.basic);
+      expect(basic.provider.mode.needsStamp, isTrue);
     });
 
     test('returned boxes are regions; degenerate boxes are not', () {
