@@ -138,7 +138,7 @@ dart += `abstract final class AvaMotion {\n  static const int detentSteps = ${to
 dart += `abstract final class AvaIrisApertures {\n  static const int blades = ${tokens.iris.blades};\n`;
 for (const [k, v] of Object.entries(tokens.iris.apertures)) dart += `  static const double ${k} = ${v};\n`;
 dart += `}\n\n`;
-dart += `class AvaTypeSpec {\n  const AvaTypeSpec(this.size, this.lineHeight, this.weight, this.tracking, this.family);\n  final double size;\n  final double lineHeight;\n  final int weight;\n  /// Letter spacing in em. Must be ignored for Arabic.\n  final double tracking;\n  /// 'display' | 'text' | 'mono'\n  final String family;\n}\n\n`;
+dart += `class AvaTypeSpec {\n  const AvaTypeSpec(this.size, this.lineHeight, this.weight, this.tracking, this.family);\n  final double size;\n  final double lineHeight;\n  final int weight;\n\n  /// Letter spacing in em. Must be ignored for Arabic.\n  final double tracking;\n\n  /// 'display' | 'text' | 'mono'\n  final String family;\n}\n\n`;
 dart += `abstract final class AvaType {\n`;
 for (const [k, t] of Object.entries(tokens.type)) dart += `  static const AvaTypeSpec ${k} = AvaTypeSpec(${t.size}, ${t.lineHeight}, ${t.weight}, ${t.tracking}, '${t.family}');\n`;
 dart += `  static const double arabicLineHeightMultiplier = ${tokens.arabicAdjust.lineHeightMultiplier};\n`;

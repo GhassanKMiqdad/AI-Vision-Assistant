@@ -63,7 +63,7 @@ jobs:
       - name: Cross-stack integration (real orchestrator + Tesseract)
         run: uv run pytest tests/integration -q
       - name: OpenAPI contract is up to date
-        run: uv run python services/api/scripts/export_openapi.py && git diff --exit-code packages/shared-contracts/openapi.json
+        run: uv run python services/api/scripts/export_openapi.py --check
 
   web:
     name: Web (Next.js)
