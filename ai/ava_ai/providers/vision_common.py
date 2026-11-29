@@ -414,13 +414,19 @@ class HTTPVisionProvider:
                 "The vision model server could not be reached.", provider=name
             ) from None
         except httpx.TimeoutException:
-            raise ProviderTimeout("The vision model took too long to respond.", provider=name) from None
+            raise ProviderTimeout(
+                "The vision model took too long to respond.", provider=name
+            ) from None
         except httpx.HTTPError:
             raise ProviderFailed("The vision model request failed.", provider=name) from None
         duration_ms = int((time.perf_counter() - started) * 1000)
         logger.info(
             "vision_http_response",
-            extra={"provider": name, "status_code": response.status_code, "duration_ms": duration_ms},
+            extra={
+                "provider": name,
+                "status_code": response.status_code,
+                "duration_ms": duration_ms,
+            },
         )
         code = response.status_code
         if code in (401, 403):
@@ -440,4 +446,6 @@ class HTTPVisionProvider:
         try:
             return response.json()
         except ValueError:
-            raise ProviderFailed("The vision model returned malformed output.", provider=name) from None
+            raise ProviderFailed(
+                "The vision model returned malformed output.", provider=name
+            ) from None

@@ -61,7 +61,10 @@ class OpenAICompatibleVisionProvider(HTTPVisionProvider):
             "max_tokens": MAX_TOKENS,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": [{"type": "text", "text": user}, self._image_part(b64)]},
+                {
+                    "role": "user",
+                    "content": [{"type": "text", "text": user}, self._image_part(b64)],
+                },
             ],
         }
         return payload, (width, height)
@@ -75,7 +78,9 @@ class OpenAICompatibleVisionProvider(HTTPVisionProvider):
             # One system message: some servers (llama.cpp chat templates) reject several.
             system = f"{system}\n\n{ctx}"
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
-        messages.extend({"role": t.role, "content": t.content} for t in recent_history(context.history))
+        messages.extend(
+            {"role": t.role, "content": t.content} for t in recent_history(context.history)
+        )
         messages.append(
             {"role": "user", "content": [{"type": "text", "text": question}, self._image_part(b64)]}
         )
@@ -97,9 +102,13 @@ class OpenAICompatibleVisionProvider(HTTPVisionProvider):
             return content
         if isinstance(content, list):  # content parts
             return "".join(
-                str(p.get("text", "")) for p in content if isinstance(p, dict) and p.get("type") == "text"
+                str(p.get("text", ""))
+                for p in content
+                if isinstance(p, dict) and p.get("type") == "text"
             )
-        raise ProviderFailed("The vision model returned malformed output.", provider=self.provider_name)
+        raise ProviderFailed(
+            "The vision model returned malformed output.", provider=self.provider_name
+        )
 
     async def describe(
         self, image: PreparedImage, *, language: Language, context: DescribeContext
@@ -115,7 +124,9 @@ class OpenAICompatibleVisionProvider(HTTPVisionProvider):
         data = await self._request("POST", self.chat_url, payload)
         text = self._content(data).strip()
         if not text:
-            raise ProviderFailed("The vision model returned an empty answer.", provider=self.provider_name)
+            raise ProviderFailed(
+                "The vision model returned an empty answer.", provider=self.provider_name
+            )
         return text
 
     async def probe(self) -> ProviderStatus:
@@ -131,6 +142,9 @@ class OpenAICompatibleVisionProvider(HTTPVisionProvider):
         }
         if self._model not in ids:
             return self.status().model_copy(
-                update={"mode": "unavailable", "note": f"Server reachable; model '{self._model}' not listed."}
+                update={
+                    "mode": "unavailable",
+                    "note": f"Server reachable; model '{self._model}' not listed.",
+                }
             )
         return self.status().model_copy(update={"note": "Reachable; model is available."})

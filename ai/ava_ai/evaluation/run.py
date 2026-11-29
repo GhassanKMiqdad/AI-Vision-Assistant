@@ -65,15 +65,22 @@ STRATEGIES: dict[str, Strategy] = {
         Strategy("ara+eng", ("ara", "eng"), False, description="Arabic primary, single pass"),
         Strategy("eng+ara", ("eng", "ara"), False, description="English primary, single pass"),
         Strategy(
-            "ara+eng+arb", ("ara", "eng"), True,
+            "ara+eng+arb",
+            ("ara", "eng"),
+            True,
             description="Arabic primary + Arabic-only arbitration pass (default for ar)",
         ),
         Strategy(
-            "eng+ara+arb", ("eng", "ara"), True,
+            "eng+ara+arb",
+            ("eng", "ara"),
+            True,
             description="English primary + Arabic-only arbitration pass (default for en)",
         ),
         Strategy(
-            "ara+eng+arb+bin", ("ara", "eng"), True, True,
+            "ara+eng+arb+bin",
+            ("ara", "eng"),
+            True,
+            True,
             description="As ara+eng+arb with Otsu binarisation",
         ),
     )

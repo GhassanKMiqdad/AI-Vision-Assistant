@@ -36,22 +36,92 @@ _ORIENTATION: dict[str, dict[Language, str]] = {
 
 # Keyword sets (compared after `normalise_for_match`).
 _TEXT_WORDS_EN = (
-    "text", "read", "reads", "written", "write", "writing", "say", "says", "word", "words",
-    "sign", "label", "letter", "letters", "document", "ocr", "caption", "title", "phone",
-    "number", "date", "price", "total", "amount", "email",
+    "text",
+    "read",
+    "reads",
+    "written",
+    "write",
+    "writing",
+    "say",
+    "says",
+    "word",
+    "words",
+    "sign",
+    "label",
+    "letter",
+    "letters",
+    "document",
+    "ocr",
+    "caption",
+    "title",
+    "phone",
+    "number",
+    "date",
+    "price",
+    "total",
+    "amount",
+    "email",
 )
 _TEXT_WORDS_AR = (
-    "نص", "مكتوب", "كتابه", "اقرا", "قراءه", "يقول", "كلمه", "كلمات", "لافته", "عنوان",
-    "رقم", "هاتف", "تاريخ", "سعر", "المجموع", "الاجمالي", "مبلغ", "بريد",
+    "نص",
+    "مكتوب",
+    "كتابه",
+    "اقرا",
+    "قراءه",
+    "يقول",
+    "كلمه",
+    "كلمات",
+    "لافته",
+    "عنوان",
+    "رقم",
+    "هاتف",
+    "تاريخ",
+    "سعر",
+    "المجموع",
+    "الاجمالي",
+    "مبلغ",
+    "بريد",
 )
 _MEASURE_WORDS_EN = (
-    "colour", "color", "colours", "colors", "bright", "brightness", "dark", "light", "size",
-    "resolution", "dimension", "dimensions", "big", "large", "blur", "blurry", "sharp",
-    "quality", "orientation", "width", "height",
+    "colour",
+    "color",
+    "colours",
+    "colors",
+    "bright",
+    "brightness",
+    "dark",
+    "light",
+    "size",
+    "resolution",
+    "dimension",
+    "dimensions",
+    "big",
+    "large",
+    "blur",
+    "blurry",
+    "sharp",
+    "quality",
+    "orientation",
+    "width",
+    "height",
 )
 _MEASURE_WORDS_AR = (
-    "لون", "الوان", "الالوان", "اضاءه", "مظلم", "معتم", "ساطع", "حجم", "ابعاد", "دقه",
-    "ضبابي", "واضح", "وضوح", "جوده", "عرض", "ارتفاع",
+    "لون",
+    "الوان",
+    "الالوان",
+    "اضاءه",
+    "مظلم",
+    "معتم",
+    "ساطع",
+    "حجم",
+    "ابعاد",
+    "دقه",
+    "ضبابي",
+    "واضح",
+    "وضوح",
+    "جوده",
+    "عرض",
+    "ارتفاع",
 )
 
 _MESSAGES: dict[str, dict[Language, str]] = {
@@ -222,7 +292,9 @@ class BasicVisionProvider:
                 parts.append(_m("answer.no_text", language))
         measurements = context.measurements or measure_image(image.data)
         if asks_measure or not asks_text:
-            parts.append(_m("answer.measurements", language, facts=measured_facts(measurements, language)))
+            parts.append(
+                _m("answer.measurements", language, facts=measured_facts(measurements, language))
+            )
         if not asks_text and text:
             parts.append(_m("answer.text_begins", language, text=_excerpt(text, SHORT_QUOTE_CHARS)))
         return "\n\n".join(parts)

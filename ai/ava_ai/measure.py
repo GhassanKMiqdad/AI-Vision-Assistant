@@ -121,7 +121,9 @@ def dominant_colors(img: Image.Image, max_colors: int = MAX_COLORS) -> list[Domi
     return [DominantColor(hex=h, ratio=round(c / total, 4)) for h, c in ordered]
 
 
-def assess_quality(m: ImageMeasurements, *, ocr_mean_confidence: float | None = None) -> QualityReport:
+def assess_quality(
+    m: ImageMeasurements, *, ocr_mean_confidence: float | None = None
+) -> QualityReport:
     """Quality flags from measurements (thresholds documented in the module docstring)."""
     return QualityReport(
         ocr_mean_confidence=ocr_mean_confidence,

@@ -50,7 +50,8 @@ class DemoVisionProvider:
     def __init__(self, *, enabled: bool) -> None:
         if not enabled:
             raise ProviderUnavailable(
-                "Demo mode is disabled; set AVA_DEMO_MODE=true to enable it.", provider=PROVIDER_NAME
+                "Demo mode is disabled; set AVA_DEMO_MODE=true to enable it.",
+                provider=PROVIDER_NAME,
             )
 
     def status(self) -> ProviderStatus:
@@ -66,9 +67,7 @@ class DemoVisionProvider:
         self, image: PreparedImage, *, language: Language, context: DescribeContext
     ) -> VisionDescription:
         objects = [
-            DetectedObject(
-                label=label, confidence=conf, box=Box(x=x, y=y, w=w, h=h), source="vlm"
-            )
+            DetectedObject(label=label, confidence=conf, box=Box(x=x, y=y, w=w, h=h), source="vlm")
             for label, conf, (x, y, w, h) in _OBJECTS[language]
         ]
         return VisionDescription(

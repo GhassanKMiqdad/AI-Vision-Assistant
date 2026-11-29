@@ -158,8 +158,7 @@ def group_lines(data: dict[str, list[Any]]) -> list[tuple[int, list[OCRWord]]]:
         )
         lines.setdefault(key, []).append((int(data["word_num"][i]), word))
     return [
-        (key[1], [w for _, w in sorted(words, key=lambda t: t[0])])
-        for key, words in lines.items()
+        (key[1], [w for _, w in sorted(words, key=lambda t: t[0])]) for key, words in lines.items()
     ]
 
 
@@ -341,9 +340,7 @@ def layout_direction_hints(lines: Sequence[Sequence[OCRWord]]) -> list[bool | No
     """Per-line RTL preference from layout: right-aligned lines (within the page's text
     extent) prefer RTL, left-aligned ones LTR; full-width lines fall back to the page's
     dominant script."""
-    spans = [
-        (min(w.left for w in ws), max(w.left + w.width for w in ws)) for ws in lines if ws
-    ]
+    spans = [(min(w.left for w in ws), max(w.left + w.width for w in ws)) for ws in lines if ws]
     if not spans:
         return []
     page_left = min(a for a, _ in spans)
@@ -476,8 +473,11 @@ class TesseractOCR:
                 languages=[],
                 note=self._probe_error or "Tesseract has neither 'ara' nor 'eng' traineddata.",
             )
-        missing = [name for code, name in (("ara", "Arabic"), ("eng", "English"))
-                   if code not in self._installed]
+        missing = [
+            name
+            for code, name in (("ara", "Arabic"), ("eng", "English"))
+            if code not in self._installed
+        ]
         note = "Printed text only; handwriting and decorative fonts are not reliably recognised."
         if missing:
             note = f"{' and '.join(missing)} traineddata not installed. " + note
@@ -493,9 +493,7 @@ class TesseractOCR:
         wanted = self._language_map.get(language, ("eng", "ara"))
         codes = [c for c in wanted if c in self._installed]
         if not codes:
-            raise ProviderUnavailable(
-                "No OCR language data is installed.", provider=PROVIDER_NAME
-            )
+            raise ProviderUnavailable("No OCR language data is installed.", provider=PROVIDER_NAME)
         return "+".join(codes)
 
     # -- extraction -----------------------------------------------------------
@@ -553,7 +551,9 @@ class TesseractOCR:
             and langs != "ara"
             and needs_arbitration(lines)
         ):
-            arabic_words = [w for _, ws in group_lines(await self._run(prepared, "ara")) for w in ws]
+            arabic_words = [
+                w for _, ws in group_lines(await self._run(prepared, "ara")) for w in ws
+            ]
             lines = [(block_id, arbitrate_line(ws, arabic_words)) for block_id, ws in lines]
         size = prepared.size if with_boxes else None
         blocks: list[TextBlock] = []

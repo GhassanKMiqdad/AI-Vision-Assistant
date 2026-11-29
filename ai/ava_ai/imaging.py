@@ -48,9 +48,9 @@ def to_rgb(img: Image.Image, background: tuple[int, int, int] = (255, 255, 255))
         base.alpha_composite(rgba)
         return base.convert("RGB")
     if img.mode == "I;16" or img.mode.startswith("I"):
-        return ImageOps.autocontrast(img.convert("I").point(lambda v: v / 256).convert("L")).convert(
-            "RGB"
-        )
+        return ImageOps.autocontrast(
+            img.convert("I").point(lambda v: v / 256).convert("L")
+        ).convert("RGB")
     return img.convert("RGB")
 
 

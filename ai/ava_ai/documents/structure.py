@@ -84,18 +84,49 @@ _HIJRI_SUFFIX = re.compile(r"^\s*(?:هـ|ه\b|ه$|AH\b)", re.IGNORECASE)
 
 # token -> ISO code, or None when the token is ambiguous across countries (kept as written)
 _CURRENCIES: dict[str, str | None] = {
-    "SAR": "SAR", "ر.س": "SAR", "ر. س": "SAR", "رس": "SAR", "ريال سعودي": "SAR",
-    "AED": "AED", "د.إ": "AED", "د. إ": "AED", "درهم إماراتي": "AED", "درهم اماراتي": "AED",
-    "USD": "USD", "US$": "USD", "$": "USD", "دولار": "USD", "دولار أمريكي": "USD",
-    "EUR": "EUR", "€": "EUR", "يورو": "EUR",
-    "GBP": "GBP", "£": "GBP",
-    "EGP": "EGP", "ج.م": "EGP", "ج. م": "EGP", "جنيه مصري": "EGP", "LE": "EGP",
-    "KWD": "KWD", "د.ك": "KWD", "دينار كويتي": "KWD",
-    "QAR": "QAR", "ر.ق": "QAR", "ريال قطري": "QAR",
-    "BHD": "BHD", "د.ب": "BHD", "دينار بحريني": "BHD",
-    "OMR": "OMR", "ر.ع": "OMR", "ريال عماني": "OMR",
-    "JOD": "JOD", "دينار أردني": "JOD",
-    "ريال": None, "درهم": None, "جنيه": None, "دينار": None,
+    "SAR": "SAR",
+    "ر.س": "SAR",
+    "ر. س": "SAR",
+    "رس": "SAR",
+    "ريال سعودي": "SAR",
+    "AED": "AED",
+    "د.إ": "AED",
+    "د. إ": "AED",
+    "درهم إماراتي": "AED",
+    "درهم اماراتي": "AED",
+    "USD": "USD",
+    "US$": "USD",
+    "$": "USD",
+    "دولار": "USD",
+    "دولار أمريكي": "USD",
+    "EUR": "EUR",
+    "€": "EUR",
+    "يورو": "EUR",
+    "GBP": "GBP",
+    "£": "GBP",
+    "EGP": "EGP",
+    "ج.م": "EGP",
+    "ج. م": "EGP",
+    "جنيه مصري": "EGP",
+    "LE": "EGP",
+    "KWD": "KWD",
+    "د.ك": "KWD",
+    "دينار كويتي": "KWD",
+    "QAR": "QAR",
+    "ر.ق": "QAR",
+    "ريال قطري": "QAR",
+    "BHD": "BHD",
+    "د.ب": "BHD",
+    "دينار بحريني": "BHD",
+    "OMR": "OMR",
+    "ر.ع": "OMR",
+    "ريال عماني": "OMR",
+    "JOD": "JOD",
+    "دينار أردني": "JOD",
+    "ريال": None,
+    "درهم": None,
+    "جنيه": None,
+    "دينار": None,
 }
 _CURRENCY_LOOKUP = {k.lower(): v for k, v in _CURRENCIES.items()}
 _CUR_RE = _alternation(list(_CURRENCIES))
@@ -108,8 +139,18 @@ _AMOUNT_CUR_BEFORE = re.compile(
 )
 _BARE_NUMBER = re.compile(rf"(?<![\d.,\w])({_NUM_RE})(?![\d%]|[.,]\d)")
 
-_TOTAL_WORDS = ("total", "grand total", "amount due", "balance due", "net amount",
-                "الاجمالي", "المجموع", "الصافي", "المبلغ المستحق", "اجمالي")
+_TOTAL_WORDS = (
+    "total",
+    "grand total",
+    "amount due",
+    "balance due",
+    "net amount",
+    "الاجمالي",
+    "المجموع",
+    "الصافي",
+    "المبلغ المستحق",
+    "اجمالي",
+)
 _SUBTOTAL_WORDS = ("subtotal", "sub-total", "sub total", "المجموع الفرعي", "قبل الضريبه")
 _TAX_WORDS = ("vat", "tax", "ضريبه", "الضريبه")
 _AMOUNT_WORDS = ("amount", "price", "المبلغ", "السعر")
@@ -122,30 +163,64 @@ _EMAIL = re.compile(r"(?<![\w.+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}
 _URL = re.compile(r"(?<![\w@])(?:https?://|www\.)[^\s<>\"'«»]+", re.IGNORECASE)
 _PHONE_INTL = re.compile(r"(?<![\w+])(?:\+|00)\d[\d\s\-()]{6,18}\d(?![\d])")
 _PHONE_LOCAL = re.compile(r"(?<![\d\w+])(?:0\d|800|9200)[\d\s\-]{5,12}\d(?![\d])")
-_PHONE_WORDS = ("tel", "phone", "mobile", "mob", "fax", "call", "هاتف", "الهاتف", "جوال",
-                "الجوال", "تلفون", "موبايل", "فاكس", "اتصل")
+_PHONE_WORDS = (
+    "tel",
+    "phone",
+    "mobile",
+    "mob",
+    "fax",
+    "call",
+    "هاتف",
+    "الهاتف",
+    "جوال",
+    "الجوال",
+    "تلفون",
+    "موبايل",
+    "فاكس",
+    "اتصل",
+)
 
 _LABELLED_NUMBERS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("vat_number", re.compile(
-        r"(?:vat|tax|trn)\s*(?:reg(?:istration)?\.?\s*)?(?:no|number|#|id)?\.?\s*[:#]?\s*(\d{9,15})"
-        r"|(?:الرقم الضريبي|رقم التسجيل الضريبي|الرقم الضريبى|رقم ضريبي)\s*[:#]?\s*(\d{9,15})",
-        re.IGNORECASE)),
-    ("invoice_number", re.compile(
-        r"(?:invoice|inv)\.?\s*(?:no|number|#)\.?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})"
-        r"|رقم الفاتور[ةه]\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})",
-        re.IGNORECASE)),
-    ("receipt_number", re.compile(
-        r"receipt\s*(?:no|number|#)\.?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})"
-        r"|رقم (?:الإيصال|الايصال|السند)\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})",
-        re.IGNORECASE)),
-    ("order_number", re.compile(
-        r"order\s*(?:no|number|#)\.?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})"
-        r"|رقم الطلب\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})",
-        re.IGNORECASE)),
-    ("id_number", re.compile(
-        r"(?:national\s+id|id|identity)\s*(?:card\s*)?(?:no|number|#)\.?\s*[:#]?\s*(\d{6,18})"
-        r"|(?:رقم الهوية|رقم البطاقة|الرقم القومي|رقم السجل المدني|السجل المدني)\s*[:#]?\s*(\d{6,18})",
-        re.IGNORECASE)),
+    (
+        "vat_number",
+        re.compile(
+            r"(?:vat|tax|trn)\s*(?:reg(?:istration)?\.?\s*)?(?:no|number|#|id)?\.?\s*[:#]?\s*(\d{9,15})"
+            r"|(?:الرقم الضريبي|رقم التسجيل الضريبي|الرقم الضريبى|رقم ضريبي)\s*[:#]?\s*(\d{9,15})",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "invoice_number",
+        re.compile(
+            r"(?:invoice|inv)\.?\s*(?:no|number|#)\.?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})"
+            r"|رقم الفاتور[ةه]\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "receipt_number",
+        re.compile(
+            r"receipt\s*(?:no|number|#)\.?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})"
+            r"|رقم (?:الإيصال|الايصال|السند)\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "order_number",
+        re.compile(
+            r"order\s*(?:no|number|#)\.?\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})"
+            r"|رقم الطلب\s*[:#]?\s*([A-Za-z0-9][A-Za-z0-9\-/]{1,24})",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "id_number",
+        re.compile(
+            r"(?:national\s+id|id|identity)\s*(?:card\s*)?(?:no|number|#)\.?\s*[:#]?\s*(\d{6,18})"
+            r"|(?:رقم الهوية|رقم البطاقة|الرقم القومي|رقم السجل المدني|السجل المدني)\s*[:#]?\s*(\d{6,18})",
+            re.IGNORECASE,
+        ),
+    ),
 )
 
 # --------------------------------------------------------------------------- #
@@ -154,22 +229,72 @@ _LABELLED_NUMBERS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 # (keyword, weight); matched against `normalise_for_match` text
 _DOC_KEYWORDS: dict[str, tuple[tuple[str, float], ...]] = {
-    "invoice": (("invoice", 2), ("tax invoice", 1), ("bill to", 1), ("فاتوره", 2),
-                ("فاتوره ضريبيه", 1), ("رقم الفاتوره", 1), ("الرقم الضريبي", 1), ("due date", 1)),
-    "receipt": (("receipt", 2), ("cashier", 1), ("change", 0.5), ("thank you for", 1),
-                ("ايصال", 2), ("سند قبض", 2), ("الكاشير", 1), ("نقدا", 0.5),
-                ("شكرا لزيارتكم", 1), ("شكرا لتسوقكم", 1)),
-    "id_card": (("identity card", 2), ("id card", 2), ("national id", 2), ("date of birth", 1),
-                ("nationality", 1), ("expiry", 0.5), ("بطاقه هويه", 2), ("الهويه الوطنيه", 2),
-                ("بطاقه الرقم القومي", 2), ("تاريخ الميلاد", 1), ("الجنسيه", 1),
-                ("تاريخ الانتهاء", 0.5), ("محل الميلاد", 1)),
-    "letter": (("dear", 1.5), ("sincerely", 1.5), ("regards", 1), ("yours faithfully", 1.5),
-               ("subject:", 1), ("السيد", 1), ("المحترم", 1.5), ("تحيه طيبه", 1.5), ("وبعد", 1),
-               ("الموضوع", 1), ("مع خالص التحيه", 1.5), ("وتفضلوا بقبول", 1.5)),
-    "menu": (("menu", 2), ("appetizers", 1), ("starters", 1), ("main course", 1),
-             ("desserts", 1), ("beverages", 1), ("قائمه الطعام", 2), ("المقبلات", 1),
-             ("مقبلات", 1), ("الاطباق الرئيسيه", 1), ("حلويات", 1), ("مشروبات", 1),
-             ("المشروبات", 1)),
+    "invoice": (
+        ("invoice", 2),
+        ("tax invoice", 1),
+        ("bill to", 1),
+        ("فاتوره", 2),
+        ("فاتوره ضريبيه", 1),
+        ("رقم الفاتوره", 1),
+        ("الرقم الضريبي", 1),
+        ("due date", 1),
+    ),
+    "receipt": (
+        ("receipt", 2),
+        ("cashier", 1),
+        ("change", 0.5),
+        ("thank you for", 1),
+        ("ايصال", 2),
+        ("سند قبض", 2),
+        ("الكاشير", 1),
+        ("نقدا", 0.5),
+        ("شكرا لزيارتكم", 1),
+        ("شكرا لتسوقكم", 1),
+    ),
+    "id_card": (
+        ("identity card", 2),
+        ("id card", 2),
+        ("national id", 2),
+        ("date of birth", 1),
+        ("nationality", 1),
+        ("expiry", 0.5),
+        ("بطاقه هويه", 2),
+        ("الهويه الوطنيه", 2),
+        ("بطاقه الرقم القومي", 2),
+        ("تاريخ الميلاد", 1),
+        ("الجنسيه", 1),
+        ("تاريخ الانتهاء", 0.5),
+        ("محل الميلاد", 1),
+    ),
+    "letter": (
+        ("dear", 1.5),
+        ("sincerely", 1.5),
+        ("regards", 1),
+        ("yours faithfully", 1.5),
+        ("subject:", 1),
+        ("السيد", 1),
+        ("المحترم", 1.5),
+        ("تحيه طيبه", 1.5),
+        ("وبعد", 1),
+        ("الموضوع", 1),
+        ("مع خالص التحيه", 1.5),
+        ("وتفضلوا بقبول", 1.5),
+    ),
+    "menu": (
+        ("menu", 2),
+        ("appetizers", 1),
+        ("starters", 1),
+        ("main course", 1),
+        ("desserts", 1),
+        ("beverages", 1),
+        ("قائمه الطعام", 2),
+        ("المقبلات", 1),
+        ("مقبلات", 1),
+        ("الاطباق الرئيسيه", 1),
+        ("حلويات", 1),
+        ("مشروبات", 1),
+        ("المشروبات", 1),
+    ),
 }
 
 
@@ -297,9 +422,12 @@ def _line_fields(line: str) -> list[_Found]:
             add(m.start(), m.end(), "phone", value, "phone", phone_conf)
 
     label = (
-        "subtotal" if _has_word(match_norm, _SUBTOTAL_WORDS)
-        else "total" if _has_word(match_norm, _TOTAL_WORDS)
-        else "tax" if _has_word(match_norm, _TAX_WORDS)
+        "subtotal"
+        if _has_word(match_norm, _SUBTOTAL_WORDS)
+        else "total"
+        if _has_word(match_norm, _TOTAL_WORDS)
+        else "tax"
+        if _has_word(match_norm, _TAX_WORDS)
         else None
     )
     key = label or "amount"
@@ -312,7 +440,9 @@ def _line_fields(line: str) -> list[_Found]:
             add(m.start(), m.end(), key, f"{number} {currency}", "amount", 0.85 if code else 0.75)
     if label is not None or _has_word(match_norm, _AMOUNT_WORDS):
         if not any(f.kind == "amount" for f in found):
-            bare = [m for m in _BARE_NUMBER.finditer(norm) if not _overlaps(found, m.start(), m.end())]
+            bare = [
+                m for m in _BARE_NUMBER.finditer(norm) if not _overlaps(found, m.start(), m.end())
+            ]
             if bare:
                 m = bare[-1]
                 add(m.start(), m.end(), key, m.group(1).replace(",", ""), "amount", 0.5)
@@ -331,9 +461,7 @@ def extract_fields(
 
     # A single explicit currency on the document is applied to bare amounts (lower conf).
     codes = {
-        f.value.rsplit(" ", 1)[1]
-        for f, _ in per_line
-        if f.kind == "amount" and " " in f.value
+        f.value.rsplit(" ", 1)[1] for f, _ in per_line if f.kind == "amount" and " " in f.value
     }
     doc_currency = next(iter(codes)) if len(codes) == 1 else None
 

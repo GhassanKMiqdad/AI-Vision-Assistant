@@ -66,7 +66,9 @@ class OllamaVisionProvider(HTTPVisionProvider):
         ]
         if (ctx := answer_context_text(context, language)) is not None:
             messages.append({"role": "system", "content": ctx})
-        messages.extend({"role": t.role, "content": t.content} for t in recent_history(context.history))
+        messages.extend(
+            {"role": t.role, "content": t.content} for t in recent_history(context.history)
+        )
         messages.append({"role": "user", "content": question, "images": [b64]})
         return {
             "model": self._model,
@@ -80,7 +82,9 @@ class OllamaVisionProvider(HTTPVisionProvider):
             message = data.get("message")
             if isinstance(message, dict) and isinstance(message.get("content"), str):
                 return str(message["content"])
-        raise ProviderFailed("The vision model returned malformed output.", provider=self.provider_name)
+        raise ProviderFailed(
+            "The vision model returned malformed output.", provider=self.provider_name
+        )
 
     async def describe(
         self, image: PreparedImage, *, language: Language, context: DescribeContext
@@ -96,7 +100,9 @@ class OllamaVisionProvider(HTTPVisionProvider):
         data = await self._request("POST", self.chat_url, payload)
         text = self._content(data).strip()
         if not text:
-            raise ProviderFailed("The vision model returned an empty answer.", provider=self.provider_name)
+            raise ProviderFailed(
+                "The vision model returned an empty answer.", provider=self.provider_name
+            )
         return text
 
     async def probe(self) -> ProviderStatus:

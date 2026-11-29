@@ -42,8 +42,7 @@ _MESSAGES: Final[dict[str, dict[Language, str]]] = {
     "warn.no_text": {
         "en": "No text was found. Handwriting, decorative fonts or very small text may "
         "not be recognised.",
-        "ar": "لم يُعثر على نص. قد لا يتم التعرف على خط اليد أو الخطوط الزخرفية أو "
-        "النص الصغير جدًا.",
+        "ar": "لم يُعثر على نص. قد لا يتم التعرف على خط اليد أو الخطوط الزخرفية أو النص الصغير جدًا.",
     },
     "warn.handwriting": {
         "en": "Handwritten text is usually not recognised reliably.",

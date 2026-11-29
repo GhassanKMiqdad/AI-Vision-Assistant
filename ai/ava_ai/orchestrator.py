@@ -195,7 +195,9 @@ class Orchestrator:
         native = native_text_result(image)
         if native is not None:
             return native, NATIVE_TEXT_REF
-        raise ProviderUnavailable("Text recognition is not available.", provider=self._ocr.ref.provider)
+        raise ProviderUnavailable(
+            "Text recognition is not available.", provider=self._ocr.ref.provider
+        )
 
     async def _describe(
         self, image: PreparedImage, m: ImageMeasurements, language: Language
@@ -255,9 +257,17 @@ class Orchestrator:
         if ocr is not None:
             quality.ocr_mean_confidence = ocr.mean_confidence
             quality.notes.extend(_native_notes(ocr, language))
-            if ocr.text_blocks and ocr.mean_confidence is not None and ocr.mean_confidence < OCR_LOW_CONFIDENCE:
+            if (
+                ocr.text_blocks
+                and ocr.mean_confidence is not None
+                and ocr.mean_confidence < OCR_LOW_CONFIDENCE
+            ):
                 warnings.append(
-                    t("warn.ocr_low_confidence", language, confidence=round(ocr.mean_confidence * 100))
+                    t(
+                        "warn.ocr_low_confidence",
+                        language,
+                        confidence=round(ocr.mean_confidence * 100),
+                    )
                 )
         if m.sharpness is None:
             quality.notes.append(t("note.sharpness_unmeasured", language))

@@ -12,7 +12,11 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
-ignore = ["S101", "RUF001", "RUF002", "RUF003"]  # asserts in tests; Arabic text in strings is intentional
+ignore = ["S101", "RUF001", "RUF002", "RUF003", "E501"]  # asserts; Arabic text is intentional; line length is the formatter's job
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S", "B"]
+"ai/ava_ai/evaluation/**" = ["S311", "ASYNC240"]  # seeded synthetic data; CLI file I/O
+
+[tool.ruff.lint.isort]
+known-first-party = ["ava_ai", "ava_api"]
