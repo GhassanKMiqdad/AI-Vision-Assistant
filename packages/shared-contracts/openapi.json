@@ -1098,13 +1098,13 @@
           "display_name": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "maxLength": 100,
             "title": "Display Name"
           },
           "email": {
@@ -1486,13 +1486,13 @@
           "display_name": {
             "anyOf": [
               {
+                "maxLength": 100,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "maxLength": 100,
             "title": "Display Name"
           },
           "locale": {

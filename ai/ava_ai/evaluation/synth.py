@@ -17,7 +17,7 @@ from typing import Literal
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
 
-from ava_ai.text_utils import detect_language
+from ava_ai.text_utils import first_strong_is_rtl
 
 SampleLanguage = Literal["en", "ar", "mixed"]
 FontKind = Literal["latin", "arabic", "both"]
@@ -127,7 +127,9 @@ def render_lines(
     padding: int | None = None,
     line_gap: float = 0.6,
 ) -> Image.Image:
-    """Render logical-order lines; Arabic-dominant lines are right-aligned."""
+    """Render logical-order lines as a real renderer would: each line's paragraph
+    direction comes from its first strong character (Unicode rule P2), RTL lines are
+    right-aligned and LTR lines left-aligned."""
     path = font_path(font_kind)
     if path is None:
         raise RuntimeError(f"no font available for {font_kind!r}")
@@ -145,7 +147,7 @@ def render_lines(
     draw = ImageDraw.Draw(img)
     for i, line in enumerate(lines):
         y = pad + i * line_h
-        if detect_language(line) == "ar":
+        if first_strong_is_rtl(line):
             draw.text((img_w - pad, y), line, font=font, fill=fg, anchor="ra")
         else:
             draw.text((pad, y), line, font=font, fill=fg, anchor="la")

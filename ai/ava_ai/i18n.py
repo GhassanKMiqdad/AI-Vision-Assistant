@@ -100,8 +100,8 @@ _MESSAGES: Final[dict[str, dict[Language, str]]] = {
         "ar": "نوع المستند غير معروف",
     },
     "summary.document_type": {
-        "en": "Likely a {doc_type}",
-        "ar": "على الأرجح {doc_type}",
+        "en": "Likely document type: {doc_type}",
+        "ar": "نوع المستند المرجح: {doc_type}",
     },
     "lang.mostly_ar": {"en": "mostly Arabic", "ar": "معظمها بالعربية"},
     "lang.mostly_en": {"en": "mostly English", "ar": "معظمها بالإنجليزية"},

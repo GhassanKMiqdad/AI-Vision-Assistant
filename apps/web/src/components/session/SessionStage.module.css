@@ -1,0 +1,337 @@
+.stage {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.frame {
+  display: grid;
+  place-items: center;
+  margin: 14px;
+  min-block-size: 280px;
+  block-size: min(68vh, 760px);
+  padding: var(--space-5);
+}
+@media (max-width: 899px) {
+  .frame {
+    block-size: min(46vh, 420px);
+    min-block-size: 220px;
+    padding: var(--space-3);
+  }
+}
+
+/* The image box takes the image's own aspect ratio so normalised boxes map exactly. */
+.imgBox {
+  --maxh: calc(min(68vh, 760px) - 2 * var(--space-5));
+  position: relative;
+  inline-size: min(100%, calc(var(--maxh) * var(--ar)));
+  aspect-ratio: var(--ar);
+  direction: ltr;
+}
+@media (max-width: 899px) {
+  .imgBox {
+    --maxh: calc(min(46vh, 420px) - 2 * var(--space-3));
+  }
+}
+.img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  background: var(--c-sunken);
+  user-select: none;
+  animation: focus-pull var(--dur-cinematic) var(--ease-focus) both;
+}
+
+.overlays {
+  position: absolute;
+  inset: 0;
+}
+.region {
+  position: absolute;
+  border: 1px solid color-mix(in oklab, var(--c-lumen) 80%, transparent);
+  transition:
+    border-color var(--dur-quick) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard),
+    box-shadow var(--dur-quick) var(--ease-standard);
+  animation: region-in var(--dur-deliberate) var(--ease-settle) both;
+}
+.region[data-layer="text"] {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--c-lumen) 60%, transparent);
+}
+.region[data-active] {
+  border-color: var(--c-lumen);
+  border-width: 2px;
+  background: color-mix(in oklab, var(--c-lumen) 14%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--c-canvas) 60%, transparent);
+  z-index: 2;
+}
+.tag {
+  position: absolute;
+  inset-block-start: -1px;
+  left: -1px;
+  transform: translateY(-100%);
+  padding-inline: 5px;
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 500;
+  background: var(--c-lumen);
+  color: var(--c-canvas);
+  white-space: nowrap;
+}
+.region[data-layer="text"] .tag {
+  background: transparent;
+  color: var(--c-lumen);
+  border: 1px dashed currentColor;
+  border-block-end: 0;
+  line-height: 14px;
+}
+.regionText {
+  position: absolute;
+  inset: 2px 4px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--c-text-primary);
+  text-overflow: ellipsis;
+}
+
+.leader {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.leader line {
+  stroke: var(--c-lumen);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ink var(--dur-deliberate) var(--ease-focus) forwards;
+}
+
+/* Lumen scan line: only while a real analysis request is in flight. */
+.scanTrack {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scan {
+  position: absolute;
+  inset: 0;
+  border-block-start: 1px solid var(--c-lumen);
+  animation: scan 2.4s var(--ease-standard) infinite alternate;
+}
+.imgBox[data-analysing] .img {
+  filter: saturate(0.7) brightness(0.85);
+  transition: filter var(--dur-base) var(--ease-standard);
+}
+
+/* ---------- Exploded view ---------- */
+.scene {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  perspective: 1800px;
+  direction: ltr;
+}
+.stack {
+  position: relative;
+  inline-size: min(64%, calc((min(68vh, 760px) - 2 * var(--space-5)) * var(--ar) * 0.64));
+  aspect-ratio: var(--ar);
+  transform-style: preserve-3d;
+  transform: rotateX(56deg) rotateZ(-34deg);
+  animation: explode-in var(--dur-cinematic) var(--ease-settle) both;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--c-line-strong);
+  background: color-mix(in oklab, var(--c-canvas) 30%, transparent);
+  transition:
+    opacity var(--dur-base) var(--ease-standard),
+    transform var(--dur-cinematic) var(--ease-settle);
+}
+.layer[data-layer="source"] {
+  transform: translateZ(0);
+  background: var(--c-sunken);
+}
+.layer[data-layer="perception"] {
+  transform: translateZ(90px);
+  border-color: color-mix(in oklab, var(--c-lumen) 50%, var(--c-line-strong));
+}
+.layer[data-layer="text"] {
+  transform: translateZ(180px);
+  border-style: dashed;
+}
+.layer[data-dim] {
+  opacity: 0.1;
+}
+.layer .img {
+  animation: none;
+}
+.layerTag {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  left: 0;
+  color: var(--c-text-secondary);
+  white-space: nowrap;
+}
+.layer[data-layer="perception"] .layerTag {
+  color: var(--c-lumen);
+}
+
+/* Reduced motion: a flat layer toggle, no 3D. */
+.scene[data-flat] {
+  perspective: none;
+}
+.scene[data-flat] .stack {
+  transform: none;
+  animation: fade-in var(--dur-reduced-max) linear both;
+  inline-size: min(100%, calc((min(68vh, 760px) - 2 * var(--space-5)) * var(--ar)));
+}
+.scene[data-flat] .layer {
+  transform: none;
+}
+.scene[data-flat] .layer[data-dim] {
+  opacity: 0;
+}
+.scene[data-flat] .layerTag {
+  display: none;
+}
+
+.under {
+  display: grid;
+  gap: var(--space-3);
+  padding-inline: 14px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+.segmented {
+  display: inline-flex;
+  border: var(--hairline) solid var(--c-line-strong);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+.segmented button,
+.layerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 36px;
+  padding-inline: var(--space-3);
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-text-secondary);
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard);
+}
+.segmented button + button {
+  border-inline-start: var(--hairline) solid var(--c-line-strong);
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--c-raised);
+  color: var(--c-text-primary);
+}
+.segmented button:hover,
+.layerBtn:hover {
+  color: var(--c-text-primary);
+}
+.layerPicker {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.layerBtn {
+  border-radius: var(--radius-control);
+  border: var(--hairline) solid transparent;
+}
+.layerBtn[aria-pressed="true"] {
+  border-color: var(--c-ion);
+  color: var(--c-text-primary);
+}
+.hint {
+  color: var(--c-text-tertiary);
+  max-inline-size: 56ch;
+}
+
+@keyframes focus-pull {
+  from {
+    opacity: 0;
+    filter: blur(var(--focus-blur));
+    transform: scale(var(--focus-scale));
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+@keyframes region-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+@keyframes ink {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes scan {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(99%);
+  }
+}
+@keyframes explode-in {
+  from {
+    transform: rotateX(0) rotateZ(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .img,
+  :root:not([data-motion="full"]) .region {
+    animation: fade-in var(--dur-reduced-max) linear both;
+  }
+  :root:not([data-motion="full"]) .leader line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  :root:not([data-motion="full"]) .scan {
+    animation: none;
+    transform: translateY(50%);
+  }
+}
+:root[data-motion="reduced"] .img,
+:root[data-motion="reduced"] .region {
+  animation: fade-in var(--dur-reduced-max) linear both;
+}
+:root[data-motion="reduced"] .leader line {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+:root[data-motion="reduced"] .scan {
+  animation: none;
+  transform: translateY(50%);
+}

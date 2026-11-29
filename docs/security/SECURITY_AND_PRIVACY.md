@@ -49,7 +49,7 @@ Statuses are **design targets**. The "Verify by" column defines the evidence req
 |---|---|---|---|---|
 | UP-1 | T / E | Disguised or polyglot file (e.g. HTML or SVG renamed `.jpg`) served back and executed in the browser | Type decided by **magic bytes** against the allowlist (JPEG, PNG, WebP, PDF); SVG never accepted. The preview is re-encoded by the decoder. Image responses carry a fixed `Content-Type`, `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox; default-src 'none'`. Originals are served only with `Content-Disposition: attachment` unless the type is a raster image | Fixture tests with polyglots; header assertions |
 | UP-2 | D | Decompression bomb or huge dimensions | Read dimensions from the header **before** full decode; reject > 50 MP (`invalid_image`); 15 MiB size cap enforced while streaming (not after buffering); decode time limit | Bomb fixtures; memory ceiling test |
-| UP-3 | D | PDF bombs (many pages, huge pages, deep object nesting) | Process ≤ 10 pages; cap rasterisation DPI and page pixel dimensions; parse timeout; JavaScript, forms, external references and embedded files ignored | PDF fixture suite |
+| UP-3 | D | PDF bombs (many pages, huge pages, deep object nesting) | PDFs are handled by pypdfium2 (ADR-009). Process ≤ 10 pages; cap rasterisation DPI and page pixel dimensions; parse timeout; JavaScript, forms, external references and embedded files ignored | PDF fixture suite |
 | UP-4 | E | Memory-safety bugs in image or PDF libraries (e.g. historic libwebp and libjpeg CVEs) | Patched libraries tracked by dependency scanning (§10). Decode in a subprocess or worker with resource limits (CPU time, address space). Container runs non-root with a read-only root filesystem except the storage path | Image scan; runtime config review |
 | UP-5 | I | EXIF/GPS, camera serials and XMP leak location or identity | Strip all metadata from every stored derivative (`exif_stripped: true`). **Target** for raster originals: remove metadata segments losslessly before storage. **Target** for PDFs: strip document info and XMP. Both are unverified (§13) | GPS fixture → assert absence in stored bytes |
 | UP-6 | T | Path traversal or overwrite via the client filename | Storage keys are server-generated UUIDs. The client filename is used only as a display title after sanitisation | Unit tests |
@@ -161,7 +161,7 @@ Prompt injection cannot be fully prevented with current VLMs. Users may receive 
 
 ## 6. Data isolation summary
 
-- Every owned table carries `user_id`, with a foreign key to `users` and `ON DELETE CASCADE`. Files are keyed as `{user_id}/{session_id}/{variant}` with UUIDs only.
+- Every owned table carries `user_id`, with a foreign key to `users` and `ON DELETE CASCADE`. Files are keyed under per-user prefixes (`users/{user_id}/sessions/{session_id}/…`, see [`../architecture/SYSTEM_ARCHITECTURE.md`](../architecture/SYSTEM_ARCHITECTURE.md) §3.1), using server-generated UUIDs only.
 - The repository layer requires the user context. A lint rule or review checklist forbids unscoped queries on owned tables.
 - Non-owned resources return 404, so they are indistinguishable from missing ones (no enumeration).
 - Exports and image bytes pass through the same ownership check as JSON endpoints.

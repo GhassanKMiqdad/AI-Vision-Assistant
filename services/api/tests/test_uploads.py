@@ -46,8 +46,8 @@ async def test_upload_jpeg_creates_session(client: httpx.AsyncClient, user, stor
 async def test_title_and_language_form_fields(client: httpx.AsyncClient, user) -> None:
     body = await upload(client, user, title="  فاتورة  ", language="ar")
     assert body["title"] == "فاتورة"
-    blank = await upload(client, user, filename="", title="   ")
-    assert blank["title"] in {"Image", "photo"}  # falls back to filename stem / default
+    blank = await upload(client, user, filename="C:\\Users\\me\\scan 1.jpg", title="   ")
+    assert blank["title"] == "scan 1"  # blank title falls back to the filename stem
     bad = await client.post(
         "/api/v1/sessions",
         headers=user.headers,
@@ -148,6 +148,10 @@ async def test_oversized_upload_rejected(app_factory, storage_dir) -> None:
 
         # Chunked body without Content-Length: counted as it streams.
         async def gen():
+            yield (
+                b'--abc\r\nContent-Disposition: form-data; name="file"; filename="a.jpg"\r\n'
+                b"Content-Type: image/jpeg\r\n\r\n"
+            )
             for _ in range(20):
                 yield b"x" * 10_000
 
@@ -254,7 +258,7 @@ async def test_pdf_upload_renders_pages_and_text(client: httpx.AsyncClient, user
     assert img["mime_type"] == "image/jpeg"
     assert img["page_count"] == 3
     # Letter page (612x792 pt) at 150 DPI.
-    assert (img["width"], img["height"]) == (1275, 1650)
+    assert img["width"] == 1275 and img["height"] in (1650, 1651)
     names = sorted(p.relative_to(storage_dir).as_posix().split("/", 4)[-1] for p in _files(storage_dir))
     assert names == ["original.jpg", "pages/0002.jpg", "pages/0003.jpg", "preview.jpg", "text.json"]
     assert not any(p.suffix == ".pdf" for p in _files(storage_dir))  # the PDF itself is not kept

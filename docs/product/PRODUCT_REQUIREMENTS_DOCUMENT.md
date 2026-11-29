@@ -140,7 +140,7 @@ All targets are **targets**, to be measured on the reference environments in §5
 | NFR-PERF-1 | Web `/[locale]` and `/[locale]/s/[id]`: LCP ≤ 2.5 s and INP ≤ 200 ms at p75 on a mid-tier mobile device over 4G. CLS ≤ 0.1. |
 | NFR-PERF-2 | The initial route's JavaScript is ≤ 200 KB gzipped, excluding fonts. The WebGL iris chunk is lazy-loaded after first paint and never blocks interaction. |
 | NFR-PERF-3 | Server ingest (validate, strip, preview) of a 12 MP JPEG: p95 ≤ 1.5 s, excluding network transfer. |
-| NFR-PERF-4 | `basic` describe: p95 ≤ 2 s. Tesseract OCR of one A4 page at preview resolution: p95 ≤ 8 s on 4 vCPU. Live VLM describe: p95 ≤ 30 s on the reference GPU host. |
+| NFR-PERF-4 | `basic` describe: p95 ≤ 2 s. Tesseract OCR of one A4 page at preview resolution: p95 ≤ 8 s on 4 vCPU. Live VLM describe: p95 ≤ 30 s on the reference GPU host. These are **product ceilings**. The stricter per-model promotion gates in [`../architecture/AI_MODEL_EVALUATION.md`](../architecture/AI_MODEL_EVALUATION.md) §9.2 (proposed OCR p95 ≤ 5 s/page, VLM describe p95 ≤ 8 s on T1) govern which model becomes the default. |
 | NFR-PERF-5 | The client shows acknowledgement within 100 ms of any action, a status text by 1 s, and elapsed time plus a Cancel option after 10 s (see Interaction Guidelines §8). |
 | NFR-PERF-6 | Mobile cold start to interactive ≤ 2.5 s on a mid-range Android device. Iris and overlay animations hold 60 fps, with frame build ≤ 8 ms. |
 

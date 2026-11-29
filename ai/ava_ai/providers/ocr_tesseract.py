@@ -170,7 +170,9 @@ def _word_direction(text: str) -> str:
     return "rtl" if arabic >= latin else "ltr"
 
 
-def logical_word_order(words: Sequence[OCRWord]) -> list[OCRWord]:
+def logical_word_order(
+    words: Sequence[OCRWord], *, prefer_rtl: bool | None = None
+) -> list[OCRWord]:
     """Rebuild logical (storage) order of one line's words from their *positions*.
 
     Tesseract emits each word's characters in logical order, but for a mixed line it
@@ -179,16 +181,19 @@ def logical_word_order(words: Sequence[OCRWord]) -> list[OCRWord]:
 
     1. choose the base direction: RTL is self-consistent when the right-most word with
        letters is Arabic, LTR when the left-most is Latin (a UI rendering the text with
-       ``dir="auto"`` then reproduces the image); if both or neither hold, the script
-       with more letters wins;
-    2. sort words visually in that direction (x ascending for LTR, descending for RTL);
+       ``dir="auto"`` then reproduces the image); if both or neither hold, the
+       caller's layout hint `prefer_rtl` decides (line alignment / page script), and
+       failing that the script with more letters in the line;
+    2. sort words visually by their *left* edge (Tesseract occasionally reports an
+       inflated width for blurred words, the left edge stays reliable), ascending for
+       LTR, descending for RTL;
     3. reverse each maximal run of opposite-direction words (neutral tokens such as
        numbers are included only when sandwiched inside such a run), which is the
        inverse of the Unicode bidi reordering for space-separated words.
     """
     if len(words) < 2:
         return list(words)
-    by_x = sorted(words, key=lambda w: w.left + w.width / 2)
+    by_x = sorted(words, key=lambda w: (w.left, w.left + w.width))
     dirs = {id(w): _word_direction(w.text) for w in words}
     strong = [w for w in by_x if dirs[id(w)] != "neutral"]
     if not strong:
@@ -197,6 +202,8 @@ def logical_word_order(words: Sequence[OCRWord]) -> list[OCRWord]:
     ltr_ok = dirs[id(strong[0])] == "ltr"
     if rtl_ok != ltr_ok:
         rtl = rtl_ok
+    elif prefer_rtl is not None:
+        rtl = prefer_rtl
     else:
         arabic = latin = 0
         for w in words:
@@ -330,10 +337,48 @@ def arbitrate_line(words: Sequence[OCRWord], arabic_pass: Sequence[OCRWord]) -> 
     return [w for i, w in enumerate(words) if i not in replaced] + additions
 
 
+def layout_direction_hints(lines: Sequence[Sequence[OCRWord]]) -> list[bool | None]:
+    """Per-line RTL preference from layout: right-aligned lines (within the page's text
+    extent) prefer RTL, left-aligned ones LTR; full-width lines fall back to the page's
+    dominant script."""
+    spans = [
+        (min(w.left for w in ws), max(w.left + w.width for w in ws)) for ws in lines if ws
+    ]
+    if not spans:
+        return []
+    page_left = min(a for a, _ in spans)
+    page_right = max(b for _, b in spans)
+    extent = max(1, page_right - page_left)
+    arabic = latin = 0
+    for ws in lines:
+        for w in ws:
+            a, la = script_counts(w.text)
+            arabic, latin = arabic + a, latin + la
+    page_rtl = arabic >= latin if arabic + latin else None
+    hints: list[bool | None] = []
+    for ws in lines:
+        if not ws:
+            hints.append(page_rtl)
+            continue
+        left_gap = min(w.left for w in ws) - page_left
+        right_gap = page_right - max(w.left + w.width for w in ws)
+        if abs(left_gap - right_gap) < 0.05 * extent:
+            hints.append(page_rtl)
+        else:
+            hints.append(right_gap < left_gap)
+    return hints
+
+
 def words_to_block(
-    words: Sequence[OCRWord], *, line_index: int, size: tuple[int, int] | None
+    words: Sequence[OCRWord],
+    *,
+    line_index: int,
+    size: tuple[int, int] | None,
+    prefer_rtl: bool | None = None,
 ) -> TextBlock | None:
-    text = clean_ocr_text(" ".join(w.text for w in logical_word_order(words)))
+    text = clean_ocr_text(
+        " ".join(w.text for w in logical_word_order(words, prefer_rtl=prefer_rtl))
+    )
     if not text or not any(ch.isalnum() for ch in text):
         return None
     confidence = sum(w.confidence for w in words) / len(words)
@@ -515,8 +560,11 @@ class TesseractOCR:
         # separators[i] is True when block i starts a new Tesseract block (paragraph gap)
         separators: list[bool] = []
         previous_block: int | None = None
-        for block_id, words in lines:
-            block = words_to_block(words, line_index=first_index + len(blocks), size=size)
+        hints = layout_direction_hints([ws for _, ws in lines])
+        for (block_id, words), hint in zip(lines, hints, strict=True):
+            block = words_to_block(
+                words, line_index=first_index + len(blocks), size=size, prefer_rtl=hint
+            )
             if block is None:
                 continue
             separators.append(previous_block is not None and block_id != previous_block)

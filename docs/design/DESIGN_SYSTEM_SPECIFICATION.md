@@ -79,7 +79,7 @@ Minimums are the `contrastPairs` declared in `tokens.json`.
 | Text / UI | IBM Plex Sans | IBM Plex Sans Arabic | `--font-text` |
 | Data / micro-labels | IBM Plex Mono | IBM Plex Sans Arabic (tabular figures) | `--font-mono` |
 
-Under `:lang(ar)` the generated CSS reorders the stacks so Arabic faces lead. All fonts are OFL. Web loads them with `font-display: swap` and subsets them (Arabic and Latin as separate unicode-range files). Fonts are self-hosted, so there is no third-party font CDN (privacy).
+Under `:lang(ar)` the generated CSS reorders the stacks so Arabic faces lead. All fonts are OFL. Web loads them with `font-display: swap` and subsets them (Arabic and Latin as separate unicode-range files). **Target:** font files are bundled or self-hosted, with no runtime third-party font CDN (privacy, offline). Today they are fetched from Google Fonts at build time (web) and at runtime (mobile `google_fonts`). This is tracked as risk R-10 in [`../governance/RISKS_AND_OPEN_DECISIONS.md`](../governance/RISKS_AND_OPEN_DECISIONS.md).
 
 ### 3.2 Type scale (from `tokens.json → type`)
 

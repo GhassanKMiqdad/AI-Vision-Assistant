@@ -95,6 +95,14 @@ def dominant_language(texts: Iterable[str]) -> LineLanguage | None:
     return "mixed"
 
 
+def first_strong_is_rtl(text: str) -> bool:
+    """Unicode bidi rule P2 approximation: is the first strong letter Arabic-script?"""
+    for ch in text:
+        if unicodedata.category(ch).startswith("L"):
+            return is_arabic_char(ch) or unicodedata.bidirectional(ch) in ("R", "AL")
+    return False
+
+
 def strip_bidi_controls(text: str) -> str:
     return text.translate(_BIDI_TABLE)
 

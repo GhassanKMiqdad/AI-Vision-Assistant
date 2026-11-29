@@ -20,11 +20,9 @@ export function peekSession(id: string): Entry | undefined {
   return cache.get(id);
 }
 
-export function forgetSession(id: string): void {
+/** Drop the entry; the caller owns (and revokes) the object URL. */
+export function takeSession(id: string): Entry | undefined {
   const e = cache.get(id);
-  if (e?.objectUrl) {
-    // Give the image element time to switch to the server preview first.
-    window.setTimeout(() => URL.revokeObjectURL(e.objectUrl as string), 30_000);
-  }
   cache.delete(id);
+  return e;
 }

@@ -51,7 +51,7 @@ All of the following must be true. Evidence is attached to the release ticket.
 5. **Privacy:** EXIF/GPS stripping is verified with fixture images containing GPS. Session and account deletion are verified to remove database rows and files (an automated test checks the storage path afterwards).
 6. **Performance:** NFR-PERF-1/2/4 are measured and recorded on the reference environments. Misses need founder sign-off.
 7. **Free-first:** the default `docker compose` (or equivalent) runs with no paid credentials.
-8. **Design quality gate:** all ten criteria in ACCEPTANCE_CRITERIA §7 are passed for every MVP screen, signed off by design.
+8. **Design quality gate:** all ten criteria in ACCEPTANCE_CRITERIA §10 are passed for every MVP screen, signed off by design.
 9. **Content:** all strings exist in `ar` and `en` and have been reviewed by a native Arabic speaker.
 
 ## 6. Open decisions (founder)
