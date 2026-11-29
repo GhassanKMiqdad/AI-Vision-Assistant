@@ -176,7 +176,6 @@ export function Workspace() {
   };
 
   const types = typesLabel(limits.accepted_mime_types);
-  const limitLine = fmt(t.workspace.limits, { size: formatBytes(limits.max_upload_bytes), types });
 
   return (
     <div className={styles.page} data-phase={phase}>
@@ -280,7 +279,10 @@ export function Workspace() {
           </Button>
         </div>
         <p id={limitsId} className={`${styles.hint} t-small`}>
-          {t.workspace.pasteHint} {limitLine}.
+          {t.workspace.pasteHint} {t.workspace.limitsLead}{" "}
+          <bdi dir="ltr" className="t-mono">
+            {formatBytes(limits.max_upload_bytes)} · {types}
+          </bdi>
         </p>
         {error && (
           <p id={errorId} className={styles.error} role="alert">

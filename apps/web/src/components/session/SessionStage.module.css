@@ -179,8 +179,8 @@
 }
 .layerTag {
   position: absolute;
-  inset-block-start: calc(100% + 6px);
-  left: 0;
+  top: 0;
+  right: calc(100% + 10px);
   color: var(--c-text-secondary);
   white-space: nowrap;
 }

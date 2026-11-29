@@ -257,9 +257,6 @@ export function SessionScreen({ id }: { id: string }) {
             );
           })}
         </div>
-        <p className={`${styles.status} t-micro`} aria-hidden="true">
-          {running ? `${t.iris.analysing} — ${t.session.actions[running]}` : " "}
-        </p>
 
         <h2 id="session-plates" className="sr-only">
           {t.session.platesLabel}

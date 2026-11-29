@@ -167,10 +167,10 @@ export function SessionStage(p: Props) {
             `${width}×${height}`,
             formatBytes(p.image.size_bytes),
             (p.image.original_mime_type.split("/")[1] ?? "").toUpperCase(),
-            p.image.page_count ? fmt(t.stage.pages, { n: p.image.page_count }) : null,
+            p.image.page_count ? `${p.image.page_count} PP` : null,
             ar > 1.05 ? "LANDSCAPE" : ar < 0.95 ? "PORTRAIT" : "SQUARE",
             p.image.exif_stripped ? "EXIF ✕" : null,
-            p.regions.length ? fmt(t.stage.regionCount, { n: p.regions.length }) : t.stage.noRegions,
+            p.regions.length ? `${p.regions.length} REGIONS` : "NO REGIONS",
           ]}
         />
         <div className={styles.controls}>

@@ -98,7 +98,9 @@
       "passwordShort": "استخدم عشرة أحرف على الأقل.",
       "passwordLong": "استخدم ١٢٨ حرفًا على الأكثر.",
       "credentials": "البريد الإلكتروني وكلمة المرور لا يطابقان أي حساب."
-    }
+    },
+    "show": "إظهار",
+    "hide": "إخفاء"
   },
   "workspace": {
     "eyebrow": "منصّة فارغة",
@@ -130,7 +132,8 @@
     "limits": "حتى {size} · {types}",
     "recent": "أحدث اللوحات",
     "viewAll": "افتح الأرشيف",
-    "stageLabel": "المنصّة"
+    "stageLabel": "المنصّة",
+    "limitsLead": "المقبول:"
   },
   "validation": {
     "type": "نوع الملف غير مدعوم. استخدم {types}.",

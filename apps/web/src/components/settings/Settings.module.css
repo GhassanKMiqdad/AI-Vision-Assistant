@@ -46,6 +46,7 @@
   align-content: start;
 }
 .n {
+  justify-self: start;
   font-size: var(--type-label-size);
   color: var(--c-text-tertiary);
 }

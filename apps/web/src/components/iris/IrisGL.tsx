@@ -108,9 +108,9 @@ function Aperture({ pose, state, palette }: { pose: IrisPose; state: IrisState; 
     () =>
       new THREE.MeshStandardMaterial({
         color: palette.barrel,
-        metalness: 0.95,
-        roughness: 0.25,
-        envMapIntensity: 1.1,
+        metalness: 0.9,
+        roughness: 0.48,
+        envMapIntensity: 0.55,
       }),
     [palette],
   );

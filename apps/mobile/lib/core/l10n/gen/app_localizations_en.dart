@@ -70,8 +70,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignUpTitle => 'Create an account';
 
   @override
-  String get authLede =>
-      'Your plates and interviews are kept in a private archive.';
+  String get authLede => 'Your plates and interviews are kept in a private archive.';
 
   @override
   String get authEmail => 'Email';
@@ -129,8 +128,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errConflict => 'This email is already registered.';
 
   @override
-  String get errRateLimited =>
-      'Too many requests. Wait a moment and try again.';
+  String get errRateLimited => 'Too many requests. Wait a moment and try again.';
 
   @override
   String errRateLimitedSeconds(int seconds) {
@@ -151,15 +149,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errInvalidImage => 'This image couldn’t be decoded.';
 
   @override
-  String get errProviderUnavailable =>
-      'This capability isn’t configured on the server.';
+  String get errProviderUnavailable => 'This capability isn’t configured on the server.';
 
   @override
   String get errProviderError => 'The model returned an error. Try again.';
 
   @override
-  String get errProviderTimeout =>
-      'The model took too long to answer. Try again.';
+  String get errProviderTimeout => 'The model took too long to answer. Try again.';
 
   @override
   String get errNotFound => 'This item no longer exists.';
@@ -186,8 +182,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capDemoTitle => 'Demo mode';
 
   @override
-  String get capDemoBody =>
-      'Results are fixed illustrations, never derived from your image.';
+  String get capDemoBody => 'Results are fixed illustrations, never derived from your image.';
 
   @override
   String get capUnavailableTitle => 'Vision unavailable';
@@ -197,8 +192,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The server has no vision capability configured. Text reading still works if OCR is available.';
 
   @override
-  String get capOffline =>
-      'Can’t reach the server. The limits shown are defaults.';
+  String get capOffline => 'Can’t reach the server. The limits shown are defaults.';
 
   @override
   String get workspaceLede =>
@@ -242,8 +236,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cameraUnavailable => 'The camera isn’t available here.';
 
   @override
-  String get permissionDenied =>
-      'Access was denied. You can allow it in system settings.';
+  String get permissionDenied => 'Access was denied. You can allow it in system settings.';
 
   @override
   String get navArchive => 'Archive';
@@ -296,15 +289,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notYetRead => 'Not read yet';
 
   @override
-  String get notYetReadBody =>
-      'Choose how the instrument should look at this image.';
+  String get notYetReadBody => 'Choose how the instrument should look at this image.';
 
   @override
   String get analysingTitle => 'Reading the image…';
 
   @override
-  String get analysingBody =>
-      'The request is with the model. This plate updates when it answers.';
+  String get analysingBody => 'The request is with the model. This plate updates when it answers.';
 
   @override
   String get analysisFailedTitle => 'This reading failed';
@@ -450,8 +441,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionInterview => 'Interview';
 
   @override
-  String get interviewEmpty =>
-      'Ask anything about this image. Questions and answers are printed here, in order.';
+  String get interviewEmpty => 'Ask anything about this image. Questions and answers are printed here, in order.';
 
   @override
   String get composerHint => 'Ask about this image';
@@ -528,8 +518,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteSessionTitle => 'Delete this plate?';
 
   @override
-  String get deleteSessionBody =>
-      'The image, its readings and the interview will be removed permanently.';
+  String get deleteSessionBody => 'The image, its readings and the interview will be removed permanently.';
 
   @override
   String get cancel => 'Cancel';
@@ -556,8 +545,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get archiveEmptyTitle => 'The archive is empty';
 
   @override
-  String get archiveEmptyBody =>
-      'Plates you make from the workspace appear here.';
+  String get archiveEmptyBody => 'Plates you make from the workspace appear here.';
 
   @override
   String get archiveNoMatchTitle => 'No plates match';
@@ -624,8 +612,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setMotion => 'Reduced motion';
 
   @override
-  String get settingsMotionNote =>
-      '“System” follows your device’s reduce-motion setting.';
+  String get settingsMotionNote => '“System” follows your device’s reduce-motion setting.';
 
   @override
   String get setSpeechRate => 'Speech rate';
@@ -670,8 +657,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutServer => 'Server';
 
   @override
-  String get speechUnavailable =>
-      'Speech isn’t available for this language on this device.';
+  String get speechUnavailable => 'Speech isn’t available for this language on this device.';
 
   @override
   String get toolExplodeShort => 'Explode';

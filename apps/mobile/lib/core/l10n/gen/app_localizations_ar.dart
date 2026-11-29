@@ -155,8 +155,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errProviderError => 'أعاد النموذج خطأً. حاول مجددًا.';
 
   @override
-  String get errProviderTimeout =>
-      'استغرق النموذج وقتًا طويلًا للرد. حاول مجددًا.';
+  String get errProviderTimeout => 'استغرق النموذج وقتًا طويلًا للرد. حاول مجددًا.';
 
   @override
   String get errNotFound => 'هذا العنصر لم يعد موجودًا.';
@@ -196,8 +195,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get capOffline => 'تعذّر الوصول إلى الخادم. الحدود المعروضة افتراضية.';
 
   @override
-  String get workspaceLede =>
-      'التقط مشهدًا أو اختر صورة. تؤطّرها الأداة وتقرؤها، ثم تطبع لوحة يمكنك أن تسألها.';
+  String get workspaceLede => 'التقط مشهدًا أو اختر صورة. تؤطّرها الأداة وتقرؤها، ثم تطبع لوحة يمكنك أن تسألها.';
 
   @override
   String get stageEmpty => 'المنصّة · فارغة';
@@ -237,8 +235,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cameraUnavailable => 'الكاميرا غير متاحة هنا.';
 
   @override
-  String get permissionDenied =>
-      'رُفض الوصول. يمكنك السماح به من إعدادات النظام.';
+  String get permissionDenied => 'رُفض الوصول. يمكنك السماح به من إعدادات النظام.';
 
   @override
   String get navArchive => 'الأرشيف';
@@ -297,8 +294,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get analysingTitle => 'جارٍ قراءة الصورة…';
 
   @override
-  String get analysingBody =>
-      'الطلب لدى النموذج. ستتحدّث هذه اللوحة حين يصل الرد.';
+  String get analysingBody => 'الطلب لدى النموذج. ستتحدّث هذه اللوحة حين يصل الرد.';
 
   @override
   String get analysisFailedTitle => 'تعذّرت هذه القراءة';
@@ -450,8 +446,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sectionInterview => 'المحاورة';
 
   @override
-  String get interviewEmpty =>
-      'اسأل أي شيء عن هذه الصورة. تُطبع الأسئلة والأجوبة هنا بالترتيب.';
+  String get interviewEmpty => 'اسأل أي شيء عن هذه الصورة. تُطبع الأسئلة والأجوبة هنا بالترتيب.';
 
   @override
   String get composerHint => 'اسأل عن هذه الصورة';
@@ -622,8 +617,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get setMotion => 'تقليل الحركة';
 
   @override
-  String get settingsMotionNote =>
-      'خيار «النظام» يتبع إعداد تقليل الحركة في جهازك.';
+  String get settingsMotionNote => 'خيار «النظام» يتبع إعداد تقليل الحركة في جهازك.';
 
   @override
   String get setSpeechRate => 'سرعة النطق';
@@ -652,8 +646,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteAccountTitle => 'حذف حسابك؟';
 
   @override
-  String get deleteAccountBody =>
-      'سيُحذف حسابك وكل اللوحات والصور والمحاورات نهائيًا. لا يمكن التراجع عن ذلك.';
+  String get deleteAccountBody => 'سيُحذف حسابك وكل اللوحات والصور والمحاورات نهائيًا. لا يمكن التراجع عن ذلك.';
 
   @override
   String get deleteAccountConfirm => 'احذف نهائيًا';

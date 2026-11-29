@@ -191,6 +191,7 @@ a {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 600;
+  font-size: calc(var(--type-micro-size) * 1.1);
 }
 /* Technical metadata: always Western digits in Plex Mono, even in Arabic. */
 .t-mono {

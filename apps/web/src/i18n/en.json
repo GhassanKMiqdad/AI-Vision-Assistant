@@ -98,7 +98,9 @@
       "passwordShort": "Use at least 10 characters.",
       "passwordLong": "Use at most 128 characters.",
       "credentials": "That e-mail and password don't match an account."
-    }
+    },
+    "show": "Show",
+    "hide": "Hide"
   },
   "workspace": {
     "eyebrow": "Empty stage",
@@ -130,7 +132,8 @@
     "limits": "Up to {size} · {types}",
     "recent": "Recent plates",
     "viewAll": "Open the archive",
-    "stageLabel": "Stage"
+    "stageLabel": "Stage",
+    "limitsLead": "Accepted:"
   },
   "validation": {
     "type": "That file type isn’t supported. Use {types}.",

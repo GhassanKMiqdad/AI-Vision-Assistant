@@ -38,6 +38,7 @@ function Choice<T extends string>({
   options,
   onChange,
   description,
+  hideLegend,
 }: {
   legend: string;
   name: string;
@@ -45,10 +46,12 @@ function Choice<T extends string>({
   options: { value: T; label: string; desc?: string; lang?: string }[];
   onChange: (v: T) => void;
   description?: string;
+  /** Visually hide the legend when the section title already says it. */
+  hideLegend?: boolean;
 }) {
   return (
     <fieldset className={styles.fieldset}>
-      <legend className={styles.legend}>{legend}</legend>
+      <legend className={hideLegend ? "sr-only" : styles.legend}>{legend}</legend>
       {description && <p className={`${styles.desc} t-small`}>{description}</p>}
       <div className={styles.options}>
         {options.map((o) => (
@@ -152,6 +155,7 @@ export function Settings() {
         <Choice<Locale>
           legend={t.settings.sections.language}
           name="locale"
+          hideLegend
           value={locale}
           description={t.settings.languageDesc}
           onChange={changeLocale}

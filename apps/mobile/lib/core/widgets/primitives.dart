@@ -397,7 +397,7 @@ class ToolRail extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsetsDirectional.symmetric(vertical: AvaSpace.s3, horizontal: AvaSpace.s1),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisAlignment: MainAxisAlignment.start,
                       children: [
                         AvaGlyph(t.glyph, size: 20, color: t.active ? p.ion : p.textPrimary),
                         const SizedBox(height: AvaSpace.s1),
