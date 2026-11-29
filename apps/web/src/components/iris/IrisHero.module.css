@@ -14,8 +14,6 @@
 
 .gl {
   opacity: 0;
-  /* the WebGL scene renders the iris a touch larger than the viewBox; let it breathe */
-  inset: -6%;
 }
 
 .hero[data-gl="ready"] .gl {

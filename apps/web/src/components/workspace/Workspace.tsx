@@ -280,7 +280,7 @@ export function Workspace() {
         </div>
         <p id={limitsId} className={`${styles.hint} t-small`}>
           {t.workspace.pasteHint} {t.workspace.limitsLead}{" "}
-          <bdi dir="ltr" className="t-mono">
+          <bdi dir="ltr" className="t-mono" style={{ whiteSpace: "nowrap" }}>
             {formatBytes(limits.max_upload_bytes)} · {types}
           </bdi>
         </p>

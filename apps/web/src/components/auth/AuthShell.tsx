@@ -28,8 +28,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </header>
       <div className={styles.split}>
         <aside className={styles.poster} aria-hidden="true">
-          <p className={`${styles.serial} t-mono t-micro`} dir="ltr">
-            AVA · APERTURE ATLAS · PL. 000
+          <p className={`${styles.serial} t-mono t-micro`}>
+            <bdi dir="ltr">AVA · APERTURE ATLAS · PL. 000</bdi>
           </p>
           <p className={styles.tagline}>
             {t.brand.tagline.map((w) => (

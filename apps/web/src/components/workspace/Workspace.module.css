@@ -64,7 +64,7 @@
 }
 .irisWrap {
   display: block;
-  inline-size: min(72%, 46vh, 460px);
+  inline-size: min(80%, 46vh, 460px);
   transition: transform var(--dur-deliberate) var(--ease-settle);
 }
 @media (min-width: 900px) {
@@ -215,6 +215,7 @@
   border-block-end: var(--hairline) solid var(--c-hairline);
 }
 .verbN {
+  justify-self: start;
   font-size: var(--type-micro-size);
   color: var(--c-text-tertiary);
 }

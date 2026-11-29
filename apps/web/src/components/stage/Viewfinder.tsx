@@ -45,14 +45,14 @@ export function MetaStrip({ items, className }: { items: (ReactNode | null | fal
     <p className={[styles.meta, "t-mono t-micro", className].filter(Boolean).join(" ")}>
       {shown.map((it, i) => (
         <span key={i} className={styles.metaGroup}>
-          {i > 0 && (
+          <span className={styles.metaItem} dir="ltr">
+            {it}
+          </span>
+          {i < shown.length - 1 && (
             <span className={styles.sep} aria-hidden="true">
               ·
             </span>
           )}
-          <span className={styles.metaItem} dir="ltr">
-            {it}
-          </span>
         </span>
       ))}
     </p>

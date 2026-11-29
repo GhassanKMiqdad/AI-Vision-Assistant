@@ -149,6 +149,7 @@
   grid-template-areas: "m label meta";
 }
 .lineNo {
+  justify-self: start;
   grid-area: m;
   font-size: var(--type-micro-size);
   color: var(--c-text-tertiary);

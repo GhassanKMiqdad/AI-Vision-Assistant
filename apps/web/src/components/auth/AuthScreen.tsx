@@ -153,9 +153,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               aria-pressed={show}
               aria-label={show ? t.auth.hidePassword : t.auth.showPassword}
             >
-              <span aria-hidden="true" className="t-micro">
-                {show ? "—" : "••"}
-              </span>
+              <span aria-hidden="true">{show ? t.auth.hide : t.auth.show}</span>
             </button>
           </div>
           {signUp && (

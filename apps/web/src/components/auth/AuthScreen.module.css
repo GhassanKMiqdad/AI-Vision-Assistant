@@ -63,7 +63,7 @@
   position: relative;
   overflow: hidden;
   display: grid;
-  align-content: space-between;
+  grid-template-rows: auto 1fr auto;
   gap: var(--space-5);
   padding: var(--space-5) var(--gutter);
   min-block-size: 220px;
@@ -85,7 +85,10 @@
 .tagline {
   position: relative;
   z-index: 1;
+  grid-row: 3;
   display: grid;
+  justify-items: end;
+  text-align: end;
   font-family: var(--font-display);
   font-size: clamp(2.75rem, 1.5rem + 5.5vw, 7rem);
   line-height: 0.98;
@@ -99,25 +102,24 @@
 }
 .tagline span:nth-child(2) {
   color: var(--c-text-secondary);
-  padding-inline-start: 0.6em;
 }
 .tagline span:nth-child(3) {
   color: var(--c-text-tertiary);
-  padding-inline-start: 1.2em;
 }
+/* The lens is cropped by the outer edge of the page; the words sit clear of it. */
 .posterIris {
   position: absolute;
-  inline-size: min(70vw, 300px);
-  inset-block-start: -40px;
-  inset-inline-end: -90px;
-  opacity: 0.9;
+  inline-size: min(64vw, 280px);
+  inset-block-start: -30%;
+  inset-inline-start: -22%;
+  opacity: 0.55;
 }
 @media (min-width: 900px) {
   .posterIris {
-    inline-size: min(56vw, 760px);
-    inset-block-start: auto;
-    inset-block-end: -22%;
-    inset-inline-end: -18%;
+    inline-size: min(44vw, 620px);
+    inset-block-start: 12%;
+    inset-inline-start: -16%;
+    opacity: 0.9;
   }
 }
 
@@ -199,7 +201,9 @@
 .reveal {
   display: grid;
   place-items: center;
-  min-inline-size: 44px;
+  min-inline-size: 56px;
+  padding-inline: var(--space-2);
+  font-size: var(--type-label-size);
   border-block-end: 1px solid var(--c-line-strong);
   color: var(--c-text-tertiary);
 }

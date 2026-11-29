@@ -280,6 +280,7 @@
   color: var(--c-text-primary);
 }
 .date {
+  justify-self: start;
   display: none;
   color: var(--c-text-tertiary);
 }
@@ -320,6 +321,7 @@
   .no {
     grid-area: no;
     display: block;
+    justify-self: start;
     padding-block-start: 0.5em;
     font-size: 0.8125rem;
     color: var(--c-text-tertiary);
@@ -331,6 +333,7 @@
   .date {
     grid-area: date;
     display: block;
+    justify-self: start;
     padding-block-start: 0.7em;
   }
 }

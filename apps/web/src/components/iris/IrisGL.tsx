@@ -108,9 +108,9 @@ function Aperture({ pose, state, palette }: { pose: IrisPose; state: IrisState; 
     () =>
       new THREE.MeshStandardMaterial({
         color: palette.barrel,
-        metalness: 0.9,
-        roughness: 0.48,
-        envMapIntensity: 0.55,
+        metalness: 0.75,
+        roughness: 0.6,
+        envMapIntensity: 0.4,
       }),
     [palette],
   );
@@ -204,7 +204,7 @@ export default function IrisGL({
     <Canvas
       dpr={[1, 2]}
       gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
-      camera={{ position: [0, 0, 4.9], fov: 32 }}
+      camera={{ position: [0, 0, 4.9], fov: 29.5 }}
       onCreated={() => onReady()}
       aria-hidden="true"
       style={{ position: "absolute", inset: 0 }}
