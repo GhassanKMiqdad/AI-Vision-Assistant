@@ -1,0 +1,81 @@
+# AI Vision Assistant — single-node stack (free-first, self-hosted).
+#
+#   cp infrastructure/docker/.env.example infrastructure/docker/.env   # then fill in secrets
+#   docker compose -f infrastructure/docker/compose.yaml --env-file infrastructure/docker/.env up --build
+#
+# Optional self-hosted vision model (needs a GPU host; see docs/engineering/DEPLOYMENT_GUIDE.md):
+#   docker compose ... --profile vlm up -d
+#   docker compose ... exec ollama ollama pull qwen2.5vl:7b
+#   and set AVA_VISION_PROVIDER=ollama in .env
+
+name: ava
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ava
+      POSTGRES_DB: ava
+      POSTGRES_PASSWORD: ${AVA_DB_PASSWORD:?set AVA_DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ava -d ava"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/api.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      AVA_ENV: ${AVA_ENV:-prod}
+      AVA_DATABASE_URL: postgresql+asyncpg://ava:${AVA_DB_PASSWORD}@db:5432/ava
+      AVA_JWT_SECRET: ${AVA_JWT_SECRET:?set AVA_JWT_SECRET in .env}
+      AVA_COOKIE_SECURE: ${AVA_COOKIE_SECURE:-true}
+      AVA_TRUST_PROXY_HEADERS: ${AVA_TRUST_PROXY_HEADERS:-false}
+      AVA_VISION_PROVIDER: ${AVA_VISION_PROVIDER:-none}
+      AVA_VISION_BASE_URL: ${AVA_VISION_BASE_URL:-http://ollama:11434}
+      AVA_VISION_MODEL: ${AVA_VISION_MODEL:-}
+      AVA_DEMO_MODE: ${AVA_DEMO_MODE:-false}
+    volumes:
+      - api-storage:/data/storage
+    # Not published: the web app reaches it on the internal network. Mobile clients need
+    # it exposed through a TLS reverse proxy (see DEPLOYMENT_GUIDE.md).
+    expose: ["8000"]
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args:
+        AVA_API_URL: http://api:8000
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${AVA_WEB_PORT:-3000}:3000"
+
+  ollama:
+    profiles: ["vlm"]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+    # Uncomment on an NVIDIA host with the container toolkit installed:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+
+volumes:
+  db-data:
+  api-storage:
+  ollama-models:
