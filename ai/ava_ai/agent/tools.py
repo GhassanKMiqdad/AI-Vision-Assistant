@@ -104,12 +104,23 @@ def parse_amount(raw: str | float | int) -> Decimal:
 
 
 class ComputeArgs(ToolArgs):
-    operation: Literal["sum", "difference", "average", "min", "max", "percent_change", "ratio"]
+    operation: Literal[
+        "sum",
+        "difference",
+        "product",
+        "average",
+        "min",
+        "max",
+        "percent_change",
+        "percent_of",
+        "ratio",
+    ]
     values: list[str] = Field(
         min_length=1,
         max_length=50,
         description="Numbers or amounts as text, e.g. '125.50 SAR' or '٤٥'. Order matters "
-        "for difference/percent_change/ratio (first is the base).",
+        "for difference/percent_change/percent_of/ratio (first is the base). "
+        "percent_of: [base, percent] → base × percent / 100 (e.g. a 10% tip on a total).",
     )
     decimals: int = Field(default=2, ge=0, le=6)
 
@@ -121,12 +132,18 @@ def _q(value: Decimal, decimals: int) -> str:
 async def compute(args: ComputeArgs) -> dict[str, Any]:
     nums = [parse_amount(v) for v in args.values]
     op = args.operation
-    if op in {"difference", "percent_change", "ratio"} and len(nums) != 2:
+    if op in {"difference", "percent_change", "percent_of", "ratio"} and len(nums) != 2:
         raise ToolFailure("invalid_arguments", f"'{op}' needs exactly two values.")
     if op == "sum":
         result = sum(nums, Decimal(0))
     elif op == "difference":
         result = nums[1] - nums[0]
+    elif op == "product":
+        result = Decimal(1)
+        for n in nums:
+            result *= n
+    elif op == "percent_of":
+        result = nums[0] * nums[1] / Decimal(100)
     elif op == "average":
         result = sum(nums, Decimal(0)) / Decimal(len(nums))
     elif op == "min":
@@ -153,8 +170,9 @@ def compute_tool() -> Tool[ComputeArgs]:
     return Tool(
         name="compute",
         description=(
-            "Exact arithmetic on numbers or money amounts (sum, difference, average, min, "
-            "max, percent_change, ratio). ALWAYS use this instead of calculating yourself."
+            "Exact arithmetic on numbers or money amounts (sum, difference, product, average, "
+            "min, max, percent_change, percent_of, ratio). ALWAYS use this instead of "
+            "calculating yourself."
         ),
         args_model=ComputeArgs,
         permission="read",

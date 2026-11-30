@@ -216,6 +216,10 @@ async def test_compute_is_exact_decimal() -> None:
     assert out["result"] == "0.30" and out["engine"] == "decimal"
     out = await compute(ComputeArgs(operation="percent_change", values=["100", "125.5 SAR"]))
     assert out["result"] == "25.50"
+    out = await compute(ComputeArgs(operation="percent_of", values=["46.73 AED", "10"]))
+    assert out["result"] == "4.67"
+    out = await compute(ComputeArgs(operation="product", values=["2", "3.5", "١٠"]))
+    assert out["result"] == "70.00"
     with pytest.raises(ToolFailure):
         await compute(ComputeArgs(operation="ratio", values=["0", "5"]))
     with pytest.raises(ToolFailure):

@@ -62,6 +62,8 @@ jobs:
         run: uv run alembic upgrade head && uv run alembic downgrade base && uv run alembic upgrade head
       - name: Cross-stack integration (real orchestrator + Tesseract)
         run: uv run pytest tests/integration -q
+      - name: Agent evaluation harness (oracle policy + bad-policy detection)
+        run: uv run pytest tests/agent_eval -q
       - name: OpenAPI contract is up to date
         run: uv run python services/api/scripts/export_openapi.py --check
 

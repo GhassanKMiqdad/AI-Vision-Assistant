@@ -44,6 +44,12 @@ services:
       AVA_VISION_BASE_URL: ${AVA_VISION_BASE_URL:-http://ollama:11434}
       AVA_VISION_MODEL: ${AVA_VISION_MODEL:-}
       AVA_DEMO_MODE: ${AVA_DEMO_MODE:-false}
+      # Tool-using agent (local model; see docs/engineering/LOCAL_AI_SETUP.md)
+      AVA_AGENT_PROVIDER: ${AVA_AGENT_PROVIDER:-none}
+      AVA_AGENT_BASE_URL: ${AVA_AGENT_BASE_URL:-http://host.docker.internal:11434}
+      AVA_AGENT_MODEL: ${AVA_AGENT_MODEL:-qwen3:8b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach Ollama running on the host
     volumes:
       - api-storage:/data/storage
     # Not published: the web app reaches it on the internal network. Mobile clients need
