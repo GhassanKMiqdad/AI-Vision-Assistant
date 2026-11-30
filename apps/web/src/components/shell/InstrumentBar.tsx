@@ -35,11 +35,12 @@ export function InstrumentBar() {
   return (
     <header className={styles.bar}>
       <div className={styles.row}>
-        <Link href={`/${locale}`} className={styles.brand} aria-label={t.shell.home}>
+        <Link href={`/${locale}`} className={styles.brand}>
           <ViewTransition name={markNamed ? "iris-mark" : undefined} share="iris-recede" default="none">
             {mark}
           </ViewTransition>
           <span className={styles.wordmark}>{t.brand.wordmark}</span>
+          <span className="sr-only"> — {t.shell.nav.workspace}</span>
           <span className={`${styles.serial} t-mono t-micro`} aria-hidden="true">
             AVA·1
           </span>

@@ -4,14 +4,19 @@
 # AVA_API_URL is baked into the /api/v1 rewrite at build time (Next.js routes manifest).
 FROM node:22-slim AS build
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable
 WORKDIR /web
 COPY apps/web/package.json apps/web/pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+# Optional build secret `ca` for TLS-intercepting proxies (see DEPLOYMENT_GUIDE.md §5).
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi \
+ && corepack enable && pnpm install --frozen-lockfile
 COPY apps/web/ ./
 ARG AVA_API_URL=http://api:8000
 ENV AVA_API_URL=${AVA_API_URL}
-RUN pnpm build && pnpm prune --prod
+# next/font downloads the Google Fonts at build time (network required).
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi \
+ && pnpm build && pnpm prune --prod
 
 FROM node:22-slim AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0

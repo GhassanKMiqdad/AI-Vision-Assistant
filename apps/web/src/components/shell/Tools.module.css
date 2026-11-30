@@ -17,11 +17,11 @@
   color: var(--c-text-primary);
   background: var(--c-raised);
 }
-.lang:lang(ar) {
+.lang [lang="ar"] {
   font-family: var(--font-text-arabic), var(--font-text);
   font-size: 0.95rem;
 }
-.lang:lang(en) {
+.lang [lang="en"] {
   font-family: var(--font-text-latin), var(--font-text);
 }
 /* Optical glyph: the half-moon does not mirror. */

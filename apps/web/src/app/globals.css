@@ -18,6 +18,8 @@
 /* Layout constants derived from the token scale. */
 :root {
   --bar-h: 56px;
+  /* Full instrument-bar height: two rows (brand, nav) on compact screens. */
+  --bar-total: 94px;
   --gutter: var(--space-4);
   --page-max: 1440px;
   --col-gap: var(--space-6);
@@ -26,6 +28,11 @@
 @media (min-width: 720px) {
   :root {
     --gutter: var(--space-6);
+  }
+}
+@media (min-width: 900px) {
+  :root {
+    --bar-total: 57px;
   }
 }
 @media (min-width: 1080px) {

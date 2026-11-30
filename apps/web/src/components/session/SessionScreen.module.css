@@ -19,7 +19,7 @@
   min-inline-size: 0;
   align-self: start;
   position: sticky;
-  inset-block-start: calc(var(--bar-h) + 45px);
+  inset-block-start: calc(var(--bar-total) - 1px);
   z-index: 5;
   background: var(--c-canvas);
   padding-block: var(--space-2);

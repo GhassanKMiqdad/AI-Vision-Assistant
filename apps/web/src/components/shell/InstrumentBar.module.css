@@ -81,6 +81,9 @@
 .nav ol {
   display: flex;
   gap: var(--space-5);
+  /* Large text settings: scroll the nav rather than the page. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 @media (min-width: 900px) {
   .nav ol {

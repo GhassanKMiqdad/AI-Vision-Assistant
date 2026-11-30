@@ -21,9 +21,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
     <Link
       href={href}
       hrefLang={next}
-      lang={next}
       className={[styles.tool, styles.lang, className].filter(Boolean).join(" ")}
-      aria-label={t.shell.languageSwitchLabel}
       onClick={(e) => {
         document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax`;
         if (auth.status === "authenticated") api.updateMe({ locale: next }).catch(() => {});
@@ -33,7 +31,8 @@ export function LanguageSwitch({ className }: { className?: string }) {
         }
       }}
     >
-      {t.shell.languageSwitch}
+      <span className="sr-only">{t.shell.languageSwitchLabel}: </span>
+      <span lang={next}>{t.shell.languageSwitch}</span>
     </Link>
   );
 }

@@ -153,6 +153,8 @@
 }
 .stack {
   position: relative;
+  /* leave room on the left for the layer captions */
+  margin-left: 16%;
   inline-size: min(64%, calc((min(68vh, 760px) - 2 * var(--space-5)) * var(--ar) * 0.64));
   aspect-ratio: var(--ar);
   transform-style: preserve-3d;

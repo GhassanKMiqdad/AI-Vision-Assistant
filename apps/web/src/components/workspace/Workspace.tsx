@@ -210,7 +210,6 @@ export function Workspace() {
             <button
               type="button"
               className={styles.drop}
-              aria-label={t.workspace.dropLabel}
               aria-describedby={error ? `${limitsId} ${errorId}` : limitsId}
               onClick={() => fileInput.current?.click()}
             >
@@ -219,9 +218,10 @@ export function Workspace() {
                   <IrisHero state={irisState} className={styles.iris} />
                 </span>
               </ViewTransition>
-              <span className={`${styles.cue} t-micro`} aria-hidden="true">
+              <span className={`${styles.cue} t-micro`}>
                 {phase === "armed" ? t.workspace.dropArmed : t.workspace.dropCue}
               </span>
+              <span className="sr-only">{t.workspace.dropLabel}</span>
             </button>
           )}
         </Viewfinder>

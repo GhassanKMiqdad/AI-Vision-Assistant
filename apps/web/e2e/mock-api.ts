@@ -245,7 +245,9 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
     const method = req.method();
     const headers = req.headers();
     state.calls.push({ method, path });
-    if (headers["x-ava-client"] !== "web") state.violations.push(`missing X-AVA-Client on ${method} ${path}`);
+    // <img> requests cannot carry custom headers; every fetch() must.
+    const isImage = /\/image$/.test(path);
+    if (!isImage && headers["x-ava-client"] !== "web") state.violations.push(`missing X-AVA-Client on ${method} ${path}`);
     if (!["GET", "HEAD"].includes(method) && headers["x-ava-csrf"] !== "1") {
       state.violations.push(`missing CSRF on ${method} ${path}`);
       return err(route, 403, "forbidden");

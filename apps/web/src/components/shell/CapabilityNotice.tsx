@@ -47,7 +47,12 @@ export function CapabilityNotice() {
             {copy.title}
           </h2>
           <p className={styles.body}>{copy.body}</p>
-          {capabilities?.vision.note && <p className={`${styles.note} t-small`}>{capabilities.vision.note}</p>}
+          {/* Server notes are English operator text: shown only when the specific reason matters. */}
+          {mode === "unavailable" && capabilities?.vision.note && (
+            <p className={`${styles.note} t-small`} lang="en" dir="ltr">
+              {capabilities.vision.note}
+            </p>
+          )}
         </div>
         <button
           type="button"

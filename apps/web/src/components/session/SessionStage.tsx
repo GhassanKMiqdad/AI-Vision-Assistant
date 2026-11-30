@@ -169,7 +169,7 @@ export function SessionStage(p: Props) {
             (p.image.original_mime_type.split("/")[1] ?? "").toUpperCase(),
             p.image.page_count ? `${p.image.page_count} PP` : null,
             ar > 1.05 ? "LANDSCAPE" : ar < 0.95 ? "PORTRAIT" : "SQUARE",
-            p.image.exif_stripped ? "EXIF ✕" : null,
+            p.image.exif_stripped ? "NO EXIF" : null,
             p.regions.length ? `${p.regions.length} REGIONS` : "NO REGIONS",
           ]}
         />

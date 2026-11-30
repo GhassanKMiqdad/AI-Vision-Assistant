@@ -250,7 +250,7 @@ export function SessionScreen({ id }: { id: string }) {
                 </span>
                 {mode && mode !== "live" && !off && (
                   <span className={`${styles.actionMode} t-mono t-micro`} data-mode={mode}>
-                    {mode}
+                    {t.capabilities.modes[mode]}
                   </span>
                 )}
               </button>

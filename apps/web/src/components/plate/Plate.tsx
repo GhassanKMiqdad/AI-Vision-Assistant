@@ -323,7 +323,9 @@ export function Plate({ analysis, number, activeId = null, onActive, onRerun, re
         <IrisMarkGlyph className={styles.voiceGlyph} />
         <span className="sr-only">{t.plate.provenance}: </span>
         <span className="t-mono t-micro" dir="ltr">
-          {[analysis.provider.provider, analysis.provider.model, mode.toUpperCase()].filter(Boolean).join(" · ")}
+          {[analysis.provider.provider, analysis.provider.model, mode.toUpperCase()]
+            .filter((v, i, all): v is string => !!v && all.findIndex((o) => o?.toLowerCase() === v.toLowerCase()) === i)
+            .join(" · ")}
           {analysis.duration_ms !== null && ` · ${techNumber(analysis.duration_ms / 1000, 1)} s`}
         </span>
         <span className="t-mono t-micro c-tertiary" dir="ltr" lang={locale}>

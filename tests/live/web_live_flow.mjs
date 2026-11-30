@@ -28,6 +28,8 @@ try {
   await page.getByRole("button", { name: "Create account" }).click();
   await page.locator("#workspace-title").waitFor({ timeout: 15000 });
   step("signed up through the real API (httpOnly cookie session)");
+  // The pre-sign-up session probe legitimately returns 401; judge console health from here on.
+  consoleErrors.length = 0;
 
   await page.getByTestId("file-input").setInputFiles(image);
   await page.waitForURL(/\/en\/s\//, { timeout: 30000 });
@@ -40,6 +42,7 @@ try {
   if (!/Invoice/i.test(plateText)) throw new Error(`OCR text missing from plate:\n${plateText.slice(0, 400)}`);
   if (!/tesseract/i.test(plateText)) throw new Error("provenance (tesseract) not shown on plate");
   step("real Tesseract OCR result rendered on the plate with provenance");
+  if (shots) await page.waitForTimeout(1500); // let focus-pull motion settle
   if (shots) await page.screenshot({ path: `${shots}/live-en-ocr.png`, fullPage: false });
 
   await page.getByTestId("action-describe").click();
@@ -49,15 +52,22 @@ try {
   await page.locator("#interview-field").fill("What does the text say?");
   await page.locator("#interview-field").press("Enter");
   await page.getByTestId("turn").first().waitFor({ timeout: 60000 });
+  await page.waitForFunction(
+    () => !document.querySelector('[data-testid="turn"]')?.textContent.includes("Looking for an answer"),
+    null,
+    { timeout: 60000 },
+  );
   const turn = await page.getByTestId("turn").first().innerText();
   if (!/no vision model/i.test(turn)) throw new Error(`answer did not state its limitation:\n${turn}`);
   step("visual conversation answered honestly, grounded in extracted text");
+  if (shots) await page.waitForTimeout(1500); // let focus-pull motion settle
   if (shots) await page.screenshot({ path: `${shots}/live-en-interview.png`, fullPage: false });
 
   await page.goto(`${BASE}/ar/history`);
   await page.getByTestId("ledger-row").first().waitFor({ timeout: 15000 });
   if ((await page.locator("html").getAttribute("dir")) !== "rtl") throw new Error("Arabic archive is not RTL");
   step("Arabic archive lists the session (RTL)");
+  if (shots) await page.waitForTimeout(1500); // let focus-pull motion settle
   if (shots) await page.screenshot({ path: `${shots}/live-ar-archive.png`, fullPage: false });
 
   const relevant = consoleErrors.filter((e) => !/favicon|Download the React DevTools/i.test(e));

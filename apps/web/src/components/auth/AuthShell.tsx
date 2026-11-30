@@ -17,9 +17,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
         {t.shell.skip}
       </a>
       <header className={styles.bar}>
-        <Link href={`/${locale}`} className={styles.brand} aria-label={t.shell.home}>
+        <Link href={`/${locale}`} className={styles.brand}>
           <Iris state="idle" size={26} />
           <span className={styles.wordmark}>{t.brand.wordmark}</span>
+          <span className="sr-only"> — {t.shell.nav.workspace}</span>
         </Link>
         <div className={styles.tools}>
           <LanguageSwitch />
