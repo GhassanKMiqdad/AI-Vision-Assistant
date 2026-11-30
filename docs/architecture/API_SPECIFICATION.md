@@ -225,3 +225,48 @@ Every response carries `X-Request-ID`.
 | Max PDF pages processed | 10 |
 | Preview variant | longest edge ≤ 2048 px, metadata stripped |
 | Rate limits | auth: 10/min/IP · uploads: 30/hour/user · analyses+messages: 60/hour/user |
+
+## 6. Agent (v1.1)
+
+A tool-using agent works on one session: the model chooses tools, the server runs them, and every step is logged. Architecture: [AI_AGENT.md](./AI_AGENT.md).
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| POST | `/sessions/{id}/agent/runs` | `CreateAgentRunRequest` | `200 text/event-stream` (see below) · `503 provider_unavailable` when no agent model is configured · `404` · `422` · `429` |
+| GET | `/sessions/{id}/agent/runs` | — | `200 AgentRun[]` (newest first, ≤20) |
+| GET | `/sessions/{id}/agent/runs/{run_id}` | — | `200 AgentRunDetail`: the run plus its full tool execution log |
+
+```ts
+CreateAgentRunRequest { task: string /*1..2000*/; language?: "ar" | "en"; allow_write?: boolean /* default false */ }
+AgentRun {
+  id; session_id; task; language;
+  status: "running" | "completed" | "step_limit" | "failed";
+  provider; model: string | null; mode: "live" | "demo";
+  permissions: ("read" | "analyze" | "write")[];
+  answer: string | null; error: {code, message} | null;
+  step_count; tool_call_count; user_message_id; assistant_message_id;
+  duration_ms; created_at; completed_at;
+}
+AgentRunDetail extends AgentRun { steps: { seq; step; type; tool: string | null; data: object; duration_ms; created_at }[] }
+Capabilities.agent: ProviderStatus   // mode "unavailable" until a model is configured
+```
+
+**SSE events**, in order:
+1. `run_started` `{run, user_message}`
+2. Any number of the following, interleaved:
+   - `model_reply` `{step, tool_calls[], content}`
+   - `tool_call` `{step, id, name, arguments}`
+   - `tool_result` `{step, id, name, preview, duplicate, duration_ms}`
+   - `tool_error` `{step, id, name, code, message, duration_ms}`
+3. Exactly one terminal event:
+   - `final` `{run, assistant_message}`, or
+   - `error` `{run, assistant_message, code, message}`.
+
+`: keep-alive` comments are sent every 15 s.
+
+The user's task and the agent's answer are also stored as ordinary session `messages` (assistant `provider.provider = "agent"`), so they appear in the interview and feed future conversation memory.
+
+**Permissions:**
+- `read` and `analyze` are always granted.
+- `write` (`set_tags`, `rename_session`) is granted only when `allow_write` is true for that run.
+- Tools outside the granted set are neither offered to the model nor executed.

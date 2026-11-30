@@ -182,3 +182,64 @@ class Message(Base):
         CheckConstraint("role IN ('user', 'assistant')", name="role"),
         CheckConstraint("status IN ('completed', 'failed')", name="status"),
     )
+
+
+class AgentRun(Base):
+    """One agent request: the user's task, the outcome and its step log."""
+
+    __tablename__ = "agent_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("sessions.id", ondelete="CASCADE")
+    )
+    task: Mapped[str] = mapped_column(Text)
+    language: Mapped[str] = mapped_column(String(2))
+    status: Mapped[str] = mapped_column(String(16))  # running | completed | step_limit | failed
+    provider: Mapped[str] = mapped_column(String(64))
+    model: Mapped[str | None] = mapped_column(String(128))
+    mode: Mapped[str] = mapped_column(String(16))
+    permissions: Mapped[list[str]] = mapped_column(JSONType, default=list)
+    answer: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[dict[str, Any] | None] = mapped_column(JSONType)
+    step_count: Mapped[int] = mapped_column(Integer, default=0)
+    tool_call_count: Mapped[int] = mapped_column(Integer, default=0)
+    user_message_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    assistant_message_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+    steps: Mapped[list[AgentStep]] = relationship(
+        back_populates="run",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="AgentStep.seq",
+    )
+
+    __table_args__ = (
+        Index("ix_agent_runs_session_created", "session_id", "created_at"),
+        CheckConstraint(
+            "status IN ('running', 'completed', 'step_limit', 'failed')", name="status"
+        ),
+    )
+
+
+class AgentStep(Base):
+    """Tool execution log: one row per agent event (model reply, tool call/result/error)."""
+
+    __tablename__ = "agent_steps"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
+    run_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("agent_runs.id", ondelete="CASCADE"))
+    seq: Mapped[int] = mapped_column(Integer)
+    step: Mapped[int] = mapped_column(Integer)
+    type: Mapped[str] = mapped_column(String(16))
+    tool: Mapped[str | None] = mapped_column(String(64))
+    data: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict)
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+    run: Mapped[AgentRun] = relationship(back_populates="steps")
+
+    __table_args__ = (Index("ix_agent_steps_run_seq", "run_id", "seq"),)

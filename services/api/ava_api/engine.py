@@ -10,8 +10,10 @@ raise ``ProviderUnavailable`` (→ 503 for analyses, failed assistant message fo
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from functools import lru_cache
 
+from ava_ai.agent import AgentLimits, ChatModel
 from ava_ai.contracts import (
     AnalysisEngine,
     AnalysisKind,
@@ -70,3 +72,45 @@ def _default_engine() -> AnalysisEngine:
 def get_engine() -> AnalysisEngine:
     """FastAPI dependency. Tests override it via ``app.dependency_overrides``."""
     return _default_engine()
+
+
+# --------------------------------------------------------------------------- agent
+
+
+@dataclass(frozen=True, slots=True)
+class AgentRuntime:
+    """The configured tool-calling model plus loop limits (None when not configured)."""
+
+    model: ChatModel
+    limits: AgentLimits
+
+
+def _unconfigured_agent_status(note: str) -> ProviderStatus:
+    return ProviderStatus(provider="none", model=None, mode="unavailable", languages=[], note=note)
+
+
+@lru_cache(maxsize=1)
+def _default_agent() -> tuple[AgentRuntime | None, ProviderStatus]:
+    try:
+        from ava_ai.agent import agent_status, build_chat_model
+        from ava_ai.settings import AISettings
+
+        settings = AISettings.from_env()
+        model = build_chat_model(settings)
+    except Exception:
+        log.exception("agent_build_failed")
+        return None, _unconfigured_agent_status("Agent failed to start; see server logs")
+    if model is None:
+        return None, agent_status(settings)
+    return AgentRuntime(model, AgentLimits(max_steps=settings.agent_max_steps)), model.status()
+
+
+def get_agent_runtime() -> AgentRuntime | None:
+    """FastAPI dependency. Tests override it with a scripted model."""
+    return _default_agent()[0]
+
+
+def agent_capability(runtime: AgentRuntime | None) -> ProviderStatus:
+    if runtime is not None:
+        return runtime.model.status()
+    return _default_agent()[1]

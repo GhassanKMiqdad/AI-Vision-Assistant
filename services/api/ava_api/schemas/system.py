@@ -24,4 +24,5 @@ class Capabilities(BaseModel):
     vision: ProviderStatus
     ocr: ProviderStatus
     detection: ProviderStatus
+    agent: ProviderStatus
     limits: Limits

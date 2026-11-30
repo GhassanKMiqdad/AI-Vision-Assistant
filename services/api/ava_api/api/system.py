@@ -11,7 +11,13 @@ from sqlalchemy import text
 from ava_ai.contracts import AnalysisEngine
 from ava_api import __version__
 from ava_api.deps import SettingsDep
-from ava_api.engine import UnavailableEngine, get_engine
+from ava_api.engine import (
+    AgentRuntime,
+    UnavailableEngine,
+    agent_capability,
+    get_agent_runtime,
+    get_engine,
+)
 from ava_api.schemas.system import Capabilities, Health, Limits
 
 router = APIRouter(tags=["system"])
@@ -36,7 +42,9 @@ async def health(request: Request) -> Health:
     summary="What the configured AI stack can actually do, plus upload limits",
 )
 async def capabilities(
-    settings: SettingsDep, engine: Annotated[AnalysisEngine, Depends(get_engine)]
+    settings: SettingsDep,
+    engine: Annotated[AnalysisEngine, Depends(get_engine)],
+    runtime: Annotated[AgentRuntime | None, Depends(get_agent_runtime)],
 ) -> Capabilities:
     try:
         report = engine.capabilities()
@@ -47,6 +55,7 @@ async def capabilities(
         vision=report.vision,
         ocr=report.ocr,
         detection=report.detection,
+        agent=agent_capability(runtime),
         limits=Limits(
             max_upload_bytes=settings.max_upload_bytes,
             accepted_mime_types=settings.accepted_mime_types,
