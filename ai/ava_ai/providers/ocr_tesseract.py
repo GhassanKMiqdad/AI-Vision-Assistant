@@ -129,6 +129,81 @@ def _otsu(gray: Image.Image) -> Image.Image:
     return Image.fromarray(np.where(arr > threshold, 255, 0).astype(np.uint8), mode="L")
 
 
+# --- missed-line recovery ----------------------------------------------------------
+# Tesseract 5.5's page layout analysis can skip a whole printed line (observed on Arabic
+# lines that 5.3.4 reads correctly; the same line is read perfectly in single-line mode).
+# Recovery: find text bands from a horizontal ink projection, and re-read any band that no
+# detected line covers with `--psm 7`. Engine-version independent; bounded in cost.
+RECOVERY_CONFIG = "--oem 1 --psm 7"
+RECOVERY_MIN_CONFIDENCE = 0.55  # stricter than MIN_LINE_CONFIDENCE: recovered lines are guesses
+RECOVERY_MAX_BANDS = 8
+# Tesseract 5.5 single-line reads are sensitive to glyph scale (measured: a band read at
+# 32 px or 64 px tall succeeds where 48 px or the 3x-upscaled 125 px return nothing).
+# Try a short ladder of line heights; keep the first confident reading.
+RECOVERY_LINE_HEIGHTS: tuple[int, ...] = (32, 64, 40, 56)
+_RECOVERY_BORDER = 12
+_INK_ROW_FRACTION = 0.004  # a row is "ink" when > 0.4% of its pixels are dark
+_BAND_MIN_HEIGHT_FRAC = 0.012
+_BAND_MAX_HEIGHT_FRAC = 0.25  # taller bands are pictures, not lines of text
+
+
+def text_bands(gray: Image.Image) -> list[tuple[int, int]]:
+    """Return (top, bottom) pixel rows of horizontal ink bands, top to bottom.
+
+    `gray` is the output of `preprocess_for_ocr` (dark text on a light background).
+    """
+    raw = np.asarray(gray, dtype=np.uint8)
+    if raw.size == 0 or int(raw.min()) == int(raw.max()):
+        return []  # blank / uniform page: no bands (and Otsu is undefined)
+    arr = np.asarray(_otsu(gray), dtype=np.uint8)
+    height = arr.shape[0]
+    rows = (arr < 128).mean(axis=1) > _INK_ROW_FRACTION
+    max_gap = max(2, round(height * 0.004))
+    min_h = max(6, round(height * _BAND_MIN_HEIGHT_FRAC))
+    max_h = max(min_h + 1, round(height * _BAND_MAX_HEIGHT_FRAC))
+    bands: list[tuple[int, int]] = []
+    start: int | None = None
+    gap = 0
+    for y, ink in enumerate(rows):
+        if ink:
+            if start is None:
+                start = y
+            gap = 0
+        elif start is not None:
+            gap += 1
+            if gap > max_gap:
+                bands.append((start, y - gap + 1))
+                start, gap = None, 0
+    if start is not None:
+        bands.append((start, height - gap))
+    return [(t, b) for t, b in bands if min_h <= b - t <= max_h]
+
+
+def uncovered_bands(
+    bands: Sequence[tuple[int, int]], lines: Sequence[tuple[int, Sequence[OCRWord]]]
+) -> list[tuple[int, int]]:
+    """Bands that no detected word overlaps by at least half of the band's height."""
+    spans = [(w.top, w.top + w.height) for _, ws in lines for w in ws]
+    missing: list[tuple[int, int]] = []
+    for top, bottom in bands:
+        need = (bottom - top) / 2
+        if not any(min(bottom, b) - max(top, t) >= need for t, b in spans):
+            missing.append((top, bottom))
+    return missing
+
+
+def insert_by_position(
+    lines: list[tuple[int, list[OCRWord]]], new: tuple[int, list[OCRWord]]
+) -> list[tuple[int, list[OCRWord]]]:
+    """Insert a recovered line before the first line that starts below it (keeps
+    Tesseract's own order for everything it found)."""
+    top = min(w.top for w in new[1])
+    for i, (_, ws) in enumerate(lines):
+        if ws and min(w.top for w in ws) > top:
+            return [*lines[:i], new, *lines[i:]]
+    return [*lines, new]
+
+
 def group_lines(data: dict[str, list[Any]]) -> list[tuple[int, list[OCRWord]]]:
     """Group `image_to_data` word rows into lines: [(tesseract_block_id, words)], in
     Tesseract's line order. Words keep Tesseract's order; see `logical_word_order`."""
@@ -545,6 +620,7 @@ class TesseractOCR:
         img = open_image(page_bytes)
         prepared = preprocess_for_ocr(img, binarize=self._binarize)
         lines = group_lines(await self._run(prepared, langs))
+        lines = await self._recover_missed_lines(prepared, lines, langs)
         if (
             self._arbitrate
             and "ara" in self._installed
@@ -572,11 +648,56 @@ class TesseractOCR:
             blocks.append(block)
         return blocks, separators
 
-    async def _run(self, img: Image.Image, langs: str) -> dict[str, list[Any]]:
+    async def _recover_missed_lines(
+        self, prepared: Image.Image, lines: list[tuple[int, list[OCRWord]]], langs: str
+    ) -> list[tuple[int, list[OCRWord]]]:
+        missing = uncovered_bands(text_bands(prepared), lines)[:RECOVERY_MAX_BANDS]
+        if not missing:
+            return lines
+        pad = max(4, round(prepared.height * 0.006))
+        next_block = -1  # negative ids: never equal to a Tesseract block id
+        for top, bottom in missing:
+            y0, y1 = max(0, top - pad), min(prepared.height, bottom + pad)
+            crop = prepared.crop((0, y0, prepared.width, y1))
+            words = await self._read_band(crop, y0, langs)
+            if not words:
+                continue
+            lines = insert_by_position(lines, (next_block, words))
+            next_block -= 1
+        logger.info("ocr_line_recovery", extra={"bands": len(missing)})
+        return lines
+
+    async def _read_band(self, crop: Image.Image, y0: int, langs: str) -> list[OCRWord]:
+        """Read one text band at a few line heights; words in prepared-image coordinates."""
+        b = _RECOVERY_BORDER
+        for target in RECOVERY_LINE_HEIGHTS:
+            scale = target / max(1, crop.height)
+            size = (max(1, round(crop.width * scale)), target)
+            img = ImageOps.expand(crop.resize(size, Image.Resampling.LANCZOS), border=b, fill=255)
+            found = group_lines(await self._run(img, langs, config=RECOVERY_CONFIG))
+            words = [
+                OCRWord(
+                    w.text,
+                    w.confidence,
+                    max(0, round((w.left - b) / scale)),
+                    max(0, round((w.top - b) / scale)) + y0,
+                    max(1, round(w.width / scale)),
+                    max(1, round(w.height / scale)),
+                )
+                for _, ws in found
+                for w in ws
+            ]
+            if words and sum(w.confidence for w in words) / len(words) >= RECOVERY_MIN_CONFIDENCE:
+                return words
+        return []
+
+    async def _run(
+        self, img: Image.Image, langs: str, *, config: str = TESSERACT_CONFIG
+    ) -> dict[str, list[Any]]:
         async with self._semaphore:
             try:
                 return await asyncio.wait_for(
-                    asyncio.to_thread(self._image_to_data, img, langs),
+                    asyncio.to_thread(self._image_to_data, img, langs, config),
                     timeout=self._timeout_s + 2.0,
                 )
             except TimeoutError:
@@ -584,7 +705,9 @@ class TesseractOCR:
                     "Text recognition took too long.", provider=PROVIDER_NAME
                 ) from None
 
-    def _image_to_data(self, img: Image.Image, langs: str) -> dict[str, list[Any]]:
+    def _image_to_data(
+        self, img: Image.Image, langs: str, config: str = TESSERACT_CONFIG
+    ) -> dict[str, list[Any]]:
         buf = io.BytesIO()
         img.save(buf, format="PNG")
         buf.seek(0)
@@ -592,7 +715,7 @@ class TesseractOCR:
             result: dict[str, list[Any]] = pytesseract.image_to_data(
                 Image.open(buf),
                 lang=langs,
-                config=TESSERACT_CONFIG,
+                config=config,
                 output_type=pytesseract.Output.DICT,
                 timeout=self._timeout_s,
             )

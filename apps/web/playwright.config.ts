@@ -1,8 +1,11 @@
+import { existsSync } from "node:fs";
 import { defineConfig } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
-// Chromium is preinstalled; use its executable directly if the bundled revision differs.
-const executablePath = process.env.PW_CHROMIUM ?? "/opt/pw-browsers/chromium";
+// Use an explicitly provided / preinstalled Chromium when present (dev containers);
+// otherwise Playwright's own browser (`playwright install chromium`, as CI does).
+const candidate = process.env.PW_CHROMIUM ?? "/opt/pw-browsers/chromium";
+const executablePath = existsSync(candidate) ? candidate : undefined;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,7 +17,7 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     deviceScaleFactor: 1,
-    launchOptions: { executablePath },
+    launchOptions: executablePath ? { executablePath } : {},
     trace: "retain-on-failure",
   },
   projects: [
