@@ -14,11 +14,16 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
 VisionProviderName = Literal["none", "ollama", "openai_compatible", "demo"]
 OCRProviderName = Literal["tesseract", "none"]
+AgentProviderName = Literal["none", "ollama", "openai_compatible"]
 
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 DEFAULT_OLLAMA_MODEL = "qwen2.5vl:7b"
 DEFAULT_OPENAI_COMPATIBLE_URL = "http://localhost:8000/v1"
 DEFAULT_OPENAI_COMPATIBLE_MODEL = "Qwen/Qwen2.5-VL-7B-Instruct"
+# Agent (tool-calling) model. Qwen3 has native tool calling in Ollama; 8B fits 16 GB RAM.
+DEFAULT_AGENT_OLLAMA_MODEL = "qwen3:8b"
+# LM Studio's default; vLLM users set AVA_AGENT_BASE_URL (port 8000 is the AVA API itself).
+DEFAULT_AGENT_OPENAI_COMPATIBLE_URL = "http://localhost:1234/v1"
 
 _TRUE = {"1", "true", "yes", "on"}
 _FALSE = {"0", "false", "no", "off", ""}
@@ -52,6 +57,13 @@ class AISettings(BaseModel):
 
     demo_mode: bool = False
 
+    agent_provider: AgentProviderName = "none"
+    agent_base_url: str | None = None
+    agent_model: str | None = None
+    agent_api_key: SecretStr | None = None
+    agent_timeout_s: float = Field(default=180.0, gt=0, le=900)
+    agent_max_steps: int = Field(default=6, ge=1, le=12)
+
     @model_validator(mode="after")
     def _check(self) -> Self:
         if self.vision_provider == "demo" and not self.demo_mode:
@@ -59,6 +71,8 @@ class AISettings(BaseModel):
                 "AVA_VISION_PROVIDER=demo requires AVA_DEMO_MODE=true "
                 "(demo data must be an explicit opt-in)"
             )
+        if self.agent_provider == "openai_compatible" and not self.agent_model:
+            raise ValueError("AVA_AGENT_PROVIDER=openai_compatible requires AVA_AGENT_MODEL")
         return self
 
     # -- resolved values ------------------------------------------------------
@@ -81,6 +95,24 @@ class AISettings(BaseModel):
             return DEFAULT_OLLAMA_MODEL
         if self.vision_provider == "openai_compatible":
             return DEFAULT_OPENAI_COMPATIBLE_MODEL
+        return None
+
+    @property
+    def resolved_agent_base_url(self) -> str | None:
+        if self.agent_base_url:
+            return self.agent_base_url.rstrip("/")
+        if self.agent_provider == "ollama":
+            return DEFAULT_OLLAMA_URL
+        if self.agent_provider == "openai_compatible":
+            return DEFAULT_AGENT_OPENAI_COMPATIBLE_URL
+        return None
+
+    @property
+    def resolved_agent_model(self) -> str | None:
+        if self.agent_model:
+            return self.agent_model
+        if self.agent_provider == "ollama":
+            return DEFAULT_AGENT_OLLAMA_MODEL
         return None
 
     # -- construction ---------------------------------------------------------
@@ -119,6 +151,18 @@ class AISettings(BaseModel):
             data["ocr_timeout_s"] = float(v)
         if (v := get("AVA_OCR_MAX_CONCURRENCY")) is not None:
             data["ocr_max_concurrency"] = int(v)
+        if (v := get("AVA_AGENT_PROVIDER")) is not None:
+            data["agent_provider"] = v.lower()
+        if (v := get("AVA_AGENT_BASE_URL")) is not None:
+            data["agent_base_url"] = v
+        if (v := get("AVA_AGENT_MODEL")) is not None:
+            data["agent_model"] = v
+        if (v := get("AVA_AGENT_API_KEY")) is not None:
+            data["agent_api_key"] = SecretStr(v)
+        if (v := get("AVA_AGENT_TIMEOUT_S")) is not None:
+            data["agent_timeout_s"] = float(v)
+        if (v := get("AVA_AGENT_MAX_STEPS")) is not None:
+            data["agent_max_steps"] = int(v)
         if (v := source.get("AVA_DEMO_MODE")) is not None:
             data["demo_mode"] = _parse_bool("AVA_DEMO_MODE", v)
         return cls.model_validate(data)
