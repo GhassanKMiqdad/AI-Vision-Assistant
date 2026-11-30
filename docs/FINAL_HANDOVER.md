@@ -116,7 +116,7 @@ The agents' own passes fixed RTL ordering, collisions, clipping and a WebGL rim 
 | `node tests/live/web_live_flow.mjs` (real browser → web → API → engine) | **LIVE FLOW PASSED** |
 | `apps/mobile`: `flutter analyze` · `flutter test` · `flutter build web --release` | 0 issues · **61 passed** · built |
 | `docker build -f infrastructure/docker/api.Dockerfile` + `docker compose up db api` | built; healthy; migrations applied; Tesseract live in container |
-| `docker build -f infrastructure/docker/web.Dockerfile` | see EXECUTION_LOG (last entry) |
+| `docker build -f infrastructure/docker/web.Dockerfile` + full `docker compose up` (db, api, web) | built; web 200, `/`→`/ar`, `/api/v1` proxied to API (health ok, OCR live) |
 
 **Not run, or unavailable here:**
 - Android/iOS builds and device tests (no SDK or Xcode).

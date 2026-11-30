@@ -96,6 +96,7 @@ Without the secret the build behaves normally. Once images are prebuilt like thi
 |---|---|
 | API image builds (`api.Dockerfile`, Ubuntu 24.04 + Python 3.12 + Tesseract ara/eng) | **Verified** 2026-11-29: 875 MB image |
 | `docker compose up db api`: migrations on PostgreSQL 16, `/health` → `database: ok`, `/capabilities` → Tesseract 5.3.4 ara+eng `live`, vision `basic` | **Verified** 2026-11-29 |
-| Web image (`web.Dockerfile`) | See EXECUTION_LOG.md |
+| Web image (`web.Dockerfile`, 1.13 GB) | **Verified** 2026-11-30: built |
+| Full stack `docker compose up` (db + api + web): web 200, `/` → `/ar`, `/api/v1/health` and `/capabilities` proxied through the web container to the API | **Verified** 2026-11-30 |
 | TLS / reverse proxy / real domain | **Not performed** (needs D-05) |
 | Android / iOS store builds | **Not performed** (no SDKs or accounts in the dev environment) |

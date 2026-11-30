@@ -11,10 +11,10 @@
 | API (`services/api/tests`) | 101 passed on PostgreSQL 16 **and** SQLite; ruff clean; coverage about 90% (agent-reported) |
 | Cross-stack integration (real API + engine + Tesseract) | 1 vertical-slice test passed |
 | Web unit (Vitest) | 33 passed |
-| Web E2E (Playwright, mocked API, ar+en, desktop+mobile, axe) | 66 tests. The full run showed 1 intermittent failure, which passed on isolated re-run (18/18 in `flow.spec`). Final full-suite result: see EXECUTION_LOG |
-| Web live flow (real browser → web → API → engine) | See EXECUTION_LOG |
+| Web E2E (Playwright, mocked API, ar+en, desktop+mobile, axe) | **66/66** on the final build (one intermittent failure seen once earlier, not reproduced in 3 later runs) |
+| Web live flow (real browser → web → API → engine) | **Passed** on the final build |
 | Mobile (`flutter analyze` / `flutter test` / `flutter build web --release`) | 0 issues / 61 passed (incl. 9 goldens) / built |
-| Docker | API image built; `compose up db api` healthy with migrations on PostgreSQL 16 |
+| Docker | API + web images built; full `compose up` (db, api, web) verified, web proxies to the API |
 | OCR benchmark (81 synthetic samples) | CER en 0.0%, ar 1.6%, mixed 6.3% (upper bound; see AI_MODEL_EVALUATION §10) |
 
 ## 2. Capability matrix
@@ -76,7 +76,7 @@
 | Auth (Argon2id, JWT + rotating refresh, cookie + CSRF, bearer) | Implemented & tested |
 | Rate limiting | Implemented & tested (single instance only) |
 | Android / iOS builds | **Blocked** (no SDKs in the environment) |
-| Web Docker image | Implemented, verification noted in EXECUTION_LOG |
+| Web Docker image | Implemented & tested (built; full compose stack verified) |
 | CI workflow | Implemented, **not yet run on GitHub** |
 | Production deployment | Not performed (D-05) |
 | E-mail verification, password reset | Planned only (D-04) |
