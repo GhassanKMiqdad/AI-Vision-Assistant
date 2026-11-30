@@ -3490,7 +3490,7 @@
     },
     "/api/v1/sessions/{session_id}/image": {
       "get": {
-        "description": "`preview`: JPEG, longest edge ≤ 2048 px (what the models saw; boxes are relative to it). `original`: full-resolution re-encode with all metadata removed (for PDFs, page 1 rendered at the configured DPI).",
+        "description": "`preview`: JPEG, longest edge ≤ 2048 px (what the models saw; boxes are relative to it). `original`: full-resolution re-encode with all metadata removed (for PDFs, page 1 rendered at the configured DPI). `thumb`: JPEG, longest edge ≤ 320 px, for lists (created on first request and cached in storage).",
         "operationId": "get_image_api_v1_sessions__session_id__image_get",
         "parameters": [
           {
@@ -3511,7 +3511,8 @@
               "default": "preview",
               "enum": [
                 "preview",
-                "original"
+                "original",
+                "thumb"
               ],
               "title": "Variant",
               "type": "string"

@@ -140,7 +140,8 @@ async def delete_session(
     description=(
         "`preview`: JPEG, longest edge ≤ 2048 px (what the models saw; boxes are relative "
         "to it). `original`: full-resolution re-encode with all metadata removed (for PDFs, "
-        "page 1 rendered at the configured DPI)."
+        "page 1 rendered at the configured DPI). `thumb`: JPEG, longest edge ≤ 320 px, for "
+        "lists (created on first request and cached in storage)."
     ),
     response_class=Response,
     responses={
@@ -158,7 +159,7 @@ async def get_image(
     user: CurrentUser,
     db: DB,
     storage: StorageDep,
-    variant: Literal["preview", "original"] = "preview",
+    variant: Literal["preview", "original", "thumb"] = "preview",
 ) -> Response:
     row = await svc.get_owned(db, user, session_id)
     etag = f'"{row.sha256[:32]}-{variant}"'

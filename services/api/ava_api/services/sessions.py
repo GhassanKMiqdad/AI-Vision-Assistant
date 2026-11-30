@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
+import io
 import json
 import logging
 import uuid
@@ -339,9 +341,37 @@ async def delete_session(db: AsyncSession, storage: Storage, row: m.Session) -> 
 # --------------------------------------------------------------------------- #
 
 
+THUMB_MAX_EDGE = 320
+
+
+def thumb_key(row: m.Session) -> str:
+    return f"{row.storage_prefix}/thumb.jpg"
+
+
+def _make_thumb(preview: bytes) -> bytes:
+    from PIL import Image
+
+    with Image.open(io.BytesIO(preview)) as img:
+        img = img.convert("RGB")
+        img.thumbnail((THUMB_MAX_EDGE, THUMB_MAX_EDGE), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=80, optimize=True)
+        return buf.getvalue()
+
+
 async def read_variant(
-    storage: Storage, row: m.Session, variant: Literal["preview", "original"]
+    storage: Storage, row: m.Session, variant: Literal["preview", "original", "thumb"]
 ) -> tuple[bytes, str]:
+    if variant == "thumb":
+        # Created lazily from the preview on first request, then served from storage
+        # (works for sessions uploaded before thumbnails existed).
+        try:
+            return await storage.get(thumb_key(row)), "image/jpeg"
+        except ObjectNotFound:
+            preview, _ = await read_variant(storage, row, "preview")
+            data = await asyncio.to_thread(_make_thumb, preview)
+            await storage.put(thumb_key(row), data, content_type="image/jpeg")
+            return data, "image/jpeg"
     key, mime = (
         (preview_key(row), row.preview_mime)
         if variant == "preview"
