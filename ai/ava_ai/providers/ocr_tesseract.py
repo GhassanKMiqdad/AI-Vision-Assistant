@@ -32,6 +32,7 @@ import logging
 import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from typing import Any
 
 import numpy as np
@@ -56,6 +57,7 @@ from ava_ai.text_utils import (
     clean_ocr_text,
     detect_language,
     is_arabic_char,
+    normalise_for_match,
     script_counts,
     strip_bidi_controls,
 )
@@ -145,6 +147,46 @@ _RECOVERY_BORDER = 12
 _INK_ROW_FRACTION = 0.004  # a row is "ink" when > 0.4% of its pixels are dark
 _BAND_MIN_HEIGHT_FRAC = 0.012
 _BAND_MAX_HEIGHT_FRAC = 0.25  # taller bands are pictures, not lines of text
+
+
+# --- PDF text-layer coverage policy --------------------------------------------------
+# A PDF page's embedded text layer is exact, but it may cover only part of the page: a
+# scanned page with a selectable page number, or a typed header over a scanned body. The
+# text layer is trusted alone only when it plausibly accounts for the visible text lines;
+# otherwise the page is OCR'd and text-layer lines that OCR missed are appended.
+NATIVE_MIN_CHARS = 20
+NATIVE_MIN_LINE_COVERAGE = 0.75  # stricter costs only an extra OCR pass, never text
+_NATIVE_MATCH_RATIO = 0.8
+
+
+def native_lines(native: str) -> list[str]:
+    return [ln for ln in (clean_ocr_text(raw) for raw in native.splitlines()) if ln]
+
+
+def native_text_sufficient(native: str, page: Image.Image) -> bool:
+    """True when the text layer alone plausibly covers the page's visible text."""
+    lines = native_lines(native)
+    if sum(len(ln) for ln in lines) < NATIVE_MIN_CHARS:
+        return False
+    bands = text_bands(preprocess_for_ocr(page))
+    if not bands:
+        return True
+    return len(lines) >= NATIVE_MIN_LINE_COVERAGE * len(bands)
+
+
+def missing_native_lines(native: str, ocr_texts: Sequence[str]) -> list[str]:
+    """Text-layer lines that OCR did not already read (avoids duplicate text)."""
+    ocr_norm = [normalise_for_match(t) for t in ocr_texts]
+    joined = " ".join(ocr_norm)
+    missing: list[str] = []
+    for line in native_lines(native):
+        norm = normalise_for_match(line)
+        if not norm or norm in joined:
+            continue
+        if any(SequenceMatcher(None, norm, o).ratio() >= _NATIVE_MATCH_RATIO for o in ocr_norm):
+            continue
+        missing.append(line)
+    return missing
 
 
 def text_bands(gray: Image.Image) -> list[tuple[int, int]]:
@@ -584,7 +626,7 @@ class TesseractOCR:
         ocr_confidences: list[float] = []
         for index, page_bytes in enumerate(pages):
             native = page_native_text(image, index)
-            if native is not None:
+            if native is not None and native_text_sufficient(native, open_image(page_bytes)):
                 page_blocks = native_text_blocks(native, first_index=len(blocks))
                 blocks.extend(page_blocks)
                 page_reports.append(OCRPage(index, "native_text", len(page_blocks), None))
@@ -594,11 +636,21 @@ class TesseractOCR:
             page_blocks, separators = await self._ocr_page(
                 page_bytes, langs=langs, first_index=len(blocks), with_boxes=index == 0
             )
+            source = "ocr"
+            if native is not None:  # sparse/hybrid text layer: OCR is primary, add what it missed
+                extra = missing_native_lines(native, [b.text for b in page_blocks])
+                if extra:
+                    source = "ocr+native_text"
+                    added = native_text_blocks(
+                        "\n".join(extra), first_index=len(blocks) + len(page_blocks)
+                    )
+                    separators = [*separators, *([True] + [False] * (len(added) - 1))]
+                    page_blocks = [*page_blocks, *added]
             blocks.extend(page_blocks)
             confs = [b.confidence for b in page_blocks if b.confidence is not None]
             ocr_confidences.extend(confs)
             page_reports.append(
-                OCRPage(index, "ocr", len(page_blocks), sum(confs) / len(confs) if confs else None)
+                OCRPage(index, source, len(page_blocks), sum(confs) / len(confs) if confs else None)
             )
             if page_blocks:
                 chunks.append(_join_with_separators(page_blocks, separators))

@@ -81,7 +81,13 @@ def _ocr_warnings(ocr: OCRResult, language: Language) -> list[str]:
 
 
 def _native_notes(ocr: OCRResult, language: Language) -> list[str]:
-    return [t("note.native_text", language, page=i + 1) for i in ocr.native_pages]
+    notes = [t("note.native_text", language, page=i + 1) for i in ocr.native_pages]
+    notes += [
+        t("note.native_merged", language, page=p.index + 1)
+        for p in ocr.pages
+        if p.source == "ocr+native_text"
+    ]
+    return notes
 
 
 class Orchestrator:

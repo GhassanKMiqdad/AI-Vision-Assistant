@@ -25,7 +25,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, get_args
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -34,6 +34,7 @@ from ava_ai.agent import DEFAULT_PERMISSIONS, AgentEvent, AgentRunner, Permissio
 from ava_ai.contracts import AnalysisEngine, ChatTurn
 from ava_api.db import models as m
 from ava_api.engine import AgentRuntime
+from ava_api.errors import ErrorCode
 from ava_api.schemas import agent as s
 from ava_api.schemas.agent import CreateAgentRunRequest
 from ava_api.services.agent_tools import ToolContext, build_registry, session_facts
@@ -44,6 +45,7 @@ from ava_api.storage.base import Storage
 log = logging.getLogger("ava_api.agent")
 
 KEEPALIVE_SECONDS = 15.0
+_MESSAGE_ERROR_CODES = frozenset(get_args(ErrorCode))
 HISTORY_TURNS = 12
 
 _FAILED_TEXT = {
@@ -294,11 +296,16 @@ async def _finish(
         run.answer = content
     else:
         content = _FAILED_TEXT.get(language, _FAILED_TEXT["en"])
-        status, error = (
-            "failed",
-            {"code": event.data.get("code"), "message": event.data.get("message")},
-        )
-        run.status, run.error = "failed", error
+        code = str(event.data.get("code") or "internal_error")
+        message = str(event.data.get("message") or "The agent failed.")
+        run.status, run.error = "failed", {"code": code, "message": message}
+        # Session messages use the public ErrorCode set; agent-specific codes (e.g.
+        # empty_answer) stay in the run record and in details.
+        status = "failed"
+        if code in _MESSAGE_ERROR_CODES:
+            error = {"code": code, "message": message}
+        else:
+            error = {"code": "provider_error", "message": message, "details": {"agent_code": code}}
     msg = m.Message(
         session_id=run.session_id,
         role="assistant",

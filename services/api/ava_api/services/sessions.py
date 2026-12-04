@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ava_ai.contracts import PreparedImage
 from ava_api.db import models as m
-from ava_api.errors import BadRequest, NotFound
+from ava_api.errors import BadRequest, IncompleteMedia, NotFound
 from ava_api.media.ingest import IngestedMedia, extension_for, ingest, read_upload
 from ava_api.schemas.common import Language
 from ava_api.schemas.sessions import MAX_TITLE_CHARS, UpdateSessionRequest, clean_text
@@ -219,7 +219,16 @@ def encode_cursor(updated_at: datetime, session_id: uuid.UUID) -> str:
 def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
     try:
         padded = cursor + "=" * (-len(cursor) % 4)
-        ts, sid = json.loads(base64.urlsafe_b64decode(padded.encode()))
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode()))
+        # Validate the shape and types *before* parsing: a client-crafted cursor must
+        # never reach datetime/UUID parsing with the wrong types (that used to be a 500).
+        if not (
+            isinstance(payload, list)
+            and len(payload) == 2
+            and all(isinstance(part, str) for part in payload)
+        ):
+            raise ValueError("cursor must be [iso_time, uuid]")
+        ts, sid = payload
         parsed = datetime.fromisoformat(ts)
         if parsed.tzinfo is None:
             raise ValueError("naive")
@@ -394,11 +403,19 @@ async def load_prepared_image(storage: Storage, row: m.Session) -> PreparedImage
     extra: list[bytes] = []
     native_text: tuple[str, ...] = ()
     if row.source_kind == "pdf" and row.page_count:
+        missing: list[int] = []
         for page_number in range(2, row.page_count + 1):
             try:
                 extra.append(await storage.get(page_key(row, page_number)))
             except ObjectNotFound:
-                break
+                missing.append(page_number)
+        if missing:
+            # Never analyse a silently truncated document.
+            log.error(
+                "session_pages_missing",
+                extra={"session_id": str(row.id), "missing_pages": missing},
+            )
+            raise IncompleteMedia(details={"missing_pages": missing, "page_count": row.page_count})
         try:
             doc = json.loads(await storage.get(text_key(row)))
             native_text = tuple(str(t) for t in doc.get("pages", []))

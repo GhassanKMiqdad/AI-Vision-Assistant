@@ -1018,7 +1018,8 @@
               "provider_error",
               "provider_unavailable",
               "provider_timeout",
-              "internal_error"
+              "internal_error",
+              "incomplete_media"
             ],
             "title": "Code",
             "type": "string"

@@ -275,3 +275,17 @@ async def test_deleting_session_removes_agent_logs(client, user, scripted, app) 
 def test_fake_result_has_amount_field() -> None:
     # guard for the scenarios above
     assert sample_result().document.fields[0].kind == "amount"
+
+
+async def test_empty_model_answer_is_stored_and_streamed_as_error(client, user, scripted) -> None:
+    sid = (await upload(client, user))["id"]
+    scripted([reply("   ")])
+    events = await run_agent(client, user, sid)
+    name, data = events[-1]
+    assert name == "error" and data["code"] == "empty_answer"
+    msg = data["assistant_message"]
+    assert msg["status"] == "failed"
+    assert msg["error"]["code"] == "provider_error"
+    assert msg["error"]["details"] == {"agent_code": "empty_answer"}
+    session = (await client.get(f"/api/v1/sessions/{sid}", headers=user.headers)).json()
+    assert session["messages"][-1]["status"] == "failed"

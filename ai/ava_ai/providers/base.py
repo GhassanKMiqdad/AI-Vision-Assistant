@@ -53,7 +53,7 @@ class VisionDescription:
 @dataclass(frozen=True, slots=True)
 class OCRPage:
     index: int
-    source: str  # "ocr" | "native_text"
+    source: str  # "ocr" | "native_text" | "ocr+native_text" (hybrid page)
     line_count: int
     mean_confidence: float | None
 
@@ -70,7 +70,7 @@ class OCRResult:
 
     @property
     def used_ocr(self) -> bool:
-        return any(p.source == "ocr" for p in self.pages)
+        return any(p.source.startswith("ocr") for p in self.pages)
 
     @property
     def native_pages(self) -> list[int]:

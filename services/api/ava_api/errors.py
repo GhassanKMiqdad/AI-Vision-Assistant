@@ -35,6 +35,7 @@ ErrorCode = Literal[
     "provider_unavailable",
     "provider_timeout",
     "internal_error",
+    "incomplete_media",
 ]
 
 
@@ -128,6 +129,15 @@ class RateLimited(AppError):
             details={"retry_after_seconds": retry_after},
             headers={"Retry-After": str(retry_after)},
         )
+
+
+class IncompleteMedia(AppError):
+    """Stored derivatives of a session are missing (e.g. a PDF page file was lost)."""
+
+    status_code, code = 500, "incomplete_media"
+    message = (
+        "Some pages of this document are missing from storage, so it cannot be analysed completely."
+    )
 
 
 class ProviderUnavailableError(AppError):

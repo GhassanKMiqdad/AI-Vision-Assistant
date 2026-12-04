@@ -65,6 +65,12 @@ _MESSAGES: Final[dict[str, dict[Language, str]]] = {
         "ar": "تم العثور على الحقول بمطابقة الأنماط وقد تكون ناقصة أو غير دقيقة.",
     },
     # --- quality notes ---------------------------------------------------------
+    "note.native_merged": {
+        "en": "Page {page}: the PDF text layer covered only part of the page, so the page "
+        "was read with OCR and the text-layer lines OCR missed were added.",
+        "ar": "الصفحة {page}: غطّت طبقة النص في ملف PDF جزءًا من الصفحة فقط، لذا قُرئت الصفحة "
+        "بالتعرف الضوئي وأُضيفت أسطر طبقة النص التي لم يلتقطها.",
+    },
     "note.native_text": {
         "en": "Page {page}: text taken from the PDF's embedded text layer (not OCR).",
         "ar": "الصفحة {page}: النص مأخوذ من طبقة النص المضمّنة في ملف PDF (وليس من التعرف الضوئي).",
