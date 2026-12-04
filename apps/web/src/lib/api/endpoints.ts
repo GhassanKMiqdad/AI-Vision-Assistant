@@ -1,10 +1,13 @@
 import { request, buildUrl } from "./client";
 import type {
+  AgentRun,
+  AgentRunDetail,
   Analysis,
   AnalysisKind,
   AuthResponse,
   Capabilities,
   ExportFormat,
+  ImageVariant,
   Language,
   ListSessionsQuery,
   LoginRequest,
@@ -62,6 +65,11 @@ export const api = {
       method: "POST",
       body: { content, language },
     }),
+  // agent (v1.1) — starting a run streams; see ./agent.ts
+  listAgentRuns: (id: string, signal?: AbortSignal) =>
+    request<AgentRun[]>(`/sessions/${encodeURIComponent(id)}/agent/runs`, { signal }),
+  getAgentRun: (id: string, runId: string, signal?: AbortSignal) =>
+    request<AgentRunDetail>(`/sessions/${encodeURIComponent(id)}/agent/runs/${encodeURIComponent(runId)}`, { signal }),
   exportSession: async (id: string, format: ExportFormat, analysisId?: string) => {
     const res = await request<Response>(`/sessions/${encodeURIComponent(id)}/export`, {
       raw: true,
@@ -75,6 +83,6 @@ export const api = {
   },
 };
 
-export function imageUrl(id: string, variant: "preview" | "original" = "preview"): string {
+export function imageUrl(id: string, variant: ImageVariant = "preview"): string {
   return buildUrl(`/sessions/${encodeURIComponent(id)}/image`, variant === "preview" ? undefined : { variant });
 }

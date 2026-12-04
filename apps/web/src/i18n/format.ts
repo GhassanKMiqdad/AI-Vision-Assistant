@@ -14,6 +14,13 @@ export function plural(locale: Locale, forms: PluralForms, n: number): string {
   return fmt(template, { n: formatNumber(locale, n) });
 }
 
+/** Plural selection for technical counts: CLDR form of the locale, Western digits. */
+export function techPlural(locale: Locale, forms: PluralForms, n: number): string {
+  const rule = new Intl.PluralRules(locale).select(n);
+  const template = forms[rule] ?? forms.other;
+  return fmt(template, { n: techNumber(n) });
+}
+
 /** Prose numbers follow the locale. */
 export function formatNumber(locale: Locale, n: number): string {
   return new Intl.NumberFormat(locale === "ar" ? "ar" : "en").format(n);

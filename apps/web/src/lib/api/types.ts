@@ -1,6 +1,10 @@
 /**
- * Hand-written mirror of docs/architecture/API_SPECIFICATION.md (contract v1).
+ * Hand-written mirror of docs/architecture/API_SPECIFICATION.md (contract v1 + agent v1.1).
  * Keep field names and unions exactly as specified; the backend is the source of truth.
+ *
+ * Drift guard: `contract.check.ts` asserts at compile time that every type here is
+ * mutually assignable with the generated OpenAPI types in `schema.gen.ts`
+ * (`pnpm gen:api`), so `pnpm typecheck` fails the moment they disagree.
  */
 
 export type Language = "ar" | "en";
@@ -11,7 +15,7 @@ export type CapabilityMode = Mode | "unavailable";
 export interface RegisterRequest {
   email: string;
   password: string;
-  display_name?: string;
+  display_name?: string | null;
   locale?: Language;
 }
 export interface LoginRequest {
@@ -38,7 +42,7 @@ export interface AuthResponse {
 }
 export interface UpdateUserRequest {
   display_name?: string | null;
-  locale?: Language;
+  locale?: Language | null;
 }
 
 // ---------- System ----------
@@ -64,6 +68,8 @@ export interface Capabilities {
   vision: ProviderStatus;
   ocr: ProviderStatus;
   detection: ProviderStatus;
+  /** Tool-using agent (v1.1); mode "unavailable" until a local model is configured. */
+  agent: ProviderStatus;
   limits: CapabilityLimits;
 }
 
@@ -73,9 +79,9 @@ export interface Page<T> {
   next_cursor: string | null;
 }
 export interface UpdateSessionRequest {
-  title?: string;
-  pinned?: boolean;
-  tags?: string[];
+  title?: string | null;
+  pinned?: boolean | null;
+  tags?: string[] | null;
 }
 export interface SessionSummary {
   id: string;
@@ -109,7 +115,7 @@ export interface SessionDetail extends SessionSummary {
 export type AnalysisKind = "describe" | "ocr" | "document";
 export interface CreateAnalysisRequest {
   kind: AnalysisKind;
-  language?: Language;
+  language?: Language | null;
 }
 export interface ProviderRef {
   provider: string;
@@ -196,7 +202,7 @@ export interface AnalysisResult {
 
 export interface CreateMessageRequest {
   content: string;
-  language?: Language;
+  language?: Language | null;
 }
 export interface Message {
   id: string;
@@ -222,6 +228,111 @@ export interface ListSessionsQuery {
 }
 
 export type ExportFormat = "txt" | "md" | "json";
+/** GET /sessions/{id}/image?variant= — `thumb` (≤320 px) is for lists, `preview` for the stage. */
+export type ImageVariant = "preview" | "original" | "thumb";
+
+// ---------- Agent (v1.1) ----------
+export type AgentRunStatus = "running" | "completed" | "step_limit" | "failed";
+export interface CreateAgentRunRequest {
+  task: string;
+  language?: Language | null;
+  /** Grant the `write` permission (set_tags, rename_session) for this run. Default false. */
+  allow_write?: boolean;
+}
+export interface AgentRun {
+  id: string;
+  session_id: string;
+  task: string;
+  language: Language;
+  status: AgentRunStatus;
+  provider: string;
+  model: string | null;
+  /** "live" | "demo" per the spec; typed as the contract declares it. */
+  mode: string;
+  /** "read" | "analyze" | "write" */
+  permissions: string[];
+  answer: string | null;
+  /** `{code, message}` when the run failed. */
+  error: Record<string, unknown> | null;
+  step_count: number;
+  tool_call_count: number;
+  user_message_id: string | null;
+  assistant_message_id: string | null;
+  duration_ms: number | null;
+  created_at: string;
+  completed_at: string | null;
+}
+export interface AgentStep {
+  seq: number;
+  step: number;
+  /** model_reply | tool_call | tool_result | tool_error | final | error */
+  type: string;
+  tool: string | null;
+  data: Record<string, unknown>;
+  duration_ms: number | null;
+  created_at: string;
+}
+export interface AgentRunDetail extends AgentRun {
+  steps: AgentStep[];
+}
+
+/*
+ * Server-Sent Events of POST /sessions/{id}/agent/runs (API_SPECIFICATION §6).
+ * OpenAPI cannot describe event-stream frames, so these are hand-written; their
+ * `run` and `*_message` members reuse the contract-checked AgentRun and Message.
+ */
+export interface AgentRunStartedData {
+  run: AgentRun;
+  user_message: Message;
+}
+export interface AgentModelReplyData {
+  step: number;
+  /** Names of the tools the model asked for in this step. */
+  tool_calls: string[];
+  content: string;
+}
+export interface AgentToolCallData {
+  step: number;
+  id: string;
+  name: string;
+  arguments: Record<string, unknown>;
+}
+export interface AgentToolResultData {
+  step: number;
+  id: string;
+  name: string;
+  /** First 400 characters of the observation (JSON text). */
+  preview: string;
+  duplicate: boolean;
+  duration_ms: number | null;
+}
+export interface AgentToolErrorData {
+  step: number;
+  id: string;
+  name: string;
+  code: string;
+  message: string;
+  duration_ms: number | null;
+}
+export interface AgentFinalData {
+  run: AgentRun;
+  assistant_message: Message | null;
+}
+export interface AgentErrorData {
+  run: AgentRun;
+  assistant_message: Message | null;
+  code: string;
+  message: string;
+}
+export type AgentEvent =
+  | { event: "run_started"; data: AgentRunStartedData }
+  | { event: "model_reply"; data: AgentModelReplyData }
+  | { event: "tool_call"; data: AgentToolCallData }
+  | { event: "tool_result"; data: AgentToolResultData }
+  | { event: "tool_error"; data: AgentToolErrorData }
+  | { event: "final"; data: AgentFinalData }
+  | { event: "error"; data: AgentErrorData };
+export type AgentEventName = AgentEvent["event"];
 
 // ---------- Errors ----------
 export type ErrorCode =
@@ -238,12 +349,14 @@ export type ErrorCode =
   | "provider_error"
   | "provider_unavailable"
   | "provider_timeout"
-  | "internal_error";
+  | "internal_error"
+  | "incomplete_media";
 
 export interface ErrorBody {
   code: ErrorCode;
   message: string;
-  details?: Record<string, unknown> | null;
+  /** An object, or a list of `{loc, msg}` for `validation_error`. */
+  details: Record<string, unknown> | Record<string, unknown>[] | null;
   request_id: string | null;
 }
 export interface ErrorResponse {

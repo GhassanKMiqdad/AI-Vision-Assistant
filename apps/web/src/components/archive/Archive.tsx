@@ -224,7 +224,7 @@ export function Archive() {
                   </span>
                   <span className={styles.thumb}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={imageUrl(s.id)} alt="" loading="lazy" />
+                    <img src={imageUrl(s.id, "thumb")} alt="" loading="lazy" />
                     {s.source_kind === "pdf" && <span className={`${styles.pdf} t-mono`}>{t.archive.pdf}</span>}
                   </span>
                   <div className={styles.main}>

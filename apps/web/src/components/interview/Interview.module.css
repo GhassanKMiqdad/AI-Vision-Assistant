@@ -195,3 +195,49 @@
 :root[data-motion="reduced"] .turn {
   animation: fade-in var(--dur-reduced-max) linear both;
 }
+
+/* Agent turns */
+.a:focus {
+  outline: none;
+}
+.a:focus-visible {
+  outline: 2px solid var(--c-focus-ring);
+  outline-offset: 4px;
+}
+.note {
+  max-inline-size: var(--measure);
+  font-size: var(--type-small-size);
+  color: var(--c-warning);
+}
+.failed[data-tone="muted"] {
+  color: var(--c-text-tertiary);
+}
+.a[data-state="empty"] .aBody {
+  border-inline-start-style: dashed;
+}
+.tools {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block-start: var(--space-4);
+  border-block-start: var(--hairline) solid var(--c-hairline);
+}
+.tools + .composer {
+  border-block-start-color: transparent;
+  padding-block-start: var(--space-2);
+}
+
+/* Keyboard hints mean nothing on touch screens; keep them for assistive tech only. */
+@media (max-width: 520px) and (pointer: coarse) {
+  .hint:not([data-over]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .row {
+    justify-content: flex-end;
+  }
+}

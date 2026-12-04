@@ -68,7 +68,8 @@
       "unavailable": "Off"
     },
     "checking": "Checking…",
-    "unreachable": "The service couldn't be reached to check what it can do."
+    "unreachable": "The service couldn't be reached to check what it can do.",
+    "agent": "Agent"
   },
   "auth": {
     "signInEyebrow": "Sign in",
@@ -316,7 +317,102 @@
     "answerReceived": "Answer received.",
     "pending": "Looking for an answer…",
     "tooLong": "Questions are limited to {max} characters.",
-    "answerBy": "Answer"
+    "answerBy": "Answer",
+    "noAnswer": "No answer was recorded for this question."
+  },
+  "agent": {
+    "modeLabel": "How to answer",
+    "ask": "Ask",
+    "askHint": "One answer",
+    "agent": "Agent",
+    "agentHint": "Steps with tools",
+    "unavailable": "The agent is off until a local model is running. Start one (for example Ollama) and set AVA_AGENT_PROVIDER=ollama on the server.",
+    "checking": "Checking whether the agent is available…",
+    "allowWrite": "Allow changes: tags & title",
+    "allowWriteOn": "The agent may replace this session’s tags and rename it.",
+    "allowWriteOff": "The agent can read and analyse, but changes nothing.",
+    "placeholder": "Give the agent a task…",
+    "send": "Run",
+    "sending": "Running…",
+    "hint": "Enter to run · Shift+Enter for a new line",
+    "cancel": "Cancel run",
+    "traceLabel": "Agent steps",
+    "elapsed": "Elapsed",
+    "phases": {
+      "connecting": "Starting the agent…",
+      "thinking": "Thinking · step {n}",
+      "working": "Using tools · step {n}",
+      "answering": "Writing the answer · step {n}",
+      "completed": "Finished",
+      "failed": "Stopped",
+      "cancelled": "Cancelled"
+    },
+    "tools": {
+      "read_text": "Reading text",
+      "extract_fields": "Extracting fields",
+      "describe_image": "Describing the image",
+      "zoom_and_read": "Zooming in to read",
+      "measure_image": "Measuring the image",
+      "search_archive": "Searching the archive",
+      "get_session_text": "Reading another session",
+      "compare_documents": "Comparing documents",
+      "compute": "Calculating",
+      "set_tags": "Setting tags",
+      "rename_session": "Renaming the session",
+      "unknown": "Using a tool"
+    },
+    "status": {
+      "running": "Running",
+      "done": "Done",
+      "error": "Failed",
+      "duplicate": "Same call as before; earlier result reused"
+    },
+    "announce": {
+      "started": "The agent has started.",
+      "tool": "Step {n}: {tool}.",
+      "toolFailed": "{tool} failed.",
+      "finished": "The agent finished ({count}).",
+      "failed": "The agent could not finish.",
+      "cancelled": "Run cancelled."
+    },
+    "toolCount": {
+      "zero": "no tools",
+      "one": "{n} tool",
+      "other": "{n} tools"
+    },
+    "stamp": "Agent",
+    "stampLabel": "Answered by the agent",
+    "stepLimit": "The step limit was reached; this answer uses what was found up to that point.",
+    "failed": "The agent could not finish this task.",
+    "retry": "Run again",
+    "cancelledNote": "This run was cancelled before it answered.",
+    "sessionUpdated": "The agent updated this session.",
+    "errors": {
+      "cancelled": "The run was cancelled.",
+      "empty_answer": "The model returned an empty answer.",
+      "internal_error": "The agent failed unexpectedly on the server."
+    },
+    "log": {
+      "show": "Show execution log",
+      "hide": "Hide execution log",
+      "title": "Execution log",
+      "loading": "Loading the log…",
+      "failed": "The execution log couldn’t be loaded.",
+      "missing": "No execution log is stored for this answer.",
+      "step": "Step {n}",
+      "model": "Model",
+      "noTools": "Answered without tools.",
+      "args": "Arguments",
+      "result": "Result",
+      "error": "Error",
+      "answer": "Final answer",
+      "permissions": "Permissions",
+      "permission": {
+        "read": "read",
+        "analyze": "analyse",
+        "write": "write"
+      }
+    }
   },
   "archive": {
     "eyebrow": "Index",
@@ -426,9 +522,11 @@
     "provider_unavailable": "This capability isn’t configured, or its provider can’t be reached.",
     "provider_timeout": "The model took too long to answer.",
     "internal_error": "An unexpected error occurred on the server.",
+    "incomplete_media": "Some pages of this document are missing from storage, so it can’t be analysed completely.",
     "network_error": "The service can’t be reached. Check your connection.",
     "aborted": "The request was cancelled.",
     "unknown": "Something unexpected happened.",
+    "stream_interrupted": "The connection closed before the agent finished.",
     "retryAfter": "Try again in {s} seconds.",
     "reference": "Ref. {id}"
   },

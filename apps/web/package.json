@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "tokens": "node ../../packages/design-tokens/build.mjs"
+    "tokens": "node ../../packages/design-tokens/build.mjs",
+    "gen:api": "node scripts/gen-api.mjs",
+    "check:api": "node scripts/gen-api.mjs --check"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
@@ -35,6 +37,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "jsdom": "^31.0.1",
+    "openapi-typescript": "^7.13.0",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },

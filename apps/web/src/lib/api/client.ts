@@ -1,7 +1,7 @@
 import type { ErrorBody, ErrorCode } from "./types";
 
 /** Client-side failure codes that never come from the server. */
-export type ClientErrorCode = "network_error" | "aborted" | "unknown";
+export type ClientErrorCode = "network_error" | "aborted" | "stream_interrupted" | "unknown";
 export type AnyErrorCode = ErrorCode | ClientErrorCode;
 
 const KNOWN_CODES: ReadonlySet<string> = new Set<ErrorCode>([
@@ -19,6 +19,7 @@ const KNOWN_CODES: ReadonlySet<string> = new Set<ErrorCode>([
   "provider_unavailable",
   "provider_timeout",
   "internal_error",
+  "incomplete_media",
 ]);
 
 const STATUS_FALLBACK: Record<number, ErrorCode> = {
@@ -106,8 +107,10 @@ export interface RequestOptions {
   /** Plain objects are sent as JSON; FormData is sent as multipart. */
   body?: unknown;
   signal?: AbortSignal;
-  /** Return the raw Response (downloads, blobs). */
+  /** Return the raw Response (downloads, blobs, event streams). */
   raw?: boolean;
+  /** Override the Accept header (default application/json). */
+  accept?: string;
   /** Internal: set to false to skip the refresh-and-retry dance. */
   retryOn401?: boolean;
 }
@@ -176,6 +179,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     headers: buildHeaders(method, opts.body),
     signal: opts.signal,
   };
+  if (opts.accept) (init.headers as Headers).set("Accept", opts.accept);
   if (opts.body !== undefined) {
     init.body = opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body);
   }

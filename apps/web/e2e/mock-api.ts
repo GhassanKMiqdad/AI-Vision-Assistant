@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Page, Route } from "@playwright/test";
 import type {
+  AgentRun,
+  AgentRunDetail,
+  AgentStep,
   Analysis,
   AnalysisKind,
   Capabilities,
@@ -28,7 +31,18 @@ export interface MockOptions {
   seed?: number;
   /** Make POST /sessions/{id}/messages fail once with 502. */
   failNextMessage?: boolean;
+  /** capabilities.agent.mode — "unavailable" by default, as in a fresh dev setup. */
+  agentMode?: "live" | "unavailable";
+  /** Agent runs to script, consumed in order; then "tools". */
+  agentScenarios?: AgentScenario[];
+  /**
+   * Deliver the agent's SSE frames one by one (in-page fetch shim) instead of all at once,
+   * holding the terminal frame until `window.__releaseAgent()`; for the live-trace tests.
+   */
+  paceAgent?: { delayMs?: number; holdTerminal?: boolean };
 }
+
+export type AgentScenario = "tools" | "tool_error" | "model_error";
 
 export interface MockState {
   authed: boolean;
@@ -37,6 +51,8 @@ export interface MockState {
   calls: { method: string; path: string }[];
   violations: string[];
   failNextMessage: boolean;
+  agentRequests: { task: string; language?: string | null; allow_write?: boolean }[];
+  runs: AgentRunDetail[];
 }
 
 let seq = 0;
@@ -208,7 +224,12 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
     calls: [],
     violations: [],
     failNextMessage: opts.failNextMessage ?? false,
+    agentRequests: [],
+    runs: [],
   };
+  const scenarios = [...(opts.agentScenarios ?? [])];
+  const agentMode = opts.agentMode ?? "unavailable";
+  if (opts.paceAgent) await paceAgentStream(page, opts.paceAgent);
   for (let i = 0; i < (opts.seed ?? 0); i++) {
     const s = newSession(SEED_TITLES[lang][i % 6], lang, {
       tags: i % 2 ? [lang === "ar" ? "مستندات" : "documents"] : [lang === "ar" ? "شارع" : "street"],
@@ -230,6 +251,10 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
     },
     ocr: { provider: "tesseract", model: "tesseract 5.3 ara+eng", mode: "live", languages: ["ar", "en"], note: null },
     detection: { provider: "none", model: null, mode: "unavailable", languages: [], note: null },
+    agent:
+      agentMode === "live"
+        ? { provider: "ollama", model: AGENT_MODEL, mode: "live", languages: ["ar", "en"], note: null }
+        : { provider: "none", model: null, mode: "unavailable", languages: [], note: "No agent model is configured." },
     limits: { max_upload_bytes: 15 * 1024 * 1024, accepted_mime_types: ["image/jpeg", "image/png", "image/webp", "application/pdf"], max_pdf_pages: 10, max_question_chars: 2000 },
   };
 
@@ -309,6 +334,35 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
       return json(route, 201, s);
     }
 
+    const ag = /^\/sessions\/([^/]+)\/agent\/runs(?:\/([^/]+))?$/.exec(path);
+    if (ag) {
+      const s = state.sessions.find((x) => x.id === ag[1]);
+      if (!s) return err(route, 404, "not_found");
+      if (method === "GET" && ag[2]) {
+        const run = state.runs.find((r) => r.id === ag[2] && r.session_id === s.id);
+        return run ? json(route, 200, run) : err(route, 404, "not_found", "Agent run not found");
+      }
+      if (method === "GET") {
+        const list = state.runs.filter((r) => r.session_id === s.id).map(({ steps: _s, ...r }) => (void _s, r));
+        return json(route, 200, list.reverse().slice(0, 20));
+      }
+      if (method === "POST") {
+        const body = req.postDataJSON() as MockState["agentRequests"][number];
+        state.agentRequests.push(body);
+        if (agentMode === "unavailable") {
+          return err(route, 503, "provider_unavailable", "No agent model is configured. Start a local model (Ollama) and set AVA_AGENT_PROVIDER=ollama.");
+        }
+        const scenario = scenarios.shift() ?? "tools";
+        const frames = runAgentScenario(state, s, lang, body, scenario);
+        return route.fulfill({
+          status: 200,
+          contentType: "text/event-stream",
+          headers: { "Cache-Control": "no-cache", "X-Request-ID": "req-test" },
+          body: frames.join(""),
+        });
+      }
+    }
+
     const m = /^\/sessions\/([^/]+)(\/[a-z]+)?$/.exec(path);
     if (m) {
       const s = state.sessions.find((x) => x.id === m[1]);
@@ -370,4 +424,217 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
     return err(route, 404, "not_found");
   });
   return state;
+}
+
+// ------------------------------------------------------------------ agent (v1.1)
+
+export const AGENT_MODEL = "qwen2.5:7b-instruct";
+
+const AGENT_COPY = {
+  en: {
+    answer:
+      "The sign reads “CAFÉ LUMEN”, with “مقهى لومن” beneath it, and the door sign says OPEN. The photo is fairly dark (mean brightness 0.34), but the sign stays legible when magnified.",
+    failed: "The agent could not finish this request.",
+    tags: ["café", "storefront", "open"],
+  },
+  ar: {
+    answer:
+      "تقول اللافتة «CAFÉ LUMEN» وتحتها «مقهى لومن»، وعلى الباب لافتة «مفتوح». الصورة داكنة نسبيًا (متوسط السطوع 0.34)، لكن اللافتة تبقى مقروءة عند تكبيرها.",
+    failed: "تعذّر على الوكيل إكمال هذا الطلب.",
+    tags: ["مقهى", "واجهة", "مفتوح"],
+  },
+};
+
+const sse = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+
+type ToolStep =
+  | { name: string; args: Record<string, unknown>; result: Record<string, unknown>; ms: number }
+  | { name: string; args: Record<string, unknown>; error: { code: string; message: string }; ms: number };
+
+/** Build the SSE frames of one scripted run and apply its effects to the mock state. */
+function runAgentScenario(
+  state: MockState,
+  s: SessionDetail,
+  lang: Language,
+  body: MockState["agentRequests"][number],
+  scenario: AgentScenario,
+): string[] {
+  const language = (body.language ?? lang) as Language;
+  const c = AGENT_COPY[language];
+  const created = now();
+  const user: Message = { id: uuid(), session_id: s.id, role: "user", content: body.task, provider: null, status: "completed", error: null, created_at: created };
+  const permissions = body.allow_write ? ["analyze", "read", "write"] : ["analyze", "read"];
+  const run: AgentRun = {
+    id: uuid(),
+    session_id: s.id,
+    task: body.task,
+    language,
+    status: "running",
+    provider: "ollama",
+    model: AGENT_MODEL,
+    mode: "live",
+    permissions,
+    answer: null,
+    error: null,
+    step_count: 0,
+    tool_call_count: 0,
+    user_message_id: user.id,
+    assistant_message_id: null,
+    duration_ms: null,
+    created_at: created,
+    completed_at: null,
+  };
+  s.messages.push(user);
+  s.message_count += 1;
+  const frames: string[] = [sse("run_started", { run, user_message: user })];
+  const steps: AgentStep[] = [];
+  let seqN = 0;
+  const log = (step: number, type: string, tool: string | null, data: Record<string, unknown>, ms: number | null) =>
+    steps.push({ seq: ++seqN, step, type, tool, data, duration_ms: ms, created_at: now() });
+
+  const ocrAnalysis = () => {
+    if (!s.analyses.some((a) => a.kind === "ocr")) {
+      const a = makeAnalysis(s.id, "ocr", language, "live");
+      s.analyses.push(a);
+      s.analysis_count += 1;
+    }
+  };
+
+  const plan: ToolStep[][] =
+    scenario === "tool_error"
+      ? [
+          [{ name: "zoom_and_read", args: { x: 0.31, y: 0.14, w: 0.004, h: 0.003 }, error: { code: "invalid_arguments", message: "The region is too small to read." }, ms: 12 }],
+          [{ name: "read_text", args: {}, result: { analysis_id: "ocr", newly_run: true, line_count: 4, text: TEXT.map((x) => x.text).join("\n") }, ms: 640 }],
+        ]
+      : scenario === "model_error"
+        ? [[{ name: "read_text", args: {}, result: { line_count: 4, text: TEXT.map((x) => x.text).join("\n") }, ms: 610 }]]
+        : [
+            [
+              { name: "read_text", args: {}, result: { analysis_id: "ocr", newly_run: true, line_count: 4, mean_confidence: 0.9, text: TEXT.map((x) => x.text).join("\n") }, ms: 640 },
+              { name: "measure_image", args: {}, result: { measurements: { width: 1600, height: 1200, mean_brightness: 0.34, contrast: 0.41 }, engine: "deterministic" }, ms: 48 },
+            ],
+            [
+              { name: "zoom_and_read", args: { x: 0.24, y: 0.12, w: 0.52, h: 0.14 }, result: { region: { x: 0.24, y: 0.12, w: 0.52, h: 0.14 }, text: "CAFÉ LUMEN\nمقهى لومن", mean_confidence: 0.95, stored: false }, ms: 1180 },
+              ...(body.allow_write
+                ? [{ name: "set_tags", args: { tags: c.tags }, result: { session_id: s.id, tags: c.tags }, ms: 9 } as ToolStep]
+                : []),
+            ],
+          ];
+
+  let calls = 0;
+  let step = 0;
+  for (const group of plan) {
+    step += 1;
+    frames.push(sse("model_reply", { step, tool_calls: group.map((g) => g.name), content: "" }));
+    log(step, "model_reply", null, { content: "", tool_calls: group.map((g) => g.name) }, 900);
+    for (const g of group) {
+      const id = `call_${++calls}`;
+      frames.push(sse("tool_call", { step, id, name: g.name, arguments: g.args }));
+      log(step, "tool_call", g.name, { id, name: g.name, arguments: g.args }, null);
+      if ("error" in g) {
+        const observation = JSON.stringify({ error: g.error.code, message: g.error.message });
+        frames.push(sse("tool_error", { step, id, name: g.name, code: g.error.code, message: g.error.message, duration_ms: g.ms }));
+        log(step, "tool_error", g.name, { id, name: g.name, code: g.error.code, message: g.error.message, observation }, g.ms);
+      } else {
+        if (g.name === "read_text") ocrAnalysis();
+        if (g.name === "set_tags") s.tags = [...c.tags];
+        const observation = JSON.stringify(g.result);
+        frames.push(sse("tool_result", { step, id, name: g.name, preview: observation.slice(0, 400), duplicate: false, duration_ms: g.ms }));
+        log(step, "tool_result", g.name, { id, name: g.name, duplicate: false, observation }, g.ms);
+      }
+    }
+  }
+  step += 1;
+  run.tool_call_count = calls;
+  run.step_count = step;
+  run.completed_at = now();
+  run.duration_ms = scenario === "tools" ? 3240 : 2310;
+
+  let assistant: Message;
+  if (scenario === "model_error") {
+    const error = { code: "provider_timeout" as const, message: "The agent model did not answer in time." };
+    assistant = {
+      id: uuid(),
+      session_id: s.id,
+      role: "assistant",
+      content: c.failed,
+      provider: { provider: "agent", model: AGENT_MODEL, mode: "live" },
+      status: "failed",
+      error: { ...error, details: null, request_id: null },
+      created_at: now(),
+    };
+    Object.assign(run, { status: "failed", error, assistant_message_id: assistant.id });
+    log(step, "error", null, error, 30000);
+    frames.push(sse("error", { run, assistant_message: assistant, ...error }));
+  } else {
+    assistant = {
+      id: uuid(),
+      session_id: s.id,
+      role: "assistant",
+      content: c.answer,
+      provider: { provider: "agent", model: AGENT_MODEL, mode: "live" },
+      status: "completed",
+      error: null,
+      created_at: now(),
+    };
+    Object.assign(run, { status: "completed", answer: c.answer, assistant_message_id: assistant.id });
+    frames.push(sse("model_reply", { step, tool_calls: [], content: c.answer.slice(0, 500) }));
+    log(step, "model_reply", null, { content: c.answer.slice(0, 500), tool_calls: [] }, 1200);
+    log(step, "final", null, { answer: c.answer, status: "completed" }, null);
+    frames.push(": keep-alive\n\n");
+    frames.push(sse("final", { run, assistant_message: assistant }));
+  }
+  s.messages.push(assistant);
+  s.message_count += 1;
+  s.updated_at = now();
+  state.runs.push({ ...run, steps });
+  return frames;
+}
+
+/**
+ * page.route can only fulfil a whole body, so the stream arrives at once. For tests that
+ * need to see the run *in flight*, this shim re-delivers the routed SSE body frame by frame
+ * through a ReadableStream, optionally holding the terminal frame until
+ * `window.__releaseAgent()` is called.
+ */
+async function paceAgentStream(page: Page, opts: { delayMs?: number; holdTerminal?: boolean }) {
+  await page.addInitScript(
+    ({ delayMs, holdTerminal }) => {
+      const original = window.fetch.bind(window);
+      let release: () => void = () => {};
+      const released = new Promise<void>((r) => (release = r));
+      (window as unknown as { __releaseAgent: () => void }).__releaseAgent = () => release();
+      window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+        const res = await original(input, init);
+        if (!/\/agent\/runs$/.test(url) || (init?.method ?? "GET") !== "POST" || !res.ok || !res.body) return res;
+        const text = await res.text();
+        const frames = text.split(/(?<=\n\n)/).filter(Boolean);
+        const enc = new TextEncoder();
+        const signal = init?.signal;
+        const body = new ReadableStream<Uint8Array>({
+          async start(ctrl) {
+            const aborted = () => !!signal?.aborted;
+            signal?.addEventListener("abort", () => {
+              try {
+                ctrl.error(new DOMException("Aborted", "AbortError"));
+              } catch {
+                /* already closed */
+              }
+            });
+            for (const f of frames) {
+              if (aborted()) return;
+              if (holdTerminal && /^event: (final|error)\n/.test(f)) await released;
+              else await new Promise((r) => setTimeout(r, delayMs));
+              if (aborted()) return;
+              ctrl.enqueue(enc.encode(f));
+            }
+            ctrl.close();
+          },
+        });
+        return new Response(body, { status: res.status, headers: res.headers });
+      };
+    },
+    { delayMs: opts.delayMs ?? 260, holdTerminal: opts.holdTerminal ?? false },
+  );
 }

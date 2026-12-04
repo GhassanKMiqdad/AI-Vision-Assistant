@@ -367,7 +367,7 @@ function RecentPlates() {
           <li key={s.id}>
             <Link href={`/${locale}/s/${s.id}`} className={styles.recentRow}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={imageUrl(s.id)} alt="" className={styles.recentThumb} loading="lazy" />
+              <img src={imageUrl(s.id, "thumb")} alt="" className={styles.recentThumb} loading="lazy" />
               <span className={`${styles.recentNo} t-mono t-micro`} dir="ltr">
                 № {catalogueCode(s.id)}
               </span>

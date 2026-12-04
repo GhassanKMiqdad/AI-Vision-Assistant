@@ -91,7 +91,10 @@ for (const lang of LOCALES) {
     await page.locator("#interview-field").press("Enter");
     const turn = page.getByTestId("turn").first();
     await expect(turn.getByRole("alert")).toContainText(t.interview.failed);
-    await turn.getByRole("button", { name: t.interview.retry }).click();
+    // Keyboard activation: on phones Playwright's scroll-into-view can park the button under the pinned stage.
+    const retry = turn.getByRole("button", { name: t.interview.retry });
+    await retry.focus();
+    await retry.press("Enter");
     await expect(turn).not.toContainText(t.interview.failed);
     await expect(page.getByTestId("turn")).toHaveCount(1);
   });

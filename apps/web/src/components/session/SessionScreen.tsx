@@ -55,6 +55,7 @@ export function SessionScreen({ id }: { id: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [agentBusy, setAgentBusy] = useState(false);
   const [localSrc, setLocalSrc] = useState<string | null>(handoff?.objectUrl ?? null);
 
   useEffect(() => {
@@ -77,7 +78,7 @@ export function SessionScreen({ id }: { id: string }) {
     return () => ctrl.abort();
   }, [id, attempt, handoff]);
 
-  const irisState: IrisState = running || asking ? "analysing" : (flash ?? "resolved");
+  const irisState: IrisState = running || asking || agentBusy ? "analysing" : (flash ?? "resolved");
   useReportIris(load.status === "ready" ? irisState : load.status === "error" ? "error" : "idle");
 
   useEffect(() => {
@@ -129,6 +130,26 @@ export function SessionScreen({ id }: { id: string }) {
       announce(msg);
     } finally {
       setRunning(null);
+    }
+  };
+
+  /** After an agent run: its tools may have added analyses, tags or a new title. */
+  const refreshAfterAgent = async () => {
+    try {
+      const fresh = await api.getSession(id);
+      const before = session;
+      const changed =
+        !!before &&
+        (fresh.analysis_count !== before.analysis_count ||
+          fresh.title !== before.title ||
+          fresh.tags.join("\u0000") !== before.tags.join("\u0000"));
+      setLoad({ status: "ready", session: fresh });
+      if (changed) {
+        setSelected(null);
+        notify(t.agent.sessionUpdated, "success");
+      }
+    } catch {
+      /* the interview already shows the answer; the next load picks up the rest */
     }
   };
 
@@ -208,7 +229,7 @@ export function SessionScreen({ id }: { id: string }) {
           regions={regions}
           activeId={activeId}
           onActive={setActiveId}
-          analysing={!!running}
+          analysing={!!running || agentBusy}
           view={view}
           onView={setView}
           layer={layer}
@@ -224,7 +245,7 @@ export function SessionScreen({ id }: { id: string }) {
 
         <div className={styles.actionBar} role="group" aria-label={t.session.actionsLabel}>
           <div className={styles.actionIris} aria-hidden="true">
-            <Iris state={running ? "analysing" : (flash ?? "idle")} size={36} />
+            <Iris state={running || agentBusy ? "analysing" : (flash ?? "idle")} size={36} />
           </div>
           {KINDS.map((kind, i) => {
             const mode = modeFor(kind);
@@ -235,7 +256,7 @@ export function SessionScreen({ id }: { id: string }) {
                 type="button"
                 className={styles.action}
                 onClick={() => void analyse(kind)}
-                disabled={!!running || off}
+                disabled={!!running || off || agentBusy}
                 aria-busy={running === kind || undefined}
                 aria-describedby={`hint-${kind}`}
                 data-running={running === kind || undefined}
@@ -311,6 +332,9 @@ export function SessionScreen({ id }: { id: string }) {
           messages={session.messages}
           maxChars={limits.max_question_chars}
           onPendingChange={setAsking}
+          agentMode={capabilities ? (capabilities.agent?.mode ?? "unavailable") : null}
+          onAgentBusy={setAgentBusy}
+          onAgentSettled={refreshAfterAgent}
           onExchange={(u, a) =>
             patchSession((s) => ({ ...s, messages: [...s.messages, u, a], message_count: s.message_count + 2 }))
           }

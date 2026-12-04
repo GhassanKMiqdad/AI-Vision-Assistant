@@ -58,7 +58,7 @@ describe("Plate", () => {
     const failed = analysis({
       status: "failed",
       result: null,
-      error: { code: "provider_timeout", message: "t", request_id: null },
+      error: { code: "provider_timeout", message: "t", details: null, request_id: null },
     });
     renderWithLocale(<Plate analysis={failed} number={1} onRerun={onRerun} />);
     expect(screen.getByRole("alert")).toHaveTextContent("The model took too long to answer.");

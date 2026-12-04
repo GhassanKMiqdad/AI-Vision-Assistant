@@ -13,6 +13,7 @@ export function InstrumentStatus() {
     { key: "vision", label: t.capabilities.vision, p: capabilities?.vision ?? null },
     { key: "ocr", label: t.capabilities.ocr, p: capabilities?.ocr ?? null },
     { key: "detection", label: t.capabilities.detection, p: capabilities?.detection ?? null },
+    { key: "agent", label: t.capabilities.agent, p: capabilities?.agent ?? null },
   ];
   return (
     <section className={styles.status} aria-labelledby="instrument-status">
