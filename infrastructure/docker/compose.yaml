@@ -39,7 +39,11 @@ services:
       AVA_DATABASE_URL: postgresql+asyncpg://ava:${AVA_DB_PASSWORD}@db:5432/ava
       AVA_JWT_SECRET: ${AVA_JWT_SECRET:?set AVA_JWT_SECRET in .env}
       AVA_COOKIE_SECURE: ${AVA_COOKIE_SECURE:-true}
-      AVA_TRUST_PROXY_HEADERS: ${AVA_TRUST_PROXY_HEADERS:-false}
+      # The web container proxies /api/v1 and appends the browser's address to
+      # X-Forwarded-For; trust only hops from compose's private network.
+      AVA_TRUST_PROXY_HEADERS: ${AVA_TRUST_PROXY_HEADERS:-true}
+      AVA_TRUSTED_PROXIES: ${AVA_TRUSTED_PROXIES:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
+      AVA_VISION_API_KEY: ${AVA_VISION_API_KEY:-}
       AVA_VISION_PROVIDER: ${AVA_VISION_PROVIDER:-none}
       AVA_VISION_BASE_URL: ${AVA_VISION_BASE_URL:-http://ollama:11434}
       AVA_VISION_MODEL: ${AVA_VISION_MODEL:-}

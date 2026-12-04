@@ -26,3 +26,10 @@ class Capabilities(BaseModel):
     detection: ProviderStatus
     agent: ProviderStatus
     limits: Limits
+
+
+class Readiness(BaseModel):
+    """`/ready`: 200 only when every critical dependency works (503 otherwise)."""
+
+    status: Literal["ready", "not_ready"]
+    checks: dict[str, Literal["ok", "unavailable"]]

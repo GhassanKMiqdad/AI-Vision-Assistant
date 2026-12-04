@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -23,6 +25,7 @@ from ava_api.middleware import (
 )
 from ava_api.ratelimit import RateLimiter
 from ava_api.security import PasswordService, TokenService
+from ava_api.services import cleanup
 from ava_api.settings import Settings
 from ava_api.storage import LocalStorage, Storage
 
@@ -55,10 +58,26 @@ def create_app(settings: Settings | None = None, *, storage: Storage | None = No
     db_engine = create_engine(settings.database_url, echo=settings.database_echo)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app_: FastAPI) -> AsyncIterator[None]:
         log.info("startup", extra={"env": settings.env, "version": __version__})
-        yield
-        await db_engine.dispose()
+        workers = int(os.environ.get("WEB_CONCURRENCY", "1") or 1)
+        if workers > 1 and settings.rate_limit_enabled:
+            log.warning(
+                "rate_limit_per_process",
+                extra={"workers": workers, "note": "in-process limits multiply by worker count"},
+            )
+        # Durable deletion: retry pending storage cleanup now (crash recovery) and periodically.
+        sweeper = asyncio.create_task(
+            cleanup.sweeper(
+                app_.state.sessionmaker, app_.state.storage, settings.cleanup_interval_seconds
+            )
+        )
+        try:
+            yield
+        finally:
+            sweeper.cancel()
+            await asyncio.gather(sweeper, return_exceptions=True)
+            await db_engine.dispose()
 
     app = FastAPI(
         title="AI Vision Assistant API",

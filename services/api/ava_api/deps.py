@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from collections.abc import AsyncIterator
 from typing import Annotated, Literal
 
@@ -61,12 +62,40 @@ def require_csrf(request: Request) -> None:
         raise Forbidden(f"Missing CSRF header {CSRF_HEADER}: 1", details={"header": CSRF_HEADER})
 
 
+def _parse_ip(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    try:
+        return ipaddress.ip_address(value.strip())
+    except ValueError:
+        return None
+
+
 def client_ip(request: Request, settings: Settings) -> str:
-    if settings.trust_proxy_headers:
-        forwarded = request.headers.get("x-forwarded-for")
-        if forwarded:
-            return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    """The client address used for per-IP rate limits.
+
+    The leftmost X-Forwarded-For entry is client-controlled and is never trusted. The chain
+    is walked from the right (closest hop first), skipping addresses of trusted proxies;
+    the first untrusted address is the client. Headers from an untrusted peer are ignored.
+    """
+    peer = request.client.host if request.client else "unknown"
+    if not settings.trust_proxy_headers:
+        return peer
+    networks = [ipaddress.ip_network(n, strict=False) for n in settings.trusted_proxies]
+
+    def trusted(ip: ipaddress.IPv4Address | ipaddress.IPv6Address | None) -> bool:
+        return ip is not None and any(ip in net for net in networks)
+
+    if not trusted(_parse_ip(peer)):
+        return peer
+    hops = [h for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    client = peer
+    for raw in reversed(hops):
+        ip = _parse_ip(raw)
+        if ip is None:
+            return client  # malformed hop: stop at the last address we could trust
+        client = str(ip)
+        if not trusted(ip):
+            return client
+    return client
 
 
 # Declared for OpenAPI security schemes; parsing is done in get_current_user.

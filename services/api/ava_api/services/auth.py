@@ -15,6 +15,7 @@ from ava_api.db import models as m
 from ava_api.errors import Conflict, Unauthorized
 from ava_api.schemas.auth import LoginRequest, RegisterRequest, UpdateUserRequest
 from ava_api.security import PasswordService, TokenService, hash_refresh_token
+from ava_api.services import cleanup
 from ava_api.storage import Storage, user_prefix
 
 log = logging.getLogger("ava_api.auth")
@@ -152,16 +153,14 @@ async def update_user(db: AsyncSession, user: m.User, body: UpdateUserRequest) -
 async def delete_account(db: AsyncSession, storage: Storage, user: m.User) -> None:
     """Delete the user row (DB cascades to every owned row), then all stored files.
 
-    Files are removed after the commit: a crash in between leaves orphaned files
-    (recoverable by a sweep of ``users/{id}/`` prefixes with no user row), never a
-    user whose images are gone but rows remain.
+    A cleanup job is committed with the deletion, so a crash or a storage failure after
+    the commit is retried by the sweeper (``services/cleanup.py``) instead of orphaning
+    files; the user never sees rows whose images are gone.
     """
     user_id = user.id
+    # Row deletion and the cleanup job commit together (durable deletion, R06).
+    job = cleanup.enqueue(db, user_prefix(user_id), "account_deleted")
     await db.delete(user)
     await db.commit()
-    try:
-        removed = await storage.delete_prefix(user_prefix(user_id))
-    except Exception:
-        log.exception("account_files_delete_failed", extra={"user_id": str(user_id)})
-    else:
-        log.info("account_deleted", extra={"user_id": str(user_id), "files_removed": removed})
+    await cleanup.attempt(db, storage, job)
+    log.info("account_deleted", extra={"user_id": str(user_id)})

@@ -61,8 +61,13 @@ class Settings(BaseSettings):
 
     # --- HTTP ----------------------------------------------------------------
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
-    # Only enable behind a trusted reverse proxy that overwrites X-Forwarded-For.
+    # Only enable behind a reverse proxy. X-Forwarded-For is then read from the RIGHT,
+    # skipping hops whose address is in `trusted_proxies` (IPs or CIDRs); the first
+    # untrusted address is the client. Required when trust_proxy_headers is true.
     trust_proxy_headers: bool = False
+    trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Background retry interval for storage cleanup jobs (durable deletion).
+    cleanup_interval_seconds: float = Field(default=60.0, gt=0)
     docs_enabled: bool | None = None  # default: enabled unless env == prod
 
     # --- limits (spec §5) ------------------------------------------------------
@@ -83,6 +88,22 @@ class Settings(BaseSettings):
     rate_limit_uploads_per_hour: int = Field(default=30, ge=1)
     rate_limit_ai_per_hour: int = Field(default=60, ge=1)
 
+    @field_validator("trusted_proxies", mode="before")
+    @classmethod
+    def _split_proxies(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [p.strip() for p in value.split(",") if p.strip()]
+        return value
+
+    @field_validator("trusted_proxies")
+    @classmethod
+    def _valid_networks(cls, value: list[str]) -> list[str]:
+        import ipaddress
+
+        for item in value:
+            ipaddress.ip_network(item, strict=False)  # raises ValueError on bad input
+        return value
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
@@ -102,6 +123,11 @@ class Settings(BaseSettings):
                 raise ValueError("AVA_JWT_SECRET is required when AVA_ENV=prod")
         elif len(self.jwt_secret.get_secret_value()) < 32:
             raise ValueError("AVA_JWT_SECRET must be at least 32 characters")
+        if self.trust_proxy_headers and not self.trusted_proxies:
+            raise ValueError(
+                "AVA_TRUST_PROXY_HEADERS=true requires AVA_TRUSTED_PROXIES (IPs/CIDRs of your "
+                "reverse proxies); forwarding headers from other peers are never trusted"
+            )
         if self.env == "prod" and "*" in self.cors_origins:
             raise ValueError("AVA_CORS_ORIGINS must not contain '*' in prod (credentials)")
         return self

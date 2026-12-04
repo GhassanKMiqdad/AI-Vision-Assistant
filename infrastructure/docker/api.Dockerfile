@@ -57,7 +57,10 @@ ENV PATH=/app/.venv/bin:$PATH \
 WORKDIR /app/services/api
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
-  CMD python3 -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health').status==200 else 1)"
+  CMD python3 -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/ready').status==200 else 1)"
 
-# Apply migrations, then serve. Two workers fit a small VM; tune with WEB_CONCURRENCY.
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn ava_api.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-2} --proxy-headers"]
+# Apply migrations, then serve. ONE worker by default: rate limits and the PDF lock are
+# in-process, so N workers would multiply every documented quota by N. Scale out only
+# after moving limits to a shared store (see DEPLOYMENT_GUIDE.md). Client IPs come from
+# the app's own trusted-proxy validation (AVA_TRUSTED_PROXIES), not uvicorn's.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn ava_api.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-1}"]

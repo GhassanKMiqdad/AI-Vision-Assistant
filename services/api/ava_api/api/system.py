@@ -6,6 +6,7 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from ava_ai.contracts import AnalysisEngine
@@ -18,7 +19,7 @@ from ava_api.engine import (
     get_agent_runtime,
     get_engine,
 )
-from ava_api.schemas.system import Capabilities, Health, Limits
+from ava_api.schemas.system import Capabilities, Health, Limits, Readiness
 
 router = APIRouter(tags=["system"])
 log = logging.getLogger("ava_api.system")
@@ -34,6 +35,36 @@ async def health(request: Request) -> Health:
         log.warning("health_db_unavailable", exc_info=True)
         database = "unavailable"
     return Health(version=__version__, database=database)  # type: ignore[arg-type]
+
+
+@router.get(
+    "/ready",
+    response_model=Readiness,
+    summary="Readiness: database and storage must work (503 when not ready)",
+    description=(
+        "Unlike `/health` (liveness: the process answers), this fails with **503** when a "
+        "critical dependency is down. Use it for load balancers and container health checks."
+    ),
+    responses={503: {"model": Readiness, "description": "A critical dependency failed"}},
+)
+async def ready(request: Request) -> JSONResponse:
+    checks: dict[str, str] = {"database": "ok", "storage": "ok"}
+    try:
+        async with request.app.state.sessionmaker() as db:
+            await db.execute(text("SELECT 1"))
+    except Exception:
+        log.warning("ready_db_unavailable", exc_info=True)
+        checks["database"] = "unavailable"
+    storage = request.app.state.storage
+    try:
+        ok = await storage.check() if hasattr(storage, "check") else True
+    except Exception:
+        ok = False
+    if not ok:
+        checks["storage"] = "unavailable"
+    is_ready = all(v == "ok" for v in checks.values())
+    body = Readiness(status="ready" if is_ready else "not_ready", checks=checks)  # type: ignore[arg-type]
+    return JSONResponse(body.model_dump(), status_code=200 if is_ready else 503)
 
 
 @router.get(

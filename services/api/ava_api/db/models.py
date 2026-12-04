@@ -243,3 +243,25 @@ class AgentStep(Base):
     run: Mapped[AgentRun] = relationship(back_populates="steps")
 
     __table_args__ = (Index("ix_agent_steps_run_seq", "run_id", "seq"),)
+
+
+class StorageCleanup(Base):
+    """Durable outbox for file deletion (R06).
+
+    Written in the SAME transaction that deletes the database rows, so a crash or a
+    storage failure after the commit can never orphan files permanently: pending jobs are
+    retried with backoff by the background sweeper and at every start-up. Deleting a
+    prefix is idempotent.
+    """
+
+    __tablename__ = "storage_cleanup"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=new_id)
+    prefix: Mapped[str] = mapped_column(String(300))
+    reason: Mapped[str] = mapped_column(String(32))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    next_attempt_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+    __table_args__ = (Index("ix_storage_cleanup_next_attempt", "next_attempt_at"),)

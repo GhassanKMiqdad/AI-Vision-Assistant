@@ -26,6 +26,7 @@ from ava_api.errors import BadRequest, IncompleteMedia, NotFound
 from ava_api.media.ingest import IngestedMedia, extension_for, ingest, read_upload
 from ava_api.schemas.common import Language
 from ava_api.schemas.sessions import MAX_TITLE_CHARS, UpdateSessionRequest, clean_text
+from ava_api.services import cleanup
 from ava_api.settings import Settings
 from ava_api.storage import ObjectNotFound, Storage, session_prefix
 
@@ -141,7 +142,10 @@ async def create_session(
         await db.commit()
     except BaseException:
         await db.rollback()
-        await _safe_delete_prefix(storage, prefix)
+        # Files may already be written: record a durable cleanup job, then try it now.
+        job = cleanup.enqueue(db, prefix, "upload_aborted")
+        await db.commit()
+        await cleanup.attempt(db, storage, job)
         raise
     log.info(
         "session_created",
@@ -154,13 +158,6 @@ async def create_session(
         },
     )
     return row
-
-
-async def _safe_delete_prefix(storage: Storage, prefix: str) -> None:
-    try:
-        await storage.delete_prefix(prefix)
-    except Exception:
-        log.exception("storage_cleanup_failed", extra={"prefix": prefix})
 
 
 # --------------------------------------------------------------------------- #
@@ -338,10 +335,11 @@ async def update_session(db: AsyncSession, row: m.Session, body: UpdateSessionRe
 
 
 async def delete_session(db: AsyncSession, storage: Storage, row: m.Session) -> None:
-    prefix = row.storage_prefix
+    # Row deletion and the cleanup job commit together (durable deletion, R06).
+    job = cleanup.enqueue(db, row.storage_prefix, "session_deleted")
     await db.delete(row)
     await db.commit()
-    await _safe_delete_prefix(storage, prefix)
+    await cleanup.attempt(db, storage, job)
     log.info("session_deleted", extra={"session_id": str(row.id)})
 
 

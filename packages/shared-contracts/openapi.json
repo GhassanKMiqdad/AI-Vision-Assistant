@@ -1519,6 +1519,36 @@
         "title": "QualityReport",
         "type": "object"
       },
+      "Readiness": {
+        "description": "`/ready`: 200 only when every critical dependency works (503 otherwise).",
+        "properties": {
+          "checks": {
+            "additionalProperties": {
+              "enum": [
+                "ok",
+                "unavailable"
+              ],
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "object"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "checks"
+        ],
+        "title": "Readiness",
+        "type": "object"
+      },
       "RefreshRequest": {
         "properties": {
           "refresh_token": {
@@ -2490,6 +2520,38 @@
         "summary": "Update profile",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/api/v1/ready": {
+      "get": {
+        "description": "Unlike `/health` (liveness: the process answers), this fails with **503** when a critical dependency is down. Use it for load balancers and container health checks.",
+        "operationId": "ready_api_v1_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            },
+            "description": "A critical dependency failed"
+          }
+        },
+        "summary": "Readiness: database and storage must work (503 when not ready)",
+        "tags": [
+          "system"
         ]
       }
     },

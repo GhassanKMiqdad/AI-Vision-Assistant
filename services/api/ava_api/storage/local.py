@@ -15,6 +15,12 @@ from ava_api.storage.base import ObjectNotFound, StorageError, validate_key
 class LocalStorage:
     def __init__(self, root: Path | str) -> None:
         self.root = Path(root).resolve()
+        # A fresh deployment must be "ready" before its first upload.
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    async def check(self) -> bool:
+        """Readiness: the storage root exists and is writable."""
+        return self.root.is_dir() and os.access(self.root, os.W_OK | os.X_OK)
 
     def _path(self, key: str, *, prefix: bool = False) -> Path:
         key = validate_key(key, prefix=prefix)
