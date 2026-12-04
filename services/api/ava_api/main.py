@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 
 from ava_api import __version__
-from ava_api.api import agent, auth, me, sessions, system
+from ava_api.api import agent, auth, me, recovery, sessions, system
 from ava_api.db.session import create_engine, create_sessionmaker
 from ava_api.errors import install_error_handlers
 from ava_api.logs import configure_logging
@@ -101,7 +101,7 @@ def create_app(settings: Settings | None = None, *, storage: Storage | None = No
     _customise_openapi(app)
 
     api = APIRouter(prefix=API_PREFIX)
-    for module in (auth, me, sessions, agent, system):
+    for module in (auth, recovery, me, sessions, agent, system):
         api.include_router(module.router)
     app.include_router(api)
 

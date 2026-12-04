@@ -1,6 +1,24 @@
 {
   "components": {
     "schemas": {
+      "AccountCapabilities": {
+        "properties": {
+          "email_delivery": {
+            "enum": [
+              "disabled",
+              "outbox",
+              "smtp"
+            ],
+            "title": "Email Delivery",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email_delivery"
+        ],
+        "title": "AccountCapabilities",
+        "type": "object"
+      },
       "AgentRun": {
         "properties": {
           "answer": {
@@ -685,6 +703,9 @@
       },
       "Capabilities": {
         "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AccountCapabilities"
+          },
           "agent": {
             "$ref": "#/components/schemas/ProviderStatus"
           },
@@ -706,6 +727,7 @@
           "ocr",
           "detection",
           "agent",
+          "account",
           "limits"
         ],
         "title": "Capabilities",
@@ -1008,6 +1030,21 @@
           "ratio"
         ],
         "title": "DominantColor",
+        "type": "object"
+      },
+      "EmailVerifyConfirm": {
+        "properties": {
+          "token": {
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "EmailVerifyConfirm",
         "type": "object"
       },
       "ErrorBody": {
@@ -1409,6 +1446,43 @@
         "title": "MessageExchange",
         "type": "object"
       },
+      "PasswordResetConfirm": {
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 10,
+            "title": "Password",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 200,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "PasswordResetConfirm",
+        "type": "object"
+      },
+      "PasswordResetRequest": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "PasswordResetRequest",
+        "type": "object"
+      },
       "ProviderRef": {
         "additionalProperties": false,
         "description": "Provenance stamped on every analysis and assistant message.",
@@ -1573,6 +1647,29 @@
           "checks"
         ],
         "title": "Readiness",
+        "type": "object"
+      },
+      "RecoveryAccepted": {
+        "properties": {
+          "delivery": {
+            "enum": [
+              "outbox",
+              "smtp"
+            ],
+            "title": "Delivery",
+            "type": "string"
+          },
+          "status": {
+            "const": "accepted",
+            "default": "accepted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "delivery"
+        ],
+        "title": "RecoveryAccepted",
         "type": "object"
       },
       "RefreshRequest": {
@@ -2048,6 +2145,21 @@
             "title": "Email",
             "type": "string"
           },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "examples": [
+                  "2026-11-28T09:30:00.000Z"
+                ],
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Verified At"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2094,6 +2206,129 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/auth/email/verify/confirm": {
+      "post": {
+        "operationId": "confirm_verify_api_v1_auth_email_verify_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailVerifyConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_error` (details: [{loc, msg}]) or `invalid_image`"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (see Retry-After)"
+          }
+        },
+        "summary": "Confirm an e-mail address with a verification token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/email/verify/request": {
+      "post": {
+        "operationId": "request_verify_api_v1_auth_email_verify_request_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CSRF header missing"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (see Retry-After)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI capability unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Send an e-mail verification link to the signed-in user",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_api_v1_auth_login_post",
@@ -2211,6 +2446,122 @@
           }
         },
         "summary": "Revoke the refresh token (family) and clear cookies",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password-reset/confirm": {
+      "post": {
+        "operationId": "confirm_reset_api_v1_auth_password_reset_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_error` (details: [{loc, msg}]) or `invalid_image`"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (see Retry-After)"
+          }
+        },
+        "summary": "Set a new password with a reset token (signs out every device)",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/password-reset/request": {
+      "post": {
+        "description": "`delivery: outbox` means development mode: the message was written to the server's local outbox, NOT delivered to an inbox. 503 when e-mail is not configured.",
+        "operationId": "request_reset_api_v1_auth_password_reset_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_error` (details: [{loc, msg}]) or `invalid_image`"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (see Retry-After)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AI capability unavailable"
+          }
+        },
+        "summary": "Send a password-reset link (same response whether or not the account exists)",
         "tags": [
           "auth"
         ]

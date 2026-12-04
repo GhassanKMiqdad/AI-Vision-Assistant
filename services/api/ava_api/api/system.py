@@ -19,7 +19,13 @@ from ava_api.engine import (
     get_agent_runtime,
     get_engine,
 )
-from ava_api.schemas.system import Capabilities, Health, Limits, Readiness
+from ava_api.schemas.system import (
+    AccountCapabilities,
+    Capabilities,
+    Health,
+    Limits,
+    Readiness,
+)
 
 router = APIRouter(tags=["system"])
 log = logging.getLogger("ava_api.system")
@@ -87,6 +93,7 @@ async def capabilities(
         ocr=report.ocr,
         detection=report.detection,
         agent=agent_capability(runtime),
+        account=AccountCapabilities(email_delivery=settings.resolved_mail_delivery),
         limits=Limits(
             max_upload_bytes=settings.max_upload_bytes,
             accepted_mime_types=settings.accepted_mime_types,

@@ -188,6 +188,7 @@ async def test_me_requires_valid_bearer(client: httpx.AsyncClient, app) -> None:
         "display_name": "Me",
         "locale": "en",
         "created_at": ok.json()["created_at"],
+        "email_verified_at": None,  # added in v1.2 (account recovery); unverified at signup
     }
     assert (await client.get("/api/v1/me")).status_code == 401
     for header in ("Bearer nonsense", "Basic abc", "Bearer"):

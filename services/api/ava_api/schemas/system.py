@@ -20,11 +20,18 @@ class Limits(BaseModel):
     max_question_chars: int
 
 
+class AccountCapabilities(BaseModel):
+    # disabled: recovery mail unavailable (hide the flows) · outbox: development only, mail
+    # is written to the server's local outbox, not delivered · smtp: real delivery.
+    email_delivery: Literal["disabled", "outbox", "smtp"]
+
+
 class Capabilities(BaseModel):
     vision: ProviderStatus
     ocr: ProviderStatus
     detection: ProviderStatus
     agent: ProviderStatus
+    account: AccountCapabilities
     limits: Limits
 
 

@@ -66,6 +66,21 @@ class Settings(BaseSettings):
     # untrusted address is the client. Required when trust_proxy_headers is true.
     trust_proxy_headers: bool = False
     trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # --- account recovery mail ---------------------------------------------------
+    # disabled: no recovery mail (UI hides the flows) · outbox: write .eml files to
+    # mail_outbox_dir (local development/testing; nothing leaves the machine) · smtp: real
+    # delivery (needs smtp_host + mail_from). Default: outbox in dev/test, disabled in prod.
+    mail_delivery: Literal["disabled", "outbox", "smtp"] | None = None
+    mail_outbox_dir: Path = Path("./var/mail")
+    mail_from: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = True
+    public_web_url: str = "http://localhost:3000"
+    reset_token_ttl_minutes: int = Field(default=30, ge=5, le=24 * 60)
+    verify_token_ttl_hours: int = Field(default=48, ge=1, le=24 * 30)
     # Background retry interval for storage cleanup jobs (durable deletion).
     cleanup_interval_seconds: float = Field(default=60.0, gt=0)
     docs_enabled: bool | None = None  # default: enabled unless env == prod
@@ -123,6 +138,8 @@ class Settings(BaseSettings):
                 raise ValueError("AVA_JWT_SECRET is required when AVA_ENV=prod")
         elif len(self.jwt_secret.get_secret_value()) < 32:
             raise ValueError("AVA_JWT_SECRET must be at least 32 characters")
+        if self.mail_delivery == "smtp" and not (self.smtp_host and self.mail_from):
+            raise ValueError("AVA_MAIL_DELIVERY=smtp requires AVA_SMTP_HOST and AVA_MAIL_FROM")
         if self.trust_proxy_headers and not self.trusted_proxies:
             raise ValueError(
                 "AVA_TRUST_PROXY_HEADERS=true requires AVA_TRUSTED_PROXIES (IPs/CIDRs of your "
@@ -154,3 +171,9 @@ class Settings(BaseSettings):
     def max_multipart_body_bytes(self) -> int:
         # Allow for multipart boundaries and the small text fields.
         return self.max_upload_bytes + 64 * 1024
+
+    @property
+    def resolved_mail_delivery(self) -> Literal["disabled", "outbox", "smtp"]:
+        if self.mail_delivery is not None:
+            return self.mail_delivery
+        return "disabled" if self.env == "prod" else "outbox"

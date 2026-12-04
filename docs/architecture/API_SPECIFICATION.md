@@ -270,3 +270,14 @@ The user's task and the agent's answer are also stored as ordinary session `mess
 - `read` and `analyze` are always granted.
 - `write` (`set_tags`, `rename_session`) is granted only when `allow_write` is true for that run.
 - Tools outside the granted set are neither offered to the model nor executed.
+
+## 7. v1.2 additions (all additive; existing clients keep working)
+
+| Area | Change | Compatibility |
+|---|---|---|
+| Readiness | `GET /ready`: `200 {status:"ready", checks:{database, storage}}` or **503** `status:"not_ready"`. `/health` stays liveness | New endpoint (ops; body is not the error envelope) |
+| Pages | `GET /sessions/{id}/pages/{n}/image?variant=preview\|thumb`. `TextBlock.page` (1-based; its `box` is relative to that page). `AnalysisResult.visual_pages` (pages whose image a model saw) and `text_pages` (pages whose text was read) | Old stored results parse with `page = 1` and empty page lists |
+| Thumbnails | `GET /sessions/{id}/image?variant=thumb` (≤320 px JPEG, cached) | New enum value |
+| Grounding | `Message.grounding_analysis_id`: the completed analysis whose summary/text was sent to the model, recorded at answer time | `null` for older answers (never inferred) |
+| Errors | `incomplete_media` (500): stored pages of a document are missing; `details.missing_pages`. Malformed `cursor` → 400 `bad_request` `{param: "cursor"}` | New code; clients map unknown codes generically |
+| Account recovery | `POST /auth/password-reset/request {email}` → 202 `{status:"accepted", delivery:"outbox"\|"smtp"}` (identical whether or not the account exists) · `POST /auth/password-reset/confirm {token, password}` → 204 (revokes every refresh token) · `POST /auth/email/verify/request` (auth) → 202 · `POST /auth/email/verify/confirm {token}` → 204 · 503 `provider_unavailable` when mail is disabled. `User.email_verified_at`. `Capabilities.account.email_delivery: "disabled"\|"outbox"\|"smtp"` | `outbox` = development only (written to the server's outbox, **not delivered**); UIs must say so |

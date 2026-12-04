@@ -76,6 +76,25 @@ class User(APIModel):
     display_name: str | None
     locale: Language
     created_at: UTCTimestamp
+    email_verified_at: UTCTimestamp | None = None
+
+
+class PasswordResetRequest(APIModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class PasswordResetConfirm(APIModel):
+    token: str = Field(min_length=20, max_length=200)
+    password: Password
+
+
+class EmailVerifyConfirm(APIModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
+class RecoveryAccepted(APIModel):
+    status: Literal["accepted"] = "accepted"
+    delivery: Literal["outbox", "smtp"]
 
 
 class AuthResponse(APIModel):
