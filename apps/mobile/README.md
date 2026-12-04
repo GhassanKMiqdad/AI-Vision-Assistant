@@ -56,8 +56,14 @@ for the retry. A rejected refresh clears the token and signs the user out; an of
 | iOS | `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, localised EN/AR | `ios/Runner/Info.plist`, `ios/Runner/{en,ar}.lproj/InfoPlist.strings` |
 | All | Bundle/application id `ai.visionassistant.*` | Gradle / Xcode project |
 
-Gallery access on Android 13+ uses the system photo picker (no storage permission). PDF upload is
-accepted by the API but not offered by the mobile picker yet (image_picker is images-only).
+Gallery access on Android 13+ uses the system photo picker (no storage permission).
+
+**Documents (PDF/JPEG/PNG/WEBP)** come from `file_picker` (13.x, `FileType.custom`): the system document
+picker on Android (Storage Access Framework, no permission needed) and `UIDocumentPickerViewController` on
+iOS (no Info.plist key needed for importing a copy; the plugin requires iOS 14+, the project targets 15).
+The declared file size is checked against `/capabilities → limits.max_upload_bytes` *before* the file is
+read; type is then sniffed from magic bytes and the file is uploaded as multipart like an image.
+Not verified here: the native pickers on a device (no Android SDK / Xcode in this environment).
 
 ## Fonts (offline, production)
 
@@ -89,6 +95,35 @@ lib/
 Design tokens: `lib/core/theme/tokens.g.dart` is generated — never hand-edit it. Regenerate with
 `node packages/design-tokens/build.mjs` from the repo root.
 
+### Agent (API v1.1)
+
+`POST /sessions/{id}/agent/runs` streams `text/event-stream`. `ApiClient.runAgent` posts with dio
+(`ResponseType.stream`, Bearer + `X-AVA-Client: mobile`; a `401` refreshes once *before* any byte is
+streamed) and parses the bytes incrementally (`data/api/sse.dart`: chunked UTF-8 decoding, frames split
+on blank lines, `:` keep-alive comments ignored, frames/characters split across chunks handled) into typed
+`AgentEvent`s. Error envelopes (`503 provider_unavailable`, `404`, `422`, `429` + `Retry-After`) map to
+`ApiException`; a stream that breaks, stalls for 60 s (four missed keep-alives) or ends without
+`final`/`error` becomes `ApiErrorCode.connectionLost`. Cancelling closes the connection (the server
+records the run as cancelled).
+
+UI (`features/session/agent_*.dart`): an **Ask / Agent** switch in the composer (Agent is dimmed and
+explains itself when `capabilities.agent.mode == unavailable`), an **Allow changes (tags & title)** toggle
+(off by default → `allow_write`), and a live **lens-detent trace**: a rail in the interview margin with one
+Lumen tick per tool call (major tick per model turn), localized tool labels, summarized arguments, status
+and mono LTR durations; a failed call turns its tick danger. The iris analyses only while the stream is
+open. The answer is printed in the machine voice with an `AGENT · model · N tools · s` stamp and an
+**Execution log** sheet (`GET …/agent/runs/{run_id}`). Past agent answers (`provider.provider == "agent"`)
+are matched to their run via `GET …/agent/runs` (by `assistant_message_id`). After every run the session
+is re-read (tools may add analyses, tags or a title). Steps are announced to screen readers; reduced
+motion renders a static list.
+
+### Export
+
+The plate's **Export** tool calls `GET /sessions/{id}/export?format=txt|md|json&analysis_id=…` and hands
+the server's file (name from `Content-Disposition`) to the share sheet (`share_plus`, `XFile.fromData`).
+**Copy** still copies the reading as plain text. History thumbnails use `GET …/image?variant=thumb`;
+the session stage keeps the preview variant.
+
 Localisation: edit `lib/core/l10n/arb/app_{en,ar}.arb`, then `flutter gen-l10n`.
 Layout is logical only (`EdgeInsetsDirectional`, `AlignmentDirectional`, `PositionedDirectional`);
 technical values (sizes, dimensions, confidences) are LTR-isolated so they never reorder inside Arabic.
@@ -103,9 +138,15 @@ flutter build web --release                    # compile check without a mobile 
 ```
 
 - `test/data/` — DTO parsing (failed analyses, null boxes, round-trips), error mapping, refresh-retry,
-  upload validation.
+  upload validation; agent DTOs/events, the SSE parser (every split point, CRLF, Arabic cut at 1–7 byte
+  chunks, malformed frames), agent client errors (401 refresh, 503/404/429, connection lost, cancel),
+  export download + `Content-Disposition`.
 - `test/widgets/` — RTL workspace, BASIC stamp without region boxes, iris analysing only while a
   request is in flight, interview failure + retry, **text scale 2.0** on every screen (ar/en, 390 and
-  320 dp wide), iris semantics per state (EN + AR labels).
-- `test/goldens/*.png` — key screens in Arabic and English, rendered with the bundled fonts.
+  320 dp wide), iris semantics per state (EN + AR labels). `agent_test.dart`: agent unavailable state,
+  scripted stream → detents → final with stamp, tool_error, lost connection + retry, 503, `allow_write`,
+  stop, RTL, text scale 2.0, reduced motion, step semantics, execution log (live and past answers),
+  export via the API, PDF picking + oversize refusal.
+- `test/goldens/*.png` — key screens in Arabic and English, rendered with the bundled fonts, including
+  `agent_trace_ar_obsidian.png` (live run) and `agent_trace_en_paper.png` (finished run with stamp).
   Goldens are platform-sensitive (font rasterisation); regenerate them on the CI platform.

@@ -155,7 +155,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errProviderError => 'أعاد النموذج خطأً. حاول مجددًا.';
 
   @override
-  String get errProviderTimeout => 'استغرق النموذج وقتًا طويلًا للرد. حاول مجددًا.';
+  String get errProviderTimeout =>
+      'استغرق النموذج وقتًا طويلًا للرد. حاول مجددًا.';
 
   @override
   String get errNotFound => 'هذا العنصر لم يعد موجودًا.';
@@ -195,7 +196,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get capOffline => 'تعذّر الوصول إلى الخادم. الحدود المعروضة افتراضية.';
 
   @override
-  String get workspaceLede => 'التقط مشهدًا أو اختر صورة. تؤطّرها الأداة وتقرؤها، ثم تطبع لوحة يمكنك أن تسألها.';
+  String get workspaceLede =>
+      'التقط مشهدًا أو اختر صورة. تؤطّرها الأداة وتقرؤها، ثم تطبع لوحة يمكنك أن تسألها.';
 
   @override
   String get stageEmpty => 'المنصّة · فارغة';
@@ -235,7 +237,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cameraUnavailable => 'الكاميرا غير متاحة هنا.';
 
   @override
-  String get permissionDenied => 'رُفض الوصول. يمكنك السماح به من إعدادات النظام.';
+  String get permissionDenied =>
+      'رُفض الوصول. يمكنك السماح به من إعدادات النظام.';
 
   @override
   String get navArchive => 'الأرشيف';
@@ -294,7 +297,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get analysingTitle => 'جارٍ قراءة الصورة…';
 
   @override
-  String get analysingBody => 'الطلب لدى النموذج. ستتحدّث هذه اللوحة حين يصل الرد.';
+  String get analysingBody =>
+      'الطلب لدى النموذج. ستتحدّث هذه اللوحة حين يصل الرد.';
 
   @override
   String get analysisFailedTitle => 'تعذّرت هذه القراءة';
@@ -446,7 +450,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sectionInterview => 'المحاورة';
 
   @override
-  String get interviewEmpty => 'اسأل أي شيء عن هذه الصورة. تُطبع الأسئلة والأجوبة هنا بالترتيب.';
+  String get interviewEmpty =>
+      'اسأل أي شيء عن هذه الصورة. تُطبع الأسئلة والأجوبة هنا بالترتيب.';
 
   @override
   String get composerHint => 'اسأل عن هذه الصورة';
@@ -617,7 +622,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get setMotion => 'تقليل الحركة';
 
   @override
-  String get settingsMotionNote => 'خيار «النظام» يتبع إعداد تقليل الحركة في جهازك.';
+  String get settingsMotionNote =>
+      'خيار «النظام» يتبع إعداد تقليل الحركة في جهازك.';
 
   @override
   String get setSpeechRate => 'سرعة النطق';
@@ -646,7 +652,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteAccountTitle => 'حذف حسابك؟';
 
   @override
-  String get deleteAccountBody => 'سيُحذف حسابك وكل اللوحات والصور والمحاورات نهائيًا. لا يمكن التراجع عن ذلك.';
+  String get deleteAccountBody =>
+      'سيُحذف حسابك وكل اللوحات والصور والمحاورات نهائيًا. لا يمكن التراجع عن ذلك.';
 
   @override
   String get deleteAccountConfirm => 'احذف نهائيًا';
@@ -698,4 +705,265 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get modeAsk => 'اسأل';
+
+  @override
+  String get modeAgent => 'الوكيل';
+
+  @override
+  String get composerModeLabel => 'نمط الإرسال';
+
+  @override
+  String get agentUnavailable =>
+      'يحتاج الوكيل إلى نموذج محلي، ولا يوجد نموذج مهيّأ على هذا الخادم. ما زال بإمكانك طرح الأسئلة.';
+
+  @override
+  String get agentUnavailableShort => 'غير متاح';
+
+  @override
+  String get agentAllowWrite => 'السماح بالتعديل (الوسوم والعنوان)';
+
+  @override
+  String get agentAllowWriteHint =>
+      'عند التفعيل، يمكن للوكيل تعيين الوسوم وإعادة تسمية هذه الجلسة في التشغيل التالي.';
+
+  @override
+  String get agentComposerHint => 'كلّف الوكيل بمهمة';
+
+  @override
+  String get agentStart => 'شغّل الوكيل';
+
+  @override
+  String get agentStop => 'أوقف الوكيل';
+
+  @override
+  String get agentStopShort => 'إيقاف';
+
+  @override
+  String get agentStopped => 'أُوقف الوكيل.';
+
+  @override
+  String get agentTraceTitle => 'مسار الوكيل';
+
+  @override
+  String agentToolsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count أداة',
+      many: '$count أداة',
+      few: '$count أدوات',
+      two: 'أداتان',
+      one: 'أداة واحدة',
+      zero: 'بلا أدوات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentWaitingModel => 'بانتظار النموذج';
+
+  @override
+  String get agentStatusRunning => 'قيد التنفيذ';
+
+  @override
+  String get agentStatusDone => 'تمّت';
+
+  @override
+  String get agentStatusError => 'تعذّرت';
+
+  @override
+  String get agentDuplicate => 'استدعاء مكرّر';
+
+  @override
+  String agentStepSemantics(int n, String label, String status) {
+    return 'الخطوة $n: $label، $status';
+  }
+
+  @override
+  String agentSeconds(String value) {
+    return '$value ثانية';
+  }
+
+  @override
+  String get agentToolReadText => 'قراءة النص';
+
+  @override
+  String get agentToolExtractFields => 'استخراج الحقول';
+
+  @override
+  String get agentToolDescribeImage => 'وصف الصورة';
+
+  @override
+  String get agentToolZoomAndRead => 'تكبير منطقة وقراءتها';
+
+  @override
+  String get agentToolMeasureImage => 'قياس الصورة';
+
+  @override
+  String get agentToolSearchArchive => 'البحث في الأرشيف';
+
+  @override
+  String get agentToolGetSessionText => 'فتح جلسة محفوظة';
+
+  @override
+  String get agentToolCompareDocuments => 'مقارنة المستندات';
+
+  @override
+  String get agentToolCompute => 'إجراء حساب';
+
+  @override
+  String get agentToolSetTags => 'تعيين الوسوم';
+
+  @override
+  String get agentToolRenameSession => 'إعادة تسمية الجلسة';
+
+  @override
+  String agentToolOther(String name) {
+    return 'استخدام $name';
+  }
+
+  @override
+  String get agentPermRead => 'قراءة';
+
+  @override
+  String get agentPermAnalyze => 'تحليل';
+
+  @override
+  String get agentPermWrite => 'تعديل';
+
+  @override
+  String agentPermissionsSemantics(String list) {
+    return 'صلاحيات الوكيل: $list';
+  }
+
+  @override
+  String agentStarted(String task) {
+    return 'بدأ الوكيل: $task';
+  }
+
+  @override
+  String get agentAnswerReady => 'إجابة الوكيل جاهزة';
+
+  @override
+  String agentFailed(String reason) {
+    return 'تعذّر على الوكيل الإكمال: $reason';
+  }
+
+  @override
+  String get agentStepLimit =>
+      'توقّف عند حدّ الخطوات، لذا قد تكون هذه الإجابة جزئية.';
+
+  @override
+  String get agentStamp => 'وكيل';
+
+  @override
+  String agentStampSemantics(String model, String tools) {
+    return 'إجابة الوكيل عبر $model، $tools';
+  }
+
+  @override
+  String get agentLog => 'سجل التنفيذ';
+
+  @override
+  String get agentLogLoading => 'جارٍ تحميل سجل التنفيذ…';
+
+  @override
+  String get agentLogFailed => 'تعذّر تحميل سجل التنفيذ.';
+
+  @override
+  String get agentLogMissing => 'لا يوجد سجل تنفيذ محفوظ لهذه الإجابة.';
+
+  @override
+  String get agentLogTask => 'المهمة';
+
+  @override
+  String get agentLogStatus => 'الحالة';
+
+  @override
+  String get agentLogModel => 'النموذج';
+
+  @override
+  String get agentLogPermissions => 'الصلاحيات';
+
+  @override
+  String get agentLogSteps => 'الخطوات';
+
+  @override
+  String get agentLogDuration => 'المدة';
+
+  @override
+  String get agentLogEntries => 'السجل';
+
+  @override
+  String get agentLogModelReply => 'دور النموذج';
+
+  @override
+  String get agentLogToolCall => 'استدعاء أداة';
+
+  @override
+  String get agentLogToolResult => 'نتيجة الأداة';
+
+  @override
+  String get agentLogToolError => 'خطأ في الأداة';
+
+  @override
+  String get agentLogFinal => 'الإجابة';
+
+  @override
+  String get agentLogError => 'فشل التشغيل';
+
+  @override
+  String get agentRunCompleted => 'مكتمل';
+
+  @override
+  String get agentRunStepLimit => 'بلغ حدّ الخطوات';
+
+  @override
+  String get agentRunFailed => 'فشل';
+
+  @override
+  String get agentRunRunning => 'قيد التنفيذ';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get errConnectionLost =>
+      'انقطع الاتصال قبل أن ينهي الوكيل عمله، لذا قد يكون التشغيل ناقصًا.';
+
+  @override
+  String get toolExport => 'تصدير';
+
+  @override
+  String get exportTitle => 'تصدير هذه اللوحة';
+
+  @override
+  String get exportBody =>
+      'يُعِدّ الخادم ملفًّا لهذه القراءة ومحاورتها، ويمكنك بعدها حفظه أو مشاركته.';
+
+  @override
+  String get exportTxt => 'نص عادي';
+
+  @override
+  String get exportMd => 'Markdown';
+
+  @override
+  String get exportJson => 'بيانات منظَّمة';
+
+  @override
+  String get exportPreparing => 'جارٍ تجهيز الملف…';
+
+  @override
+  String exportFailed(String reason) {
+    return 'تعذّر التصدير: $reason';
+  }
+
+  @override
+  String get actionDocument => 'اختر مستندًا';
+
+  @override
+  String get actionDocumentHint => 'يفتح منتقي الملفات لاختيار ملف PDF أو صورة';
 }

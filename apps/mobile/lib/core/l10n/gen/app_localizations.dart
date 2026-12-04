@@ -62,7 +62,8 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -82,15 +84,19 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
 
   /// No description provided for @appName.
   ///
@@ -1279,9 +1285,466 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{no questions} =1{1 question} other{{count} questions}}'**
   String questionsCount(int count);
+
+  /// No description provided for @modeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get modeAsk;
+
+  /// No description provided for @modeAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get modeAgent;
+
+  /// No description provided for @composerModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Composer mode'**
+  String get composerModeLabel;
+
+  /// No description provided for @agentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent needs a local model, and this server has none configured. Questions still work.'**
+  String get agentUnavailable;
+
+  /// No description provided for @agentUnavailableShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get agentUnavailableShort;
+
+  /// No description provided for @agentAllowWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow changes (tags & title)'**
+  String get agentAllowWrite;
+
+  /// No description provided for @agentAllowWriteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When on, the agent may set tags and rename this session during the next run.'**
+  String get agentAllowWriteHint;
+
+  /// No description provided for @agentComposerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the agent a task'**
+  String get agentComposerHint;
+
+  /// No description provided for @agentStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the agent'**
+  String get agentStart;
+
+  /// No description provided for @agentStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the agent'**
+  String get agentStop;
+
+  /// No description provided for @agentStopShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get agentStopShort;
+
+  /// No description provided for @agentStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent stopped.'**
+  String get agentStopped;
+
+  /// No description provided for @agentTraceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent trace'**
+  String get agentTraceTitle;
+
+  /// No description provided for @agentToolsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{no tools} =1{1 tool} other{{count} tools}}'**
+  String agentToolsCount(int count);
+
+  /// No description provided for @agentWaitingModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the model'**
+  String get agentWaitingModel;
+
+  /// No description provided for @agentStatusRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'running'**
+  String get agentStatusRunning;
+
+  /// No description provided for @agentStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'done'**
+  String get agentStatusDone;
+
+  /// No description provided for @agentStatusError.
+  ///
+  /// In en, this message translates to:
+  /// **'failed'**
+  String get agentStatusError;
+
+  /// No description provided for @agentDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeated call'**
+  String get agentDuplicate;
+
+  /// No description provided for @agentStepSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {n}: {label}, {status}'**
+  String agentStepSemantics(int n, String label, String status);
+
+  /// No description provided for @agentSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} seconds'**
+  String agentSeconds(String value);
+
+  /// No description provided for @agentToolReadText.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading text'**
+  String get agentToolReadText;
+
+  /// No description provided for @agentToolExtractFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracting fields'**
+  String get agentToolExtractFields;
+
+  /// No description provided for @agentToolDescribeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Describing the image'**
+  String get agentToolDescribeImage;
+
+  /// No description provided for @agentToolZoomAndRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Zooming in to read'**
+  String get agentToolZoomAndRead;
+
+  /// No description provided for @agentToolMeasureImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring the image'**
+  String get agentToolMeasureImage;
+
+  /// No description provided for @agentToolSearchArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching the archive'**
+  String get agentToolSearchArchive;
+
+  /// No description provided for @agentToolGetSessionText.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening a saved session'**
+  String get agentToolGetSessionText;
+
+  /// No description provided for @agentToolCompareDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing documents'**
+  String get agentToolCompareDocuments;
+
+  /// No description provided for @agentToolCompute.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating'**
+  String get agentToolCompute;
+
+  /// No description provided for @agentToolSetTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting tags'**
+  String get agentToolSetTags;
+
+  /// No description provided for @agentToolRenameSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Renaming the session'**
+  String get agentToolRenameSession;
+
+  /// No description provided for @agentToolOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Using {name}'**
+  String agentToolOther(String name);
+
+  /// No description provided for @agentPermRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get agentPermRead;
+
+  /// No description provided for @agentPermAnalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze'**
+  String get agentPermAnalyze;
+
+  /// No description provided for @agentPermWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get agentPermWrite;
+
+  /// No description provided for @agentPermissionsSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent permissions: {list}'**
+  String agentPermissionsSemantics(String list);
+
+  /// No description provided for @agentStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent started: {task}'**
+  String agentStarted(String task);
+
+  /// No description provided for @agentAnswerReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent answer ready'**
+  String get agentAnswerReady;
+
+  /// No description provided for @agentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent couldn’t finish: {reason}'**
+  String agentFailed(String reason);
+
+  /// No description provided for @agentStepLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped at the step limit, so this answer may be partial.'**
+  String get agentStepLimit;
+
+  /// No description provided for @agentStamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get agentStamp;
+
+  /// No description provided for @agentStampSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent answer by {model}, {tools}'**
+  String agentStampSemantics(String model, String tools);
+
+  /// No description provided for @agentLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution log'**
+  String get agentLog;
+
+  /// No description provided for @agentLogLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the execution log…'**
+  String get agentLogLoading;
+
+  /// No description provided for @agentLogFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load the execution log.'**
+  String get agentLogFailed;
+
+  /// No description provided for @agentLogMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No execution log is stored for this answer.'**
+  String get agentLogMissing;
+
+  /// No description provided for @agentLogTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get agentLogTask;
+
+  /// No description provided for @agentLogStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get agentLogStatus;
+
+  /// No description provided for @agentLogModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get agentLogModel;
+
+  /// No description provided for @agentLogPermissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get agentLogPermissions;
+
+  /// No description provided for @agentLogSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Steps'**
+  String get agentLogSteps;
+
+  /// No description provided for @agentLogDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get agentLogDuration;
+
+  /// No description provided for @agentLogEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'Log'**
+  String get agentLogEntries;
+
+  /// No description provided for @agentLogModelReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Model turn'**
+  String get agentLogModelReply;
+
+  /// No description provided for @agentLogToolCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool call'**
+  String get agentLogToolCall;
+
+  /// No description provided for @agentLogToolResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool result'**
+  String get agentLogToolResult;
+
+  /// No description provided for @agentLogToolError.
+  ///
+  /// In en, this message translates to:
+  /// **'Tool error'**
+  String get agentLogToolError;
+
+  /// No description provided for @agentLogFinal.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get agentLogFinal;
+
+  /// No description provided for @agentLogError.
+  ///
+  /// In en, this message translates to:
+  /// **'Run failed'**
+  String get agentLogError;
+
+  /// No description provided for @agentRunCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get agentRunCompleted;
+
+  /// No description provided for @agentRunStepLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Step limit reached'**
+  String get agentRunStepLimit;
+
+  /// No description provided for @agentRunFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get agentRunFailed;
+
+  /// No description provided for @agentRunRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get agentRunRunning;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @errConnectionLost.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection was lost before the agent finished, so the run may be incomplete.'**
+  String get errConnectionLost;
+
+  /// No description provided for @toolExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get toolExport;
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export this plate'**
+  String get exportTitle;
+
+  /// No description provided for @exportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server prepares a file of this reading and its interview, which you can then save or share.'**
+  String get exportBody;
+
+  /// No description provided for @exportTxt.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text'**
+  String get exportTxt;
+
+  /// No description provided for @exportMd.
+  ///
+  /// In en, this message translates to:
+  /// **'Markdown'**
+  String get exportMd;
+
+  /// No description provided for @exportJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Structured data'**
+  String get exportJson;
+
+  /// No description provided for @exportPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing the file…'**
+  String get exportPreparing;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed: {reason}'**
+  String exportFailed(String reason);
+
+  /// No description provided for @actionDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a document'**
+  String get actionDocument;
+
+  /// No description provided for @actionDocumentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the file picker for a PDF or an image'**
+  String get actionDocumentHint;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -1290,7 +1753,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

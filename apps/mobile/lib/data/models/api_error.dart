@@ -24,6 +24,10 @@ enum ApiErrorCode {
   /// Client-side: the request timed out before a response arrived.
   timeout('timeout'),
 
+  /// Client-side: a streamed response (agent run) was cut off before its
+  /// terminal event: connectivity loss, a dropped socket or a stalled stream.
+  connectionLost('connection_lost'),
+
   /// Anything we do not recognise. Kept so unknown codes never crash parsing.
   unknown('unknown');
 

@@ -812,3 +812,55 @@ void showAvaToast(BuildContext context, String message) {
     ),
   );
 }
+
+/// Bottom sheet in the instrument idiom: a raised panel with a hairline top
+/// edge and a short grip, no shadow, small radii. [heightFactor] caps the
+/// panel's height (it still shrinks to fit shorter content).
+Future<T?> showAvaSheet<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  required String semanticLabel,
+  double heightFactor = 0.88,
+}) {
+  final p = AvaTheme.of(context).palette;
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    elevation: 0,
+    backgroundColor: p.raised,
+    barrierColor: p.scrim,
+    barrierLabel: semanticLabel,
+    showDragHandle: false,
+    sheetAnimationStyle: context.reduceMotion
+        ? const AnimationStyle(duration: AvaDurations.reducedMax, reverseDuration: AvaDurations.reducedMax)
+        : null,
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(AvaRadius.instrument)),
+      side: BorderSide(color: p.hairline),
+    ),
+    builder: (context) {
+      final mq = MediaQuery.of(context);
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: mq.size.height * heightFactor),
+        child: Semantics(
+          scopesRoute: true,
+          namesRoute: true,
+          explicitChildNodes: true,
+          label: semanticLabel,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: AvaSpace.s2),
+                child: Center(child: Container(width: 28, height: 2, color: p.lineStrong)),
+              ),
+              Flexible(child: builder(context)),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}

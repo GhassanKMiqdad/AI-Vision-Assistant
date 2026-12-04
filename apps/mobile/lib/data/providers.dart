@@ -24,6 +24,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(ref.watch(apiClientProvider)));
 final sessionRepositoryProvider = Provider<SessionRepository>((ref) => SessionRepository(ref.watch(apiClientProvider)));
+final agentRepositoryProvider = Provider<AgentRepository>((ref) => AgentRepository(ref.watch(apiClientProvider)));
 final capabilitiesRepositoryProvider = Provider<CapabilitiesRepository>(
   (ref) => CapabilitiesRepository(ref.watch(apiClientProvider)),
 );

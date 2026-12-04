@@ -4,6 +4,7 @@
 @Tags(['golden'])
 library;
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:ai_vision_assistant/features/auth/auth_screen.dart';
@@ -14,6 +15,7 @@ import 'package:ai_vision_assistant/features/workspace/workspace_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/agent_backend.dart';
 import '../support/fixtures.dart';
 import '../support/harness.dart';
 
@@ -72,6 +74,42 @@ Future<void> shot(
   await settleImages(tester);
   await pumpFrames(tester, 900);
   await expectLater(find.byType(Navigator).first, matchesGoldenFile('$name.png'));
+}
+
+/// The agent trace, framed from the live entry down (the stage stays
+/// pinned above; the reading is scrolled to the run).
+Future<void> agentShot(WidgetTester t, String name, {required String language, required bool dark, required bool finish}) async {
+  await loadAvaFonts();
+  final b = AgentBackend(language: language);
+  final script = Script();
+  b.agentResponses.add(script.response);
+  await pumpHarness(
+    t,
+    const SessionScreen(sessionId: sessionId),
+    options: HarnessOptions(language: language, dark: dark, size: Size(390, finish ? 1560 : 1180)),
+    adapter: b.adapter,
+  );
+  await pumpFrames(t, 600);
+  await settleImages(t);
+  await startAgent(t, agentTask(language), allowWrite: true);
+  script.send(agentScriptFrames(language: language));
+  if (finish) {
+    b.storeExchange();
+    script.send(agentFinishFrames(language: language));
+    unawaited(script.close());
+  }
+  await pumpFrames(t, 900);
+  // Frame from the task (the human voice) down.
+  final anchor = find.text(agentTask(language)).first;
+  await t.ensureVisible(anchor);
+  await pumpFrames(t, 900);
+  await settleImages(t);
+  await expectLater(find.byType(Navigator).first, matchesGoldenFile('$name.png'));
+  if (!finish) {
+    script.send(agentFinishFrames(language: language));
+    unawaited(script.close());
+    await pumpFrames(t, 400);
+  }
 }
 
 void main() {
@@ -147,5 +185,13 @@ void main() {
 
   testWidgets('sign in · en · obsidian', (t) async {
     await shot(t, const AuthScreen(), 'auth_en_obsidian', options: const HarnessOptions(language: 'en'));
+  });
+
+  testWidgets('agent trace (live) · ar · obsidian', (t) async {
+    await agentShot(t, 'agent_trace_ar_obsidian', language: 'ar', dark: true, finish: false);
+  });
+
+  testWidgets('agent answer + trace · en · paper', (t) async {
+    await agentShot(t, 'agent_trace_en_paper', language: 'en', dark: false, finish: true);
   });
 }

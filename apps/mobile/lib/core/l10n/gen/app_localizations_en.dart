@@ -70,7 +70,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignUpTitle => 'Create an account';
 
   @override
-  String get authLede => 'Your plates and interviews are kept in a private archive.';
+  String get authLede =>
+      'Your plates and interviews are kept in a private archive.';
 
   @override
   String get authEmail => 'Email';
@@ -128,7 +129,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errConflict => 'This email is already registered.';
 
   @override
-  String get errRateLimited => 'Too many requests. Wait a moment and try again.';
+  String get errRateLimited =>
+      'Too many requests. Wait a moment and try again.';
 
   @override
   String errRateLimitedSeconds(int seconds) {
@@ -149,13 +151,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errInvalidImage => 'This image couldn’t be decoded.';
 
   @override
-  String get errProviderUnavailable => 'This capability isn’t configured on the server.';
+  String get errProviderUnavailable =>
+      'This capability isn’t configured on the server.';
 
   @override
   String get errProviderError => 'The model returned an error. Try again.';
 
   @override
-  String get errProviderTimeout => 'The model took too long to answer. Try again.';
+  String get errProviderTimeout =>
+      'The model took too long to answer. Try again.';
 
   @override
   String get errNotFound => 'This item no longer exists.';
@@ -182,7 +186,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get capDemoTitle => 'Demo mode';
 
   @override
-  String get capDemoBody => 'Results are fixed illustrations, never derived from your image.';
+  String get capDemoBody =>
+      'Results are fixed illustrations, never derived from your image.';
 
   @override
   String get capUnavailableTitle => 'Vision unavailable';
@@ -192,7 +197,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The server has no vision capability configured. Text reading still works if OCR is available.';
 
   @override
-  String get capOffline => 'Can’t reach the server. The limits shown are defaults.';
+  String get capOffline =>
+      'Can’t reach the server. The limits shown are defaults.';
 
   @override
   String get workspaceLede =>
@@ -236,7 +242,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cameraUnavailable => 'The camera isn’t available here.';
 
   @override
-  String get permissionDenied => 'Access was denied. You can allow it in system settings.';
+  String get permissionDenied =>
+      'Access was denied. You can allow it in system settings.';
 
   @override
   String get navArchive => 'Archive';
@@ -289,13 +296,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notYetRead => 'Not read yet';
 
   @override
-  String get notYetReadBody => 'Choose how the instrument should look at this image.';
+  String get notYetReadBody =>
+      'Choose how the instrument should look at this image.';
 
   @override
   String get analysingTitle => 'Reading the image…';
 
   @override
-  String get analysingBody => 'The request is with the model. This plate updates when it answers.';
+  String get analysingBody =>
+      'The request is with the model. This plate updates when it answers.';
 
   @override
   String get analysisFailedTitle => 'This reading failed';
@@ -441,7 +450,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionInterview => 'Interview';
 
   @override
-  String get interviewEmpty => 'Ask anything about this image. Questions and answers are printed here, in order.';
+  String get interviewEmpty =>
+      'Ask anything about this image. Questions and answers are printed here, in order.';
 
   @override
   String get composerHint => 'Ask about this image';
@@ -518,7 +528,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteSessionTitle => 'Delete this plate?';
 
   @override
-  String get deleteSessionBody => 'The image, its readings and the interview will be removed permanently.';
+  String get deleteSessionBody =>
+      'The image, its readings and the interview will be removed permanently.';
 
   @override
   String get cancel => 'Cancel';
@@ -545,7 +556,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get archiveEmptyTitle => 'The archive is empty';
 
   @override
-  String get archiveEmptyBody => 'Plates you make from the workspace appear here.';
+  String get archiveEmptyBody =>
+      'Plates you make from the workspace appear here.';
 
   @override
   String get archiveNoMatchTitle => 'No plates match';
@@ -612,7 +624,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setMotion => 'Reduced motion';
 
   @override
-  String get settingsMotionNote => '“System” follows your device’s reduce-motion setting.';
+  String get settingsMotionNote =>
+      '“System” follows your device’s reduce-motion setting.';
 
   @override
   String get setSpeechRate => 'Speech rate';
@@ -657,7 +670,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutServer => 'Server';
 
   @override
-  String get speechUnavailable => 'Speech isn’t available for this language on this device.';
+  String get speechUnavailable =>
+      'Speech isn’t available for this language on this device.';
 
   @override
   String get toolExplodeShort => 'Explode';
@@ -688,4 +702,263 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get modeAsk => 'Ask';
+
+  @override
+  String get modeAgent => 'Agent';
+
+  @override
+  String get composerModeLabel => 'Composer mode';
+
+  @override
+  String get agentUnavailable =>
+      'The agent needs a local model, and this server has none configured. Questions still work.';
+
+  @override
+  String get agentUnavailableShort => 'Unavailable';
+
+  @override
+  String get agentAllowWrite => 'Allow changes (tags & title)';
+
+  @override
+  String get agentAllowWriteHint =>
+      'When on, the agent may set tags and rename this session during the next run.';
+
+  @override
+  String get agentComposerHint => 'Give the agent a task';
+
+  @override
+  String get agentStart => 'Start the agent';
+
+  @override
+  String get agentStop => 'Stop the agent';
+
+  @override
+  String get agentStopShort => 'Stop';
+
+  @override
+  String get agentStopped => 'Agent stopped.';
+
+  @override
+  String get agentTraceTitle => 'Agent trace';
+
+  @override
+  String agentToolsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tools',
+      one: '1 tool',
+      zero: 'no tools',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get agentWaitingModel => 'Waiting for the model';
+
+  @override
+  String get agentStatusRunning => 'running';
+
+  @override
+  String get agentStatusDone => 'done';
+
+  @override
+  String get agentStatusError => 'failed';
+
+  @override
+  String get agentDuplicate => 'Repeated call';
+
+  @override
+  String agentStepSemantics(int n, String label, String status) {
+    return 'Step $n: $label, $status';
+  }
+
+  @override
+  String agentSeconds(String value) {
+    return '$value seconds';
+  }
+
+  @override
+  String get agentToolReadText => 'Reading text';
+
+  @override
+  String get agentToolExtractFields => 'Extracting fields';
+
+  @override
+  String get agentToolDescribeImage => 'Describing the image';
+
+  @override
+  String get agentToolZoomAndRead => 'Zooming in to read';
+
+  @override
+  String get agentToolMeasureImage => 'Measuring the image';
+
+  @override
+  String get agentToolSearchArchive => 'Searching the archive';
+
+  @override
+  String get agentToolGetSessionText => 'Opening a saved session';
+
+  @override
+  String get agentToolCompareDocuments => 'Comparing documents';
+
+  @override
+  String get agentToolCompute => 'Calculating';
+
+  @override
+  String get agentToolSetTags => 'Setting tags';
+
+  @override
+  String get agentToolRenameSession => 'Renaming the session';
+
+  @override
+  String agentToolOther(String name) {
+    return 'Using $name';
+  }
+
+  @override
+  String get agentPermRead => 'Read';
+
+  @override
+  String get agentPermAnalyze => 'Analyze';
+
+  @override
+  String get agentPermWrite => 'Change';
+
+  @override
+  String agentPermissionsSemantics(String list) {
+    return 'Agent permissions: $list';
+  }
+
+  @override
+  String agentStarted(String task) {
+    return 'Agent started: $task';
+  }
+
+  @override
+  String get agentAnswerReady => 'Agent answer ready';
+
+  @override
+  String agentFailed(String reason) {
+    return 'The agent couldn’t finish: $reason';
+  }
+
+  @override
+  String get agentStepLimit =>
+      'Stopped at the step limit, so this answer may be partial.';
+
+  @override
+  String get agentStamp => 'Agent';
+
+  @override
+  String agentStampSemantics(String model, String tools) {
+    return 'Agent answer by $model, $tools';
+  }
+
+  @override
+  String get agentLog => 'Execution log';
+
+  @override
+  String get agentLogLoading => 'Loading the execution log…';
+
+  @override
+  String get agentLogFailed => 'Couldn’t load the execution log.';
+
+  @override
+  String get agentLogMissing => 'No execution log is stored for this answer.';
+
+  @override
+  String get agentLogTask => 'Task';
+
+  @override
+  String get agentLogStatus => 'Status';
+
+  @override
+  String get agentLogModel => 'Model';
+
+  @override
+  String get agentLogPermissions => 'Permissions';
+
+  @override
+  String get agentLogSteps => 'Steps';
+
+  @override
+  String get agentLogDuration => 'Duration';
+
+  @override
+  String get agentLogEntries => 'Log';
+
+  @override
+  String get agentLogModelReply => 'Model turn';
+
+  @override
+  String get agentLogToolCall => 'Tool call';
+
+  @override
+  String get agentLogToolResult => 'Tool result';
+
+  @override
+  String get agentLogToolError => 'Tool error';
+
+  @override
+  String get agentLogFinal => 'Answer';
+
+  @override
+  String get agentLogError => 'Run failed';
+
+  @override
+  String get agentRunCompleted => 'Completed';
+
+  @override
+  String get agentRunStepLimit => 'Step limit reached';
+
+  @override
+  String get agentRunFailed => 'Failed';
+
+  @override
+  String get agentRunRunning => 'Running';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get errConnectionLost =>
+      'The connection was lost before the agent finished, so the run may be incomplete.';
+
+  @override
+  String get toolExport => 'Export';
+
+  @override
+  String get exportTitle => 'Export this plate';
+
+  @override
+  String get exportBody =>
+      'The server prepares a file of this reading and its interview, which you can then save or share.';
+
+  @override
+  String get exportTxt => 'Plain text';
+
+  @override
+  String get exportMd => 'Markdown';
+
+  @override
+  String get exportJson => 'Structured data';
+
+  @override
+  String get exportPreparing => 'Preparing the file…';
+
+  @override
+  String exportFailed(String reason) {
+    return 'Export failed: $reason';
+  }
+
+  @override
+  String get actionDocument => 'Choose a document';
+
+  @override
+  String get actionDocumentHint =>
+      'Opens the file picker for a PDF or an image';
 }

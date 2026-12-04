@@ -23,24 +23,34 @@ import 'package:shared_preferences/shared_preferences.dart';
 // ---- HTTP fake ----------------------------------------------------------------
 
 class FakeResponse {
-  const FakeResponse(this.status, [this.body, this.headers = const {}]) : bytes = null, connectionError = false;
-  const FakeResponse.bytes(Uint8List this.bytes)
-    : status = 200,
-      body = null,
-      headers = const {},
-      connectionError = false;
+  const FakeResponse(this.status, [this.body, this.headers = const {}])
+    : bytes = null,
+      connectionError = false,
+      stream = null;
+  const FakeResponse.bytes(Uint8List this.bytes, {this.status = 200, this.headers = const {}})
+    : body = null,
+      connectionError = false,
+      stream = null;
   const FakeResponse.connectionError()
     : status = 0,
       body = null,
       bytes = null,
       headers = const {},
-      connectionError = true;
+      connectionError = true,
+      stream = null;
+
+  /// A streamed body (e.g. `text/event-stream`), delivered chunk by chunk.
+  const FakeResponse.stream(Stream<List<int>> this.stream, {this.status = 200, this.headers = const {}})
+    : body = null,
+      bytes = null,
+      connectionError = false;
 
   final int status;
   final Object? body;
   final Uint8List? bytes;
   final Map<String, String> headers;
   final bool connectionError;
+  final Stream<List<int>>? stream;
 }
 
 typedef FakeHandler = FutureOr<FakeResponse> Function(RequestOptions o);
@@ -62,6 +72,16 @@ class FakeAdapter implements HttpClientAdapter {
     final headers = {
       for (final e in r.headers.entries) e.key: [e.value],
     };
+    if (r.stream != null) {
+      return ResponseBody(
+        r.stream!.map(Uint8List.fromList),
+        r.status,
+        headers: {
+          'content-type': ['text/event-stream; charset=utf-8'],
+          ...headers,
+        },
+      );
+    }
     if (r.bytes != null) {
       return ResponseBody.fromBytes(
         r.bytes!,

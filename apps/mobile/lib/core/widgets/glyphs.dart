@@ -29,9 +29,18 @@ enum AvaGlyphKind {
   eye,
   eyeOff,
   chevron,
+
+  /// A document with a folded corner (PDF / file picker).
+  document,
+
+  /// A vertical scale with detent ticks: the agent's step trace / log.
+  trace,
+
+  /// Four-point compass of tool use: the agent mode.
+  agent,
 }
 
-const _directional = {AvaGlyphKind.back, AvaGlyphKind.send, AvaGlyphKind.chevron};
+const _directional = {AvaGlyphKind.back, AvaGlyphKind.send, AvaGlyphKind.chevron, AvaGlyphKind.trace};
 
 class AvaGlyph extends StatelessWidget {
   const AvaGlyph(this.kind, {super.key, this.size = 22, this.color, this.strokeWidth});
@@ -270,6 +279,39 @@ class _GlyphPainter extends CustomPainter {
             ..lineTo(9.5, 18),
           p,
         );
+      case AvaGlyphKind.document:
+        canvas.drawPath(
+          Path()
+            ..moveTo(14, 3.5)
+            ..lineTo(5.5, 3.5)
+            ..lineTo(5.5, 20.5)
+            ..lineTo(18.5, 20.5)
+            ..lineTo(18.5, 8)
+            ..lineTo(14, 3.5)
+            ..lineTo(14, 8)
+            ..lineTo(18.5, 8),
+          p,
+        );
+        canvas.drawLine(const Offset(8.5, 12.5), const Offset(15.5, 12.5), p);
+        canvas.drawLine(const Offset(8.5, 16), const Offset(13.5, 16), p);
+      case AvaGlyphKind.trace:
+        canvas.drawLine(const Offset(7, 3.5), const Offset(7, 20.5), p);
+        for (final (y, w) in [(6.0, 11.0), (12.0, 7.0), (18.0, 9.0)]) {
+          canvas.drawLine(Offset(7, y), Offset(7 + w, y), p);
+        }
+        canvas.drawRect(const Rect.fromLTWH(5.5, 10.5, 3, 3), fill);
+      case AvaGlyphKind.agent:
+        // An aperture ring with four detent ticks reaching out: looks, then acts.
+        canvas.drawCircle(const Offset(12, 12), 4.5, p);
+        for (final (a, b) in [
+          (const Offset(12, 2.5), const Offset(12, 5.5)),
+          (const Offset(12, 18.5), const Offset(12, 21.5)),
+          (const Offset(2.5, 12), const Offset(5.5, 12)),
+          (const Offset(18.5, 12), const Offset(21.5, 12)),
+        ]) {
+          canvas.drawLine(a, b, p);
+        }
+        canvas.drawCircle(const Offset(12, 12), 1.2, fill);
     }
   }
 

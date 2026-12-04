@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
 import '../../core/config/app_config.dart';
 import '../models/models.dart';
+import 'sse.dart';
 import 'token_store.dart';
 
 const _kNoAuth = 'ava.noAuth';
@@ -38,7 +40,7 @@ ApiException mapDioException(DioException e) {
 ApiException mapErrorResponse(Response<dynamic> response) {
   final status = response.statusCode;
   ErrorBody? body;
-  final data = response.data;
+  final data = _decodeErrorData(response.data);
   if (data is Map && data['error'] is Map) {
     try {
       body = ErrorBody.fromJson(asJson(data['error']));
@@ -57,6 +59,78 @@ ApiException mapErrorResponse(Response<dynamic> response) {
     retryAfter: retrySeconds == null ? null : Duration(seconds: retrySeconds),
     details: body?.details,
   );
+}
+
+/// Error bodies of `bytes`/`plain` requests arrive undecoded.
+Object? _decodeErrorData(Object? data) {
+  try {
+    if (data is List<int>) return jsonDecode(utf8.decode(data, allowMalformed: true));
+    if (data is String && data.trimLeft().startsWith('{')) return jsonDecode(data);
+  } on FormatException {
+    return null;
+  }
+  return data;
+}
+
+/// Reads the (small) error body of a `ResponseType.stream` request so the
+/// contract error envelope can be mapped like any other response.
+Future<ApiException> mapStreamedDioException(DioException e) async {
+  final response = e.response;
+  final data = response?.data;
+  if (response != null && data is ResponseBody) {
+    Object? decoded;
+    try {
+      final text = await utf8.decodeStream(data.stream).timeout(const Duration(seconds: 5));
+      decoded = text.isEmpty ? null : jsonDecode(text);
+    } on Object {
+      decoded = null;
+    }
+    return mapErrorResponse(
+      Response<dynamic>(
+        requestOptions: response.requestOptions,
+        statusCode: response.statusCode,
+        headers: response.headers,
+        data: decoded,
+      ),
+    );
+  }
+  return mapDioException(e);
+}
+
+/// A file returned by `GET /sessions/{id}/export`.
+class ExportedFile {
+  const ExportedFile({required this.bytes, required this.filename, required this.mimeType});
+  final Uint8List bytes;
+  final String filename;
+  final String mimeType;
+}
+
+enum ExportFormat {
+  txt('text/plain'),
+  md('text/markdown'),
+  json('application/json');
+
+  const ExportFormat(this.mimeType);
+  final String mimeType;
+  String get wire => name;
+}
+
+/// `attachment; filename="plate-417.md"` (also RFC 5987 `filename*=UTF-8''…`).
+String? filenameFromDisposition(String? header) {
+  if (header == null) return null;
+  final star = RegExp(r"filename\*\s*=\s*([^']*)'[^']*'([^;]+)", caseSensitive: false).firstMatch(header);
+  if (star != null) {
+    try {
+      return Uri.decodeComponent(star.group(2)!.trim());
+    } on ArgumentError {
+      // fall through to the plain parameter
+    }
+  }
+  final plain = RegExp(r'filename\s*=\s*"?([^";]+)"?', caseSensitive: false).firstMatch(header);
+  final name = plain?.group(1)?.trim();
+  if (name == null || name.isEmpty) return null;
+  // Never trust a path from a header.
+  return name.split(RegExp(r'[\\/]')).last;
 }
 
 /// Typed client for API contract v1 (mobile transport: Bearer tokens).
@@ -268,10 +342,127 @@ class ApiClient {
         ),
       );
 
+  /// `GET /sessions/{id}/export?format=txt|md|json[&analysis_id=]`.
+  Future<ExportedFile> exportSession(String id, ExportFormat format, {String? analysisId}) async {
+    try {
+      final res = await dio.get<List<int>>(
+        '/sessions/$id/export',
+        queryParameters: {'format': format.wire, 'analysis_id': ?analysisId},
+        options: Options(responseType: ResponseType.bytes, headers: {'Accept': '*/*'}),
+      );
+      final type = res.headers.value('content-type')?.split(';').first.trim();
+      return ExportedFile(
+        bytes: Uint8List.fromList(res.data ?? const []),
+        filename: filenameFromDisposition(res.headers.value('content-disposition')) ?? 'session-$id.${format.wire}',
+        mimeType: (type == null || type.isEmpty) ? format.mimeType : type,
+      );
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
+
+  // ---- agent (v1.1) ------------------------------------------------------------
+
+  /// How long a running stream may stay silent. The server sends a
+  /// keep-alive comment every 15 s, so this is four missed beats.
+  static const Duration agentStallTimeout = Duration(seconds: 60);
+
+  /// `POST /sessions/{id}/agent/runs` → typed SSE events.
+  ///
+  /// * Refreshes the access token once on a `401` *before* any byte is
+  ///   streamed (the auth interceptor retries the request).
+  /// * Error envelopes (`503 provider_unavailable`, `404`, `422`, `429`) map to
+  ///   [ApiException] like every other call.
+  /// * A stream that breaks or ends before `final`/`error` throws
+  ///   [ApiErrorCode.connectionLost].
+  /// * Cancelling [cancelToken] closes the connection (the server records
+  ///   the run as cancelled) and ends the stream quietly.
+  Stream<AgentEvent> runAgent(String sessionId, CreateAgentRunRequest request, {CancelToken? cancelToken}) async* {
+    // An inner token owned by this stream: cancelling it releases the
+    // connection and dio's stall timer as soon as the stream is done with
+    // (terminal event, error, or the listener going away).
+    final token = CancelToken();
+    final outer = cancelToken;
+    if (outer != null) {
+      if (outer.isCancelled) return;
+      unawaited(outer.whenCancel.then((_) => token.cancel('cancelled')));
+    }
+    bool cancelled() => (outer?.isCancelled ?? false) || token.isCancelled;
+    final stall = StallGuard(agentStallTimeout, () => const _StreamStalled());
+    try {
+      final Response<ResponseBody> res;
+      try {
+        res = await dio.post<ResponseBody>(
+          '/sessions/$sessionId/agent/runs',
+          data: request.toJson(),
+          cancelToken: token,
+          options: Options(
+            responseType: ResponseType.stream,
+            // Stall detection is done below on the raw bytes (keep-alive
+            // comments count as life); dio's per-request timer is off.
+            receiveTimeout: Duration.zero,
+            headers: {'Accept': 'text/event-stream'},
+          ),
+        );
+      } on DioException catch (e) {
+        if (e.type == DioExceptionType.cancel) return;
+        throw await mapStreamedDioException(e);
+      }
+      final body = res.data;
+      if (body == null) throw _lost('empty response');
+      var terminal = false;
+      try {
+        final bytes = stall.bind(body.stream);
+        await for (final event in decodeAgentEvents(bytes)) {
+          yield event;
+          if (event.isTerminal) {
+            terminal = true;
+            break;
+          }
+        }
+      } on DioException catch (e) {
+        if (e.type == DioExceptionType.cancel || cancelled()) return;
+        throw _lost(e.message ?? e.type.name);
+      } on Exception catch (e) {
+        // SocketException / HttpException from the platform client.
+        if (cancelled()) return;
+        throw _lost(e.toString());
+      }
+      if (!terminal && !cancelled()) throw _lost('stream ended before a terminal event');
+    } finally {
+      stall.stop();
+      if (!token.isCancelled) token.cancel('stream finished');
+    }
+  }
+
+  static ApiException _lost(String detail) =>
+      ApiException(code: ApiErrorCode.connectionLost, message: 'connection lost: $detail');
+
+  /// `GET /sessions/{id}/agent/runs` (newest first, ≤20).
+  Future<List<AgentRun>> listAgentRuns(String sessionId) async {
+    try {
+      final res = await dio.get<dynamic>('/sessions/$sessionId/agent/runs');
+      return asList(res.data, (e) => AgentRun.fromJson(asJson(e)));
+    } on DioException catch (e) {
+      throw mapDioException(e);
+    }
+  }
+
+  /// `GET /sessions/{id}/agent/runs/{run_id}`: the run plus its execution log.
+  Future<AgentRunDetail> getAgentRun(String sessionId, String runId) async =>
+      AgentRunDetail.fromJson(await _json(dio.get('/sessions/$sessionId/agent/runs/$runId')));
+
   void dispose() {
     _expired.close();
     dio.close(force: true);
   }
+}
+
+/// No byte (not even a keep-alive) within [ApiClient.agentStallTimeout].
+class _StreamStalled implements Exception {
+  const _StreamStalled();
+  @override
+  String toString() => 'stream stalled';
 }
 
 class _AuthInterceptor extends Interceptor {
@@ -293,6 +484,9 @@ class _AuthInterceptor extends Interceptor {
     final eligible =
         err.response?.statusCode == 401 && options.extra[_kNoAuth] != true && options.extra[_kRetried] != true;
     if (!eligible) return handler.next(err);
+    // A streamed 401 body is never read; release the connection.
+    final unread = err.response?.data;
+    if (unread is ResponseBody) unawaited(unread.stream.drain<void>().catchError((Object _) {}));
 
     final refreshed = await client.refresh();
     if (!refreshed) return handler.next(err);

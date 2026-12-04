@@ -292,7 +292,7 @@ class _ArchiveRow extends ConsumerWidget {
     final ava = AvaTheme.of(context);
     final p = ava.palette;
     final title = summary.title.isEmpty ? l.untitled : summary.title;
-    final thumb = ref.watch(sessionImageProvider(summary.id));
+    final thumb = ref.watch(sessionThumbProvider(summary.id));
     return Container(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: p.hairline)),

@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/motion/motion.dart';
@@ -15,6 +14,7 @@ import '../../core/widgets/plate_header.dart';
 import '../../core/widgets/primitives.dart';
 import '../../data/models/models.dart';
 import '../settings/settings_controller.dart';
+import 'export_sheet.dart';
 import 'speech_service.dart';
 
 String kindLabel(AppLocalizations l, AnalysisKind k) => switch (k) {
@@ -67,16 +67,15 @@ class _PlateViewState extends ConsumerState<PlateView> {
     if (mounted) showAvaToast(context, context.l10n.toolCopied);
   }
 
-  Future<void> _share() async {
-    final l = context.l10n;
-    final header = '${l.plateNumber(formatPlateNumber(widget.plateNumber))} — ${kindTitle(l, widget.analysis.kind)}';
+  /// Server-side export (txt | md | json) of this reading and the interview,
+  /// shared as a file. Copy keeps the quick plain-text path.
+  Future<void> _export() async {
     final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(
-      ShareParams(
-        text: '$header\n\n${_r.readableText}',
-        subject: header,
-        sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
-      ),
+    await showExportSheet(
+      context,
+      sessionId: widget.analysis.sessionId,
+      analysisId: widget.analysis.id,
+      origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
     );
   }
 
@@ -212,7 +211,7 @@ class _PlateViewState extends ConsumerState<PlateView> {
         builder: (context, speaking, _) => ToolRail(
           tools: [
             RailTool(AvaGlyphKind.copy, l.toolCopy, hasReadable ? _copy : null),
-            RailTool(AvaGlyphKind.share, l.toolShare, hasReadable ? _share : null),
+            RailTool(AvaGlyphKind.share, l.toolExport, _export),
             RailTool(
               speaking ? AvaGlyphKind.stop : AvaGlyphKind.speak,
               speaking ? l.toolStop : l.toolListen,

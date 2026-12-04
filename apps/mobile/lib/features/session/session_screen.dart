@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,6 +22,8 @@ import '../../core/widgets/scaffold.dart';
 import '../../core/widgets/viewfinder.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import 'agent_controller.dart';
+import 'agent_trace.dart';
 import 'plate_view.dart';
 import 'session_controller.dart';
 
@@ -56,8 +59,20 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       }
     });
 
+    final agentProvider = agentControllerProvider(widget.sessionId);
+    final agent = ref.watch(agentProvider);
+    ref.listen(agentProvider, (prev, next) {
+      final message = agentAnnouncement(l, prev, next, origin: origin);
+      if (message != null && context.mounted) {
+        SemanticsService.sendAnnouncement(View.of(context), message, Directionality.of(context));
+      }
+    });
+
     final view = async.value;
-    final iris = view?.iris ?? (async.hasError ? IrisState.error : IrisState.ingest);
+    // The iris analyses only while a real request is in flight.
+    final iris = agent.running
+        ? IrisState.analysing
+        : (view?.iris ?? (async.hasError ? IrisState.error : IrisState.ingest));
 
     return AvaScaffold(
       topBar: AvaTopBar(
@@ -126,10 +141,20 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           ? null
           : _Composer(
               sessionId: widget.sessionId,
-              busy: view.pendingQuestion != null,
-              nextIndex: buildInterview(view.detail.messages, pendingQuestion: view.pendingQuestion).length + 1,
+              busy: view.pendingQuestion != null || agent.running,
+              nextIndex: _nextIndex(view, agent),
             ),
     );
+  }
+
+  int _nextIndex(SessionView view, AgentRunView agent) {
+    final live = agentIsLive(agent, view.detail);
+    final entries = buildInterview(
+      view.detail.messages,
+      pendingQuestion: view.pendingQuestion,
+      exclude: live ? agentExclusions(agent) : const {},
+    );
+    return entries.length + (live ? 1 : 0) + 1;
   }
 
   Future<void> _delete(BuildContext context) async {
@@ -353,8 +378,37 @@ class _Reading extends ConsumerWidget {
       );
     }
 
-    final entries = buildInterview(view.detail.messages, pendingQuestion: view.pendingQuestion);
+    final agentCtrl = ref.read(agentControllerProvider(view.detail.id).notifier);
+    final agent = ref.watch(agentControllerProvider(view.detail.id));
+    final live = agentIsLive(agent, view.detail);
+    final entries = buildInterview(
+      view.detail.messages,
+      pendingQuestion: view.pendingQuestion,
+      exclude: live ? agentExclusions(agent) : const {},
+    );
     final failure = view.askFailure;
+    final hasAgentAnswers = view.detail.messages.any((m) => m.isAgent);
+    final runs = hasAgentAnswers ? ref.watch(agentRunsProvider(view.detail.id)).value ?? const <AgentRun>[] : const <AgentRun>[];
+    final agentRepo = ref.read(agentRepositoryProvider);
+    final sid = view.detail.id;
+
+    AgentRun? runFor(Message answer) {
+      if (agent.run?.assistantMessageId == answer.id || agent.answer?.id == answer.id) return agent.run;
+      for (final r in runs) {
+        if (r.assistantMessageId == answer.id) return r;
+      }
+      return null;
+    }
+
+    void openLog({AgentRun? run, Message? answer}) {
+      showExecutionLog(
+        context,
+        load: () async {
+          final id = run?.id ?? (answer == null ? null : (await agentRepo.runForMessage(sid, answer.id))?.id);
+          return id == null ? null : agentRepo.detail(sid, id);
+        },
+      );
+    }
 
     return CustomScrollView(
       slivers: [
@@ -398,14 +452,61 @@ class _Reading extends ConsumerWidget {
             children: [
               SectionLabel(l.sectionInterview),
               const SizedBox(height: AvaSpace.s3),
-              InterviewThread(entries: entries, onRetry: ctrl.ask, origin: origin),
+              InterviewThread(
+                entries: entries,
+                onRetry: ctrl.ask,
+                origin: origin,
+                showEmpty: !live,
+                onRetryAgent: agentCtrl.start,
+                agentTrace: (context, entry) {
+                  final answer = entry.answer!;
+                  final run = runFor(answer);
+                  final ownTrace = agent.answer?.id == answer.id && agent.steps.isNotEmpty;
+                  if (run == null && !ownTrace) return null;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (run != null)
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(start: kInterviewMargin, bottom: AvaSpace.s4),
+                          child: AgentPermissionsLine(permissions: run.permissions),
+                        ),
+                      if (ownTrace)
+                        AgentTrace(
+                          steps: agent.steps,
+                          running: false,
+                          durationMs: run?.durationMs,
+                          toolCount: run?.toolCallCount,
+                        ),
+                    ],
+                  );
+                },
+                agentFooter: (context, entry) {
+                  final answer = entry.answer!;
+                  final run = runFor(answer);
+                  return AgentAnswerFooter(
+                    run: run,
+                    provider: answer.provider,
+                    onOpenLog: () => openLog(run: run, answer: answer),
+                  );
+                },
+              ),
+              if (live)
+                AgentLiveEntry(
+                  view: agent,
+                  index: entries.length + 1,
+                  origin: origin,
+                  onCancel: agentCtrl.cancel,
+                  onRetry: agentCtrl.retry,
+                  onOpenLog: agent.run == null || agent.running ? null : () => openLog(run: agent.run),
+                ),
               if (failure != null)
                 _LocalFailure(
                   question: failure.$1,
                   error: failure.$2,
                   origin: origin,
                   onRetry: () => ctrl.ask(failure.$1),
-                  index: entries.length + 1,
+                  index: entries.length + (live ? 1 : 0) + 1,
                 ),
             ],
           ),
@@ -550,6 +651,7 @@ class _Composer extends ConsumerStatefulWidget {
 class _ComposerState extends ConsumerState<_Composer> {
   final _c = TextEditingController();
   String? _error;
+  bool _explainAgent = false;
 
   @override
   void dispose() {
@@ -557,7 +659,7 @@ class _ComposerState extends ConsumerState<_Composer> {
     super.dispose();
   }
 
-  void _send() {
+  void _send(ComposerMode mode) {
     final l = context.l10n;
     final max = ref.read(uploadLimitsProvider).maxQuestionChars;
     final q = _c.text.trim();
@@ -568,7 +670,11 @@ class _ComposerState extends ConsumerState<_Composer> {
     }
     setState(() => _error = null);
     _c.clear();
-    ref.read(sessionControllerProvider(widget.sessionId).notifier).ask(q);
+    if (mode == ComposerMode.agent) {
+      ref.read(agentControllerProvider(widget.sessionId).notifier).start(q);
+    } else {
+      ref.read(sessionControllerProvider(widget.sessionId).notifier).ask(q);
+    }
   }
 
   @override
@@ -576,21 +682,80 @@ class _ComposerState extends ConsumerState<_Composer> {
     final l = context.l10n;
     final ava = AvaTheme.of(context);
     final p = ava.palette;
+    final agentProvider = agentControllerProvider(widget.sessionId);
+    final agent = ref.watch(agentProvider);
+    final agentCtrl = ref.read(agentProvider.notifier);
+    final caps = ref.watch(capabilitiesProvider).value;
+    final available = caps?.agentAvailable ?? false;
+    final mode = available ? agent.mode : ComposerMode.ask;
+    final serverNote = caps?.agent.note;
+
     return Container(
       decoration: BoxDecoration(
         color: p.surface,
         border: Border(top: BorderSide(color: p.hairline)),
       ),
-      padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s5, AvaSpace.s1, AvaSpace.s2, AvaSpace.s1),
+      padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s4, 0, AvaSpace.s2, AvaSpace.s1),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 0,
+            children: [
+              _ModeSwitch(
+                mode: mode,
+                agentAvailable: available,
+                enabled: !agent.running,
+                onChanged: (m) {
+                  setState(() => _explainAgent = false);
+                  agentCtrl.setMode(m);
+                },
+                onUnavailable: () => setState(() => _explainAgent = !_explainAgent),
+              ),
+              if (mode == ComposerMode.agent)
+                _WriteToggle(
+                  value: agent.allowWrite,
+                  onChanged: agent.running ? null : agentCtrl.setAllowWrite,
+                ),
+            ],
+          ),
+          if (_explainAgent && !available)
+            Semantics(
+              liveRegion: true,
+              container: true,
+              child: Padding(
+                key: const ValueKey('agent-unavailable-note'),
+                padding: const EdgeInsetsDirectional.only(bottom: AvaSpace.s2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(top: 6, end: AvaSpace.s3),
+                      child: Container(width: 6, height: 6, color: p.warning),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.agentUnavailable, style: ava.text.small.copyWith(color: p.textPrimary)),
+                          if (serverNote != null && serverNote.isNotEmpty)
+                            Text(serverNote, style: ava.text.data.copyWith(color: p.textTertiary)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (_error != null)
             Padding(
-              padding: const EdgeInsetsDirectional.only(top: AvaSpace.s2),
+              padding: const EdgeInsetsDirectional.only(top: AvaSpace.s1),
               child: Text(_error!, style: ava.text.small.copyWith(color: p.danger)),
             ),
+          const HairlineDivider(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -600,17 +765,17 @@ class _ComposerState extends ConsumerState<_Composer> {
               const SizedBox(width: AvaSpace.s3),
               Expanded(
                 child: Semantics(
-                  label: l.composerHint,
+                  label: mode == ComposerMode.agent ? l.agentComposerHint : l.composerHint,
                   child: TextField(
                     key: const ValueKey('composer'),
                     controller: _c,
                     minLines: 1,
                     maxLines: 4,
                     textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _send(),
+                    onSubmitted: (_) => _send(mode),
                     style: ava.text.body,
                     decoration: InputDecoration(
-                      hintText: l.composerHint,
+                      hintText: mode == ComposerMode.agent ? l.agentComposerHint : l.composerHint,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
@@ -618,15 +783,167 @@ class _ComposerState extends ConsumerState<_Composer> {
                   ),
                 ),
               ),
-              GlyphButton(
-                glyph: AvaGlyphKind.send,
-                label: l.composerSend,
-                color: widget.busy ? p.textTertiary : p.ion,
-                onPressed: widget.busy ? null : _send,
-              ),
+              if (agent.running)
+                GlyphButton(
+                  key: const ValueKey('composer-stop'),
+                  glyph: AvaGlyphKind.stop,
+                  label: l.agentStop,
+                  color: p.textPrimary,
+                  onPressed: agentCtrl.cancel,
+                )
+              else
+                GlyphButton(
+                  key: const ValueKey('composer-send'),
+                  glyph: AvaGlyphKind.send,
+                  label: mode == ComposerMode.agent ? l.agentStart : l.composerSend,
+                  color: widget.busy ? p.textTertiary : p.ion,
+                  onPressed: widget.busy ? null : () => _send(mode),
+                ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Ask / Agent: two instrument tabs. Ion marks the human's choice. The agent
+/// tab stays visible when the server has no agent model, dimmed, and explains
+/// why instead of switching.
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({
+    required this.mode,
+    required this.agentAvailable,
+    required this.enabled,
+    required this.onChanged,
+    required this.onUnavailable,
+  });
+
+  final ComposerMode mode;
+  final bool agentAvailable;
+  final bool enabled;
+  final ValueChanged<ComposerMode> onChanged;
+  final VoidCallback onUnavailable;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final ava = AvaTheme.of(context);
+    final p = ava.palette;
+
+    Widget tab(ComposerMode m, String label, {AvaGlyphKind? glyph, String? tag}) {
+      final selected = mode == m;
+      final dimmed = m == ComposerMode.agent && !agentAvailable;
+      final color = dimmed ? p.textTertiary : (selected ? p.textPrimary : p.textSecondary);
+      return AvaPressable(
+        key: ValueKey('mode-${m.name}'),
+        onTap: !enabled
+            ? null
+            : dimmed
+            ? onUnavailable
+            : () => onChanged(m),
+        semanticLabel: dimmed ? '$label, ${l.agentUnavailableShort}' : label,
+        semanticHint: dimmed ? l.agentUnavailable : null,
+        selected: selected,
+        excludeChildSemantics: true,
+        radius: AvaRadius.instrument,
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s2, AvaSpace.s3, AvaSpace.s3, AvaSpace.s2),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: selected ? p.ion : const Color(0x00000000), width: 2),
+            ),
+          ),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AvaSpace.s1,
+            children: [
+              if (glyph != null) AvaGlyph(glyph, size: 14, color: selected ? p.ion : color),
+              Text(ava.text.microCase(label), style: ava.text.micro.copyWith(color: color)),
+              if (tag != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: AvaSpace.s1),
+                  child: Text(
+                    ava.text.microCase(tag),
+                    style: ava.text.micro.copyWith(color: p.textTertiary, fontSize: 10),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      label: l.composerModeLabel,
+      container: true,
+      child: Wrap(
+        spacing: AvaSpace.s1,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          tab(ComposerMode.ask, l.modeAsk),
+          tab(
+            ComposerMode.agent,
+            l.modeAgent,
+            glyph: AvaGlyphKind.agent,
+            tag: agentAvailable ? null : '— ${l.agentUnavailableShort}',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Allow changes (tags & title)": a detented two-position switch. Off by
+/// default; it grants the `write` permission for the next run only.
+class _WriteToggle extends StatelessWidget {
+  const _WriteToggle({required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final ava = AvaTheme.of(context);
+    final p = ava.palette;
+    final on = value;
+    return AvaPressable(
+      key: const ValueKey('agent-allow-write'),
+      onTap: onChanged == null ? null : () => onChanged!(!value),
+      semanticLabel: l.agentAllowWrite,
+      semanticHint: l.agentAllowWriteHint,
+      toggled: on,
+      excludeChildSemantics: true,
+      radius: AvaRadius.instrument,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: AvaSpace.s2, vertical: AvaSpace.s2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 30,
+              height: 16,
+              padding: const EdgeInsetsDirectional.all(2),
+              decoration: BoxDecoration(
+                border: Border.all(color: on ? p.ion : p.lineStrong),
+                borderRadius: BorderRadius.circular(AvaRadius.instrument),
+              ),
+              child: AnimatedAlign(
+                duration: context.motion(AvaDurations.quick),
+                curve: AvaCurves.shutter,
+                alignment: on ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                child: Container(width: 11, height: 10, color: on ? p.ion : p.textTertiary),
+              ),
+            ),
+            const SizedBox(width: AvaSpace.s2),
+            Flexible(
+              child: Text(
+                l.agentAllowWrite,
+                style: ava.text.small.copyWith(color: on ? p.textPrimary : p.textSecondary),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

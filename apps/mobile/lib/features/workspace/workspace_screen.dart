@@ -45,7 +45,7 @@ class WorkspaceScreen extends ConsumerWidget {
       }
     });
 
-    final types = limits.acceptedMimeTypes.where((m) => m.startsWith('image/')).map(mimeToken).join(' · ');
+    final types = limits.acceptedMimeTypes.map(mimeToken).join(' · ');
 
     return AvaScaffold(
       topBar: AvaTopBar(
@@ -141,6 +141,13 @@ class WorkspaceScreen extends ConsumerWidget {
                           glyph: AvaGlyphKind.library,
                           onPressed: state.busy ? null : () => ctrl.capture(CaptureSource.library),
                         ),
+                        AvaButton.quiet(
+                          key: const ValueKey('action-document'),
+                          label: l.actionDocument,
+                          glyph: AvaGlyphKind.document,
+                          semanticHint: l.actionDocumentHint,
+                          onPressed: state.busy ? null : () => ctrl.capture(CaptureSource.document),
+                        ),
                       ],
                     ),
                     const SizedBox(height: AvaSpace.s5),
@@ -194,7 +201,8 @@ class _Stage extends ConsumerWidget {
     final top = MetaStrip(
       items: [
         if (picked == null) ava.text.microCase(l.stageEmpty) else ava.text.microCase(state.iris.status(l)),
-        if (picked != null) formatBytes(picked.bytes.length),
+        if (picked != null && picked.isPdf) picked.name,
+        if (picked != null) formatBytes(picked.size),
         if (picked?.mimeType != null) mimeToken(picked!.mimeType!),
       ],
       trailing: 'f/${(1 / math.max(0.06, state.iris.aperture) * 2.8).toStringAsFixed(1)}',

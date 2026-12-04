@@ -155,6 +155,18 @@ class SessionController extends AsyncNotifier<SessionView> {
   }
 
   Future<void> delete() => ref.read(sessionRepositoryProvider).delete(sessionId);
+
+  /// Re-reads the session without a loading flash (agent tools may have added
+  /// analyses, tags or a new title). Failures keep the current view.
+  Future<void> reload() async {
+    try {
+      final detail = await ref.read(sessionRepositoryProvider).get(sessionId);
+      if (!ref.mounted || !state.hasValue) return;
+      state = AsyncData(_view.copyWith(detail: detail));
+    } on ApiException {
+      // The stale view is still truthful about what it shows.
+    }
+  }
 }
 
 final sessionControllerProvider = AsyncNotifierProvider.autoDispose.family<SessionController, SessionView, String>(
@@ -163,4 +175,9 @@ final sessionControllerProvider = AsyncNotifierProvider.autoDispose.family<Sessi
 
 final sessionImageProvider = FutureProvider.autoDispose.family<Uint8List, String>((ref, id) {
   return ref.watch(sessionRepositoryProvider).image(id);
+});
+
+/// Small archive thumbnail (`variant=thumb`); the stage keeps the preview.
+final sessionThumbProvider = FutureProvider.autoDispose.family<Uint8List, String>((ref, id) {
+  return ref.watch(sessionRepositoryProvider).thumb(id);
 });

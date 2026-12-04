@@ -18,28 +18,57 @@ TextDirection directionFor(String language) => language == 'ar' ? TextDirection.
 
 /// One printed exchange: a question and its answer (or failure / pending).
 class InterviewEntry {
-  const InterviewEntry({required this.index, required this.question, this.answer, this.pending = false});
+  const InterviewEntry({
+    required this.index,
+    required this.question,
+    this.answer,
+    this.pending = false,
+    this.questionId,
+  });
 
   final int index;
   final String question;
   final Message? answer;
   final bool pending;
+
+  /// Id of the stored question message, when there is one.
+  final String? questionId;
+
+  /// Asked of the agent rather than in plain Q&A.
+  bool get isAgent => answer?.isAgent ?? false;
 }
 
 /// Pairs messages (oldest → newest) into entries and appends a pending one.
-List<InterviewEntry> buildInterview(List<Message> messages, {String? pendingQuestion}) {
+/// Messages in [exclude] are skipped (e.g. a run still shown live).
+List<InterviewEntry> buildInterview(
+  List<Message> messages, {
+  String? pendingQuestion,
+  Set<String> exclude = const {},
+}) {
   final out = <InterviewEntry>[];
-  String? openQuestion;
+  Message? openQuestion;
   for (final m in messages) {
+    if (exclude.contains(m.id)) continue;
     if (m.role == MessageRole.user) {
-      if (openQuestion != null) out.add(InterviewEntry(index: out.length + 1, question: openQuestion));
-      openQuestion = m.content;
+      if (openQuestion != null) {
+        out.add(InterviewEntry(index: out.length + 1, question: openQuestion.content, questionId: openQuestion.id));
+      }
+      openQuestion = m;
     } else {
-      out.add(InterviewEntry(index: out.length + 1, question: openQuestion ?? '', answer: m));
+      out.add(
+        InterviewEntry(
+          index: out.length + 1,
+          question: openQuestion?.content ?? '',
+          questionId: openQuestion?.id,
+          answer: m,
+        ),
+      );
       openQuestion = null;
     }
   }
-  if (openQuestion != null) out.add(InterviewEntry(index: out.length + 1, question: openQuestion));
+  if (openQuestion != null) {
+    out.add(InterviewEntry(index: out.length + 1, question: openQuestion.content, questionId: openQuestion.id));
+  }
   if (pendingQuestion != null) {
     out.add(InterviewEntry(index: out.length + 1, question: pendingQuestion, pending: true));
   }
@@ -50,33 +79,64 @@ List<InterviewEntry> buildInterview(List<Message> messages, {String? pendingQues
 /// display serif with a running `Q1` index in the margin; the machine voice
 /// in reading sans, marked by the iris glyph and followed by provenance.
 class InterviewThread extends StatelessWidget {
-  const InterviewThread({super.key, required this.entries, required this.onRetry, required this.origin});
+  const InterviewThread({
+    super.key,
+    required this.entries,
+    required this.onRetry,
+    required this.origin,
+    this.onRetryAgent,
+    this.agentTrace,
+    this.agentFooter,
+    this.showEmpty = true,
+  });
 
   final List<InterviewEntry> entries;
   final ValueChanged<String> onRetry;
   final String origin;
+
+  /// Retry for a failed *agent* answer (re-runs the task as an agent run).
+  final ValueChanged<String>? onRetryAgent;
+
+  /// Printed between an agent task and its answer (the step trace).
+  final Widget? Function(BuildContext context, InterviewEntry entry)? agentTrace;
+
+  /// Replaces the provenance line under an agent answer (stamp + log).
+  final Widget Function(BuildContext context, InterviewEntry entry)? agentFooter;
+
+  /// Show the "no questions yet" line when there are no entries.
+  final bool showEmpty;
 
   @override
   Widget build(BuildContext context) {
     final ava = AvaTheme.of(context);
     final l = context.l10n;
     if (entries.isEmpty) {
+      if (!showEmpty) return const SizedBox.shrink();
       return Text(l.interviewEmpty, style: ava.text.body.copyWith(color: ava.palette.textSecondary));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [for (final e in entries) _Entry(entry: e, onRetry: onRetry, origin: origin)],
+      children: [for (final e in entries) _Entry(entry: e, thread: this)],
     );
   }
 }
 
-const double _margin = 44;
+/// Width of the interview's margin column (indices, iris glyph, trace rail).
+const double kInterviewMargin = 44;
+const double _margin = kInterviewMargin;
 
 class _Entry extends StatelessWidget {
-  const _Entry({required this.entry, required this.onRetry, required this.origin});
+  const _Entry({required this.entry, required this.thread});
   final InterviewEntry entry;
-  final ValueChanged<String> onRetry;
-  final String origin;
+  final InterviewThread thread;
+
+  String get origin => thread.origin;
+
+  void onRetry(String question) {
+    final agentRetry = thread.onRetryAgent;
+    if (entry.isAgent && agentRetry != null) return agentRetry(question);
+    thread.onRetry(question);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -119,6 +179,7 @@ class _Entry extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AvaSpace.s4),
+          if (entry.isAgent) ?thread.agentTrace?.call(context, entry),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -176,6 +237,10 @@ class _Entry extends StatelessWidget {
               glyph: AvaGlyphKind.retry,
               onPressed: () => onRetry(entry.question),
             ),
+            if (entry.isAgent && thread.agentFooter != null) ...[
+              const SizedBox(height: AvaSpace.s2),
+              thread.agentFooter!(context, entry),
+            ],
           ],
         ),
       );
@@ -188,7 +253,10 @@ class _Entry extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(answer.content, textDirection: directionFor(aLang), style: ava.forContent(aLang).bodyL),
-          if (answer.provider != null) ...[
+          if (entry.isAgent && thread.agentFooter != null) ...[
+            const SizedBox(height: AvaSpace.s3),
+            thread.agentFooter!(context, entry),
+          ] else if (answer.provider != null) ...[
             const SizedBox(height: AvaSpace.s3),
             ProvenanceLine(provider: answer.provider!, at: answer.createdAt),
           ],

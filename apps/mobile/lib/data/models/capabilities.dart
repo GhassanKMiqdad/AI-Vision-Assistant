@@ -97,13 +97,21 @@ class UploadLimits {
 }
 
 class Capabilities {
-  const Capabilities({required this.vision, required this.ocr, required this.detection, required this.limits});
+  const Capabilities({
+    required this.vision,
+    required this.ocr,
+    required this.detection,
+    required this.limits,
+    this.agent = ProviderStatus.none,
+  });
 
   factory Capabilities.fromJson(Json json) => Capabilities(
     vision: ProviderStatus.fromJson(asJson(json['vision'])),
     ocr: ProviderStatus.fromJson(asJson(json['ocr'])),
     detection: json['detection'] == null ? ProviderStatus.none : ProviderStatus.fromJson(asJson(json['detection'])),
     limits: UploadLimits.fromJson(asJson(json['limits'])),
+    // v1.1; older servers omit it, which means "no agent".
+    agent: json['agent'] == null ? ProviderStatus.none : ProviderStatus.fromJson(asJson(json['agent'])),
   );
 
   final ProviderStatus vision;
@@ -111,10 +119,16 @@ class Capabilities {
   final ProviderStatus detection;
   final UploadLimits limits;
 
+  /// Tool-using agent model; `unavailable` until a local model is configured.
+  final ProviderStatus agent;
+
+  bool get agentAvailable => agent.mode == ProviderMode.live || agent.mode == ProviderMode.demo;
+
   Json toJson() => {
     'vision': vision.toJson(),
     'ocr': ocr.toJson(),
     'detection': detection.toJson(),
+    'agent': agent.toJson(),
     'limits': limits.toJson(),
   };
 }

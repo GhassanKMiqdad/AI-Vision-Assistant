@@ -404,5 +404,153 @@
         "type": "int"
       }
     }
-  }
+  },
+  "modeAsk": "Ask",
+  "modeAgent": "Agent",
+  "composerModeLabel": "Composer mode",
+  "agentUnavailable": "The agent needs a local model, and this server has none configured. Questions still work.",
+  "agentUnavailableShort": "Unavailable",
+  "agentAllowWrite": "Allow changes (tags & title)",
+  "agentAllowWriteHint": "When on, the agent may set tags and rename this session during the next run.",
+  "agentComposerHint": "Give the agent a task",
+  "agentStart": "Start the agent",
+  "agentStop": "Stop the agent",
+  "agentStopShort": "Stop",
+  "agentStopped": "Agent stopped.",
+  "agentTraceTitle": "Agent trace",
+  "agentToolsCount": "{count, plural, =0{no tools} =1{1 tool} other{{count} tools}}",
+  "@agentToolsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentWaitingModel": "Waiting for the model",
+  "agentStatusRunning": "running",
+  "agentStatusDone": "done",
+  "agentStatusError": "failed",
+  "agentDuplicate": "Repeated call",
+  "agentStepSemantics": "Step {n}: {label}, {status}",
+  "@agentStepSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSeconds": "{value} seconds",
+  "@agentSeconds": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "agentToolReadText": "Reading text",
+  "agentToolExtractFields": "Extracting fields",
+  "agentToolDescribeImage": "Describing the image",
+  "agentToolZoomAndRead": "Zooming in to read",
+  "agentToolMeasureImage": "Measuring the image",
+  "agentToolSearchArchive": "Searching the archive",
+  "agentToolGetSessionText": "Opening a saved session",
+  "agentToolCompareDocuments": "Comparing documents",
+  "agentToolCompute": "Calculating",
+  "agentToolSetTags": "Setting tags",
+  "agentToolRenameSession": "Renaming the session",
+  "agentToolOther": "Using {name}",
+  "@agentToolOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentPermRead": "Read",
+  "agentPermAnalyze": "Analyze",
+  "agentPermWrite": "Change",
+  "agentPermissionsSemantics": "Agent permissions: {list}",
+  "@agentPermissionsSemantics": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "agentStarted": "Agent started: {task}",
+  "@agentStarted": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "agentAnswerReady": "Agent answer ready",
+  "agentFailed": "The agent couldn’t finish: {reason}",
+  "@agentFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "agentStepLimit": "Stopped at the step limit, so this answer may be partial.",
+  "agentStamp": "Agent",
+  "agentStampSemantics": "Agent answer by {model}, {tools}",
+  "@agentStampSemantics": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "agentLog": "Execution log",
+  "agentLogLoading": "Loading the execution log…",
+  "agentLogFailed": "Couldn’t load the execution log.",
+  "agentLogMissing": "No execution log is stored for this answer.",
+  "agentLogTask": "Task",
+  "agentLogStatus": "Status",
+  "agentLogModel": "Model",
+  "agentLogPermissions": "Permissions",
+  "agentLogSteps": "Steps",
+  "agentLogDuration": "Duration",
+  "agentLogEntries": "Log",
+  "agentLogModelReply": "Model turn",
+  "agentLogToolCall": "Tool call",
+  "agentLogToolResult": "Tool result",
+  "agentLogToolError": "Tool error",
+  "agentLogFinal": "Answer",
+  "agentLogError": "Run failed",
+  "agentRunCompleted": "Completed",
+  "agentRunStepLimit": "Step limit reached",
+  "agentRunFailed": "Failed",
+  "agentRunRunning": "Running",
+  "close": "Close",
+  "errConnectionLost": "The connection was lost before the agent finished, so the run may be incomplete.",
+  "toolExport": "Export",
+  "exportTitle": "Export this plate",
+  "exportBody": "The server prepares a file of this reading and its interview, which you can then save or share.",
+  "exportTxt": "Plain text",
+  "exportMd": "Markdown",
+  "exportJson": "Structured data",
+  "exportPreparing": "Preparing the file…",
+  "exportFailed": "Export failed: {reason}",
+  "@exportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "actionDocument": "Choose a document",
+  "actionDocumentHint": "Opens the file picker for a PDF or an image"
 }

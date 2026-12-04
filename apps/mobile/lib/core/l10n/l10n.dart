@@ -68,6 +68,8 @@ String describeApiError(
       return l.errNetwork(origin);
     case ApiErrorCode.timeout:
       return l.errTimeout;
+    case ApiErrorCode.connectionLost:
+      return l.errConnectionLost;
     case ApiErrorCode.unauthorized:
       return credentials ? l.errBadCredentials : l.errSessionExpired;
     case ApiErrorCode.conflict:

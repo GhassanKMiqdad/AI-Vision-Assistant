@@ -39,7 +39,7 @@ class _FakeSource implements ImageSourceService {
   _FakeSource(this.image);
   final PickedImage? image;
   @override
-  Future<PickedImage?> pick(CaptureSource source) async => image;
+  Future<PickedImage?> pick(CaptureSource source, {int? maxBytes}) async => image;
 }
 
 IrisState sessionIris(WidgetTester t) => t.widget<IrisView>(find.byKey(const ValueKey('session-iris'))).state;

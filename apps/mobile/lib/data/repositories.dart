@@ -1,6 +1,8 @@
 import 'dart:collection';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart' show CancelToken;
+
 import 'api/api_client.dart';
 import 'models/models.dart';
 
@@ -63,7 +65,9 @@ class SessionRepository {
   final ApiClient _api;
 
   static const int _cacheSize = 40;
+  static const int _thumbCacheSize = 120;
   final LinkedHashMap<String, Uint8List> _images = LinkedHashMap();
+  final LinkedHashMap<String, Uint8List> _thumbs = LinkedHashMap();
 
   Uint8List? cachedImage(String sessionId) {
     final hit = _images.remove(sessionId);
@@ -84,6 +88,24 @@ class SessionRepository {
     if (hit != null) return hit;
     final bytes = await _api.sessionImage(sessionId);
     cacheImage(sessionId, bytes);
+    return bytes;
+  }
+
+  /// Archive thumbnail (`variant=thumb`, JPEG ≤320 px). A preview already in
+  /// memory is reused instead of fetching a smaller copy of the same image.
+  Future<Uint8List> thumb(String sessionId) async {
+    final full = cachedImage(sessionId);
+    if (full != null) return full;
+    final hit = _thumbs.remove(sessionId);
+    if (hit != null) {
+      _thumbs[sessionId] = hit;
+      return hit;
+    }
+    final bytes = await _api.sessionImage(sessionId, variant: 'thumb');
+    _thumbs[sessionId] = bytes;
+    while (_thumbs.length > _thumbCacheSize) {
+      _thumbs.remove(_thumbs.keys.first);
+    }
     return bytes;
   }
 
@@ -117,11 +139,46 @@ class SessionRepository {
   Future<void> delete(String id) async {
     await _api.deleteSession(id);
     _images.remove(id);
+    _thumbs.remove(id);
   }
+
+  Future<ExportedFile> export(String id, ExportFormat format, {String? analysisId}) =>
+      _api.exportSession(id, format, analysisId: analysisId);
 
   Future<Analysis> analyse(String id, AnalysisKind kind, AvaLanguage language) =>
       _api.createAnalysis(id, kind, language: language);
 
   Future<MessageExchange> ask(String id, String content, AvaLanguage language) =>
       _api.createMessage(id, content, language: language);
+}
+
+/// Agent runs (v1.1): streaming run, recent runs, execution log.
+class AgentRepository {
+  AgentRepository(this._api);
+  final ApiClient _api;
+
+  Stream<AgentEvent> run(
+    String sessionId, {
+    required String task,
+    required AvaLanguage language,
+    required bool allowWrite,
+    CancelToken? cancelToken,
+  }) => _api.runAgent(
+    sessionId,
+    CreateAgentRunRequest(task: task, language: language, allowWrite: allowWrite),
+    cancelToken: cancelToken,
+  );
+
+  Future<List<AgentRun>> list(String sessionId) => _api.listAgentRuns(sessionId);
+
+  Future<AgentRunDetail> detail(String sessionId, String runId) => _api.getAgentRun(sessionId, runId);
+
+  /// The run that produced an assistant message (matched via the list).
+  Future<AgentRun?> runForMessage(String sessionId, String assistantMessageId) async {
+    final runs = await list(sessionId);
+    for (final r in runs) {
+      if (r.assistantMessageId == assistantMessageId) return r;
+    }
+    return null;
+  }
 }

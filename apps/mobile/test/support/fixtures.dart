@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 // Contract-shaped JSON fixtures (API v1) used across unit, widget and golden
 // tests. Boxes match the synthetic still life in test/fixtures/.
 
@@ -19,7 +21,14 @@ Map<String, dynamic> authJson({String access = 'access-1', String refresh = 'ref
   'expires_in': 900,
 };
 
-Map<String, dynamic> capabilitiesJson({String visionMode = 'live'}) => {
+Map<String, dynamic> capabilitiesJson({String visionMode = 'live', String agentMode = 'unavailable'}) => {
+  'agent': {
+    'provider': agentMode == 'unavailable' ? 'none' : 'ollama',
+    'model': agentMode == 'unavailable' ? null : 'qwen2.5:7b',
+    'mode': agentMode,
+    'languages': agentMode == 'unavailable' ? <String>[] : ['ar', 'en'],
+    'note': agentMode == 'unavailable' ? 'Set AVA_AGENT_MODEL to enable the agent.' : null,
+  },
   'vision': {
     'provider': visionMode == 'live' ? 'ollama' : 'basic',
     'model': visionMode == 'live' ? 'qwen2.5vl:7b' : null,
@@ -249,4 +258,165 @@ Map<String, dynamic> summaryJson(int i, {bool pinned = false, String? title, Str
   'message_count': i % 4,
   'created_at': '2026-11-2${i % 8}T09:00:00Z',
   'updated_at': '2026-11-2${i % 8}T10:1${i % 6}:00Z',
+};
+
+// ---- agent (v1.1) ---------------------------------------------------------------
+
+const agentRunId = '9c1e7a52-4b0d-4f3a-a7c2-5e8f1d2b6a90';
+const agentUserMessageId = 'a1000000-0000-4000-8000-000000000001';
+const agentAnswerId = 'a1000000-0000-4000-8000-000000000002';
+
+Map<String, dynamic> agentRunJson({
+  String status = 'running',
+  String language = 'en',
+  bool allowWrite = true,
+  String? answer,
+  Map<String, dynamic>? error,
+  int steps = 0,
+  int tools = 0,
+  int? durationMs,
+  String? assistantMessageId,
+}) => {
+  'id': agentRunId,
+  'session_id': sessionId,
+  'task': agentTask(language),
+  'language': language,
+  'status': status,
+  'provider': 'ollama',
+  'model': 'qwen2.5:7b',
+  'mode': 'live',
+  'permissions': ['analyze', 'read', if (allowWrite) 'write'],
+  'answer': answer,
+  'error': error,
+  'step_count': steps,
+  'tool_call_count': tools,
+  'user_message_id': agentUserMessageId,
+  'assistant_message_id': assistantMessageId,
+  'duration_ms': durationMs,
+  'created_at': '2026-11-28T09:50:00Z',
+  'completed_at': status == 'running' ? null : '2026-11-28T09:50:06Z',
+};
+
+String agentTask(String language) => language == 'ar'
+    ? 'اقرأ السطر الأول في الدفتر، ثم أضف وسومًا مناسبة لهذه اللوحة.'
+    : 'Read the first line in the notebook, then tag this plate.';
+
+String agentAnswer(String language) => language == 'ar'
+    ? 'السطر الأول في الدفتر: «الاثنين — الاتصال بصانع الإطارات». أضفت الوسمين #مكتب و#دفتر. لم أستطع وصف المشهد نفسه لأنه لا يوجد نموذج رؤية مهيّأ.'
+    : 'The notebook’s first line reads “Monday — call the framer”. I tagged this plate #desk and #notebook. I couldn’t describe the scene itself: no vision model is configured.';
+
+Map<String, dynamic> agentAnswerMessageJson({String language = 'en', bool failed = false}) => messageJson(
+  id: agentAnswerId,
+  role: 'assistant',
+  content: failed
+      ? (language == 'ar' ? 'تعذّر على الوكيل إكمال هذا الطلب.' : 'The agent could not finish this request.')
+      : agentAnswer(language),
+  status: failed ? 'failed' : 'completed',
+  provider: {'provider': 'agent', 'model': 'qwen2.5:7b', 'mode': 'live'},
+  error: failed ? {'code': 'provider_error', 'message': 'The model returned malformed output.', 'details': null, 'request_id': null} : null,
+);
+
+Map<String, dynamic> agentTaskMessageJson({String language = 'en'}) =>
+    messageJson(id: agentUserMessageId, role: 'user', content: agentTask(language));
+
+/// One SSE frame as the server writes it.
+String sse(String event, Map<String, dynamic> data) => 'event: $event\ndata: ${jsonEncode(data)}\n\n';
+
+/// The steps of the scripted run, in server order (no terminal event).
+List<String> agentScriptFrames({String language = 'en', bool withError = true}) {
+  final ar = language == 'ar';
+  return [
+    sse('run_started', {'run': agentRunJson(language: language), 'user_message': agentTaskMessageJson(language: language)}),
+    ': keep-alive\n\n',
+    sse('model_reply', {'step': 1, 'tool_calls': ['read_text', 'zoom_and_read'], 'content': ''}),
+    sse('tool_call', {'step': 1, 'id': 'c1', 'name': 'read_text', 'arguments': <String, dynamic>{}}),
+    sse('tool_result', {
+      'step': 1,
+      'id': 'c1',
+      'name': 'read_text',
+      'preview': ar ? '3 أسطر · «الاثنين — الاتصال بصانع الإطارات» …' : '3 lines · “Monday — call the framer” · “Fri: order paper” …',
+      'duplicate': false,
+      'duration_ms': 812,
+    }),
+    sse('tool_call', {
+      'step': 1,
+      'id': 'c2',
+      'name': 'zoom_and_read',
+      'arguments': {'x': 0.467, 'y': 0.206, 'w': 0.417, 'h': 0.2},
+    }),
+    sse('tool_result', {
+      'step': 1,
+      'id': 'c2',
+      'name': 'zoom_and_read',
+      'preview': ar ? '«الاثنين — الاتصال بصانع الإطارات»' : '“Monday — call the framer”',
+      'duplicate': false,
+      'duration_ms': 1430,
+    }),
+    sse('model_reply', {'step': 2, 'tool_calls': ['describe_image', 'set_tags'], 'content': ''}),
+    sse('tool_call', {'step': 2, 'id': 'c3', 'name': 'describe_image', 'arguments': <String, dynamic>{}}),
+    if (withError)
+      sse('tool_error', {
+        'step': 2,
+        'id': 'c3',
+        'name': 'describe_image',
+        'code': 'provider_unavailable',
+        'message': ar ? 'لا يوجد نموذج رؤية مهيّأ.' : 'No vision model is configured.',
+        'duration_ms': 34,
+      })
+    else
+      sse('tool_result', {'step': 2, 'id': 'c3', 'name': 'describe_image', 'preview': 'A desk.', 'duplicate': false, 'duration_ms': 34}),
+    sse('tool_call', {
+      'step': 2,
+      'id': 'c4',
+      'name': 'set_tags',
+      'arguments': {
+        'tags': ar ? ['مكتب', 'دفتر'] : ['desk', 'notebook'],
+      },
+    }),
+  ];
+}
+
+/// Frames that finish the script after [agentScriptFrames].
+List<String> agentFinishFrames({String language = 'en'}) => [
+  sse('tool_result', {
+    'step': 2,
+    'id': 'c4',
+    'name': 'set_tags',
+    'preview': language == 'ar' ? '{"tags": ["مكتب", "دفتر"]}' : '{"tags": ["desk", "notebook"]}',
+    'duplicate': false,
+    'duration_ms': 21,
+  }),
+  sse('model_reply', {'step': 3, 'tool_calls': <String>[], 'content': agentAnswer(language)}),
+  sse('final', {
+    'run': agentRunJson(
+      language: language,
+      status: 'completed',
+      answer: agentAnswer(language),
+      steps: 3,
+      tools: 4,
+      durationMs: 6240,
+      assistantMessageId: agentAnswerId,
+    ),
+    'assistant_message': agentAnswerMessageJson(language: language),
+  }),
+];
+
+Map<String, dynamic> agentRunDetailJson({String language = 'en'}) => {
+  ...agentRunJson(
+    language: language,
+    status: 'completed',
+    answer: agentAnswer(language),
+    steps: 3,
+    tools: 4,
+    durationMs: 6240,
+    assistantMessageId: agentAnswerId,
+  ),
+  'steps': [
+    {'seq': 1, 'step': 1, 'type': 'model_reply', 'tool': null, 'data': {'content': '', 'tool_calls': ['read_text']}, 'duration_ms': 2100, 'created_at': '2026-11-28T09:50:02Z'},
+    {'seq': 2, 'step': 1, 'type': 'tool_call', 'tool': 'read_text', 'data': {'id': 'c1', 'name': 'read_text', 'arguments': <String, dynamic>{}}, 'duration_ms': null, 'created_at': '2026-11-28T09:50:02Z'},
+    {'seq': 3, 'step': 1, 'type': 'tool_result', 'tool': 'read_text', 'data': {'id': 'c1', 'name': 'read_text', 'observation': '3 lines', 'duplicate': false}, 'duration_ms': 812, 'created_at': '2026-11-28T09:50:03Z'},
+    {'seq': 4, 'step': 2, 'type': 'tool_call', 'tool': 'describe_image', 'data': {'id': 'c3', 'name': 'describe_image', 'arguments': <String, dynamic>{}}, 'duration_ms': null, 'created_at': '2026-11-28T09:50:04Z'},
+    {'seq': 5, 'step': 2, 'type': 'tool_error', 'tool': 'describe_image', 'data': {'id': 'c3', 'name': 'describe_image', 'code': 'provider_unavailable', 'message': 'No vision model is configured.'}, 'duration_ms': 34, 'created_at': '2026-11-28T09:50:04Z'},
+    {'seq': 6, 'step': 3, 'type': 'final', 'tool': null, 'data': {'answer': agentAnswer(language)}, 'duration_ms': null, 'created_at': '2026-11-28T09:50:06Z'},
+  ],
 };

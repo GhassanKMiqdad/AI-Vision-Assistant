@@ -74,7 +74,7 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     state = WorkspaceState(phase: WorkspacePhase.picking, lastSource: source);
     PickedImage? picked;
     try {
-      picked = await ref.read(imageSourceProvider).pick(source);
+      picked = await ref.read(imageSourceProvider).pick(source, maxBytes: ref.read(uploadLimitsProvider).maxUploadBytes);
     } on PlatformException catch (e) {
       final permission = e.code.contains('denied') || e.code.contains('access');
       state = WorkspaceState(

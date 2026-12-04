@@ -44,6 +44,11 @@ class Message {
 
   bool get isFailed => status == AnalysisStatus.failed;
 
+  /// Task/answer stored by an agent run (assistant `provider.provider == "agent"`).
+  bool get isAgent => provider?.provider == agentProvider;
+
+  static const String agentProvider = 'agent';
+
   Json toJson() => {
     'id': id,
     'session_id': sessionId,
