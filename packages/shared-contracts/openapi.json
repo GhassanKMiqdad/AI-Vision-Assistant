@@ -575,6 +575,20 @@
             "title": "Text Blocks",
             "type": "array"
           },
+          "text_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Text Pages",
+            "type": "array"
+          },
+          "visual_pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Visual Pages",
+            "type": "array"
+          },
           "warnings": {
             "items": {
               "type": "string"
@@ -1317,6 +1331,18 @@
               }
             ]
           },
+          "grounding_analysis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grounding Analysis Id"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1887,6 +1913,12 @@
           "line_index": {
             "minimum": 0.0,
             "title": "Line Index",
+            "type": "integer"
+          },
+          "page": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Page",
             "type": "integer"
           },
           "text": {
@@ -3746,6 +3778,122 @@
           }
         ],
         "summary": "Ask a question about the session's image",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/v1/sessions/{session_id}/pages/{page}/image": {
+      "get": {
+        "description": "For PDFs: every rendered page. `thumb` is ≤ 320 px (created on first request). Text-block boxes with `page = n` are relative to this image. Images have 1 page.",
+        "operationId": "get_page_image_api_v1_sessions__session_id__pages__page__image_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variant",
+            "required": false,
+            "schema": {
+              "default": "preview",
+              "enum": [
+                "preview",
+                "thumb"
+              ],
+              "title": "Variant",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {}
+            },
+            "description": "Page image"
+          },
+          "304": {
+            "description": "Not modified (ETag)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing, invalid or expired credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CSRF header missing"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource missing or not owned by the caller"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`validation_error` (details: [{loc, msg}]) or `invalid_image`"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "incomplete_media: stored pages of the document are missing (or an unexpected error)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          },
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "summary": "Image of one document page (1-based; page 1 is the session preview)",
         "tags": [
           "sessions"
         ]

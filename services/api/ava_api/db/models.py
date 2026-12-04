@@ -173,6 +173,9 @@ class Message(Base):
     status: Mapped[str] = mapped_column(String(16))
     error: Mapped[dict[str, Any] | None] = mapped_column(JSONType)
     duration_ms: Mapped[int | None] = mapped_column(Integer)
+    # The completed analysis whose summary/text grounded this answer (assistant only).
+    # Set by the server from what it actually sent to the model; never inferred later.
+    grounding_analysis_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     session: Mapped[Session] = relationship(back_populates="messages")

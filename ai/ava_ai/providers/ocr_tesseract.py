@@ -627,14 +627,17 @@ class TesseractOCR:
         for index, page_bytes in enumerate(pages):
             native = page_native_text(image, index)
             if native is not None and native_text_sufficient(native, open_image(page_bytes)):
-                page_blocks = native_text_blocks(native, first_index=len(blocks))
+                page_blocks = [
+                    b.model_copy(update={"page": index + 1})
+                    for b in native_text_blocks(native, first_index=len(blocks))
+                ]
                 blocks.extend(page_blocks)
                 page_reports.append(OCRPage(index, "native_text", len(page_blocks), None))
                 if page_blocks:
                     chunks.append("\n".join(b.text for b in page_blocks))
                 continue
             page_blocks, separators = await self._ocr_page(
-                page_bytes, langs=langs, first_index=len(blocks), with_boxes=index == 0
+                page_bytes, langs=langs, first_index=len(blocks), with_boxes=True
             )
             source = "ocr"
             if native is not None:  # sparse/hybrid text layer: OCR is primary, add what it missed
@@ -646,6 +649,7 @@ class TesseractOCR:
                     )
                     separators = [*separators, *([True] + [False] * (len(added) - 1))]
                     page_blocks = [*page_blocks, *added]
+            page_blocks = [b.model_copy(update={"page": index + 1}) for b in page_blocks]
             blocks.extend(page_blocks)
             confs = [b.confidence for b in page_blocks if b.confidence is not None]
             ocr_confidences.extend(confs)

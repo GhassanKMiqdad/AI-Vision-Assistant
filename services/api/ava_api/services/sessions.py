@@ -391,6 +391,34 @@ async def read_variant(
         raise NotFound("Image not found") from exc
 
 
+def page_thumb_key(row: m.Session, page_number: int) -> str:
+    return f"{row.storage_prefix}/pages/{page_number:04d}.thumb.jpg"
+
+
+async def read_page(
+    storage: Storage, row: m.Session, page: int, variant: Literal["preview", "thumb"]
+) -> tuple[bytes, str]:
+    """Image of one document page (1-based). Page 1 is the session preview."""
+    if page < 1 or page > (row.page_count or 1):
+        raise NotFound("Page not found")
+    if page == 1:
+        return await read_variant(storage, row, variant)
+    try:
+        if variant == "preview":
+            return await storage.get(page_key(row, page)), "image/jpeg"
+        try:
+            return await storage.get(page_thumb_key(row, page)), "image/jpeg"
+        except ObjectNotFound:
+            data = await asyncio.to_thread(_make_thumb, await storage.get(page_key(row, page)))
+            await storage.put(page_thumb_key(row, page), data, content_type="image/jpeg")
+            return data, "image/jpeg"
+    except ObjectNotFound as exc:
+        log.error("session_page_missing", extra={"session_id": str(row.id), "page": page})
+        raise IncompleteMedia(
+            details={"missing_pages": [page], "page_count": row.page_count}
+        ) from exc
+
+
 async def load_prepared_image(storage: Storage, row: m.Session) -> PreparedImage:
     """Rebuild the engine input from stored derivatives (preview + PDF pages/text)."""
     try:

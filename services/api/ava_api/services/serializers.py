@@ -42,6 +42,7 @@ def message_out(row: m.Message) -> s.Message:
         provider=provider,
         status=row.status,  # type: ignore[arg-type]
         error=ErrorBody.model_validate(row.error) if row.error is not None else None,
+        grounding_analysis_id=row.grounding_analysis_id,
         created_at=row.created_at,
     )
 

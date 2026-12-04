@@ -118,6 +118,8 @@ class Message(APIModel):
     provider: ProviderRef | None
     status: Literal["completed", "failed"]
     error: ErrorBody | None
+    # Assistant answers: the analysis whose summary/text was given to the model.
+    grounding_analysis_id: uuid.UUID | None = None
     created_at: UTCTimestamp
 
 

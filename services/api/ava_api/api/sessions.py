@@ -5,7 +5,18 @@ from __future__ import annotations
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Path,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 
 from ava_ai.contracts import AnalysisEngine
 from ava_api.deps import DB, CurrentUser, SettingsDep, StorageDep, limit_ai, limit_uploads
@@ -171,6 +182,42 @@ async def get_image(
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     data, mime = await svc.read_variant(storage, row, variant)
+    return Response(content=data, media_type=mime, headers=headers)
+
+
+@router.get(
+    "/{session_id}/pages/{page}/image",
+    summary="Image of one document page (1-based; page 1 is the session preview)",
+    description=(
+        "For PDFs: every rendered page. `thumb` is ≤ 320 px (created on first request). "
+        "Text-block boxes with `page = n` are relative to this image. Images have 1 page."
+    ),
+    response_class=Response,
+    responses={
+        200: {"content": {"image/jpeg": {}}, "description": "Page image"},
+        304: {"description": "Not modified (ETag)"},
+        **responses(404, 500),
+    },
+)
+async def get_page_image(
+    session_id: uuid.UUID,
+    page: Annotated[int, Path(ge=1, le=1000)],
+    request: Request,
+    user: CurrentUser,
+    db: DB,
+    storage: StorageDep,
+    variant: Literal["preview", "thumb"] = "preview",
+) -> Response:
+    row = await svc.get_owned(db, user, session_id)
+    etag = f'"{row.sha256[:32]}-p{page}-{variant}"'
+    headers = {
+        "Cache-Control": "private, max-age=300",
+        "ETag": etag,
+        "Vary": "Authorization, Cookie",
+    }
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    data, mime = await svc.read_page(storage, row, page, variant)
     return Response(content=data, media_type=mime, headers=headers)
 
 

@@ -80,6 +80,10 @@ def _ocr_warnings(ocr: OCRResult, language: Language) -> list[str]:
     return []
 
 
+def _text_pages(ocr: OCRResult | None) -> list[int]:
+    return [p.index + 1 for p in ocr.pages] if ocr else []
+
+
 def _native_notes(ocr: OCRResult, language: Language) -> list[str]:
     notes = [t("note.native_text", language, page=i + 1) for i in ocr.native_pages]
     notes += [
@@ -277,6 +281,9 @@ class Orchestrator:
                 )
         if m.sharpness is None:
             quality.notes.append(t("note.sharpness_unmeasured", language))
+        n_pages = 1 + len(image.extra_pages)
+        if mode == "live" and n_pages > 1:
+            warnings.append(t("warn.visual_scope", language, pages=n_pages))
         result = AnalysisResult(
             summary=desc.summary,
             objects=desc.objects,
@@ -286,6 +293,9 @@ class Orchestrator:
             measurements=m,
             quality=quality,
             warnings=warnings,
+            # Vision providers receive only the first page's image (PreparedImage.data).
+            visual_pages=[1] if mode == "live" else [],
+            text_pages=_text_pages(ocr),
         )
         return result, ref
 
@@ -311,6 +321,7 @@ class Orchestrator:
             summary=summary,
             text_blocks=ocr.text_blocks,
             full_text=ocr.full_text,
+            text_pages=_text_pages(ocr),
             measurements=m,
             quality=quality,
             warnings=warnings,
@@ -361,6 +372,7 @@ class Orchestrator:
             summary=summary,
             text_blocks=ocr.text_blocks,
             full_text=ocr.full_text,
+            text_pages=_text_pages(ocr),
             document=doc,
             measurements=m,
             quality=quality,

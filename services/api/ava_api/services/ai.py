@@ -181,7 +181,9 @@ async def run_analysis(
     return row
 
 
-async def _answer_context(db: AsyncSession, session: m.Session, before: m.Message) -> AnswerContext:
+async def _answer_context(
+    db: AsyncSession, session: m.Session, before: m.Message
+) -> tuple[AnswerContext, m.Analysis | None]:
     latest = await db.scalar(
         select(m.Analysis)
         .where(m.Analysis.session_id == session.id, m.Analysis.status == "completed")
@@ -209,12 +211,13 @@ async def _answer_context(db: AsyncSession, session: m.Session, before: m.Messag
         raw = latest.result.get("measurements")
         if raw:
             measurements = ImageMeasurements.model_validate(raw)
-    return AnswerContext(
+    context = AnswerContext(
         summary=latest.summary_text if latest else None,
         full_text=latest.full_text if latest else None,
         measurements=measurements,
         history=history,
     )
+    return context, latest
 
 
 async def send_message(
@@ -248,7 +251,7 @@ async def send_message(
     db.add(user_msg)
     await db.commit()  # the question is persisted before any model call
 
-    context = await _answer_context(db, session, user_msg)
+    context, grounding = await _answer_context(db, session, user_msg)
     image = await load_prepared_image(storage, session)
     started = time.perf_counter()
     try:
@@ -295,6 +298,7 @@ async def send_message(
             status="completed",
             error=None,
             duration_ms=outcome.duration_ms,
+            grounding_analysis_id=grounding.id if grounding is not None else None,
             created_at=_after(asked_at),
         )
         log.info(

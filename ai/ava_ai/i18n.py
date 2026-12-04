@@ -65,6 +65,10 @@ _MESSAGES: Final[dict[str, dict[Language, str]]] = {
         "ar": "تم العثور على الحقول بمطابقة الأنماط وقد تكون ناقصة أو غير دقيقة.",
     },
     # --- quality notes ---------------------------------------------------------
+    "warn.visual_scope": {
+        "en": "The vision model saw page 1 only; text from all {pages} pages was read.",
+        "ar": "رأى نموذج الرؤية الصفحة الأولى فقط؛ وقُرئ نص الصفحات كلها ({pages}).",
+    },
     "note.native_merged": {
         "en": "Page {page}: the PDF text layer covered only part of the page, so the page "
         "was read with OCR and the text-layer lines OCR missed were added.",

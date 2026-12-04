@@ -17,7 +17,12 @@ from ava_ai.providers.ocr_tesseract import (
 from .conftest import requires_arabic_render, requires_tesseract
 
 BODY = ["Quarterly maintenance report", "Pump station inspected on site", "Replace valve seal soon"]
-LONG_BODY = [*BODY, "Pressure readings were normal", "Next visit planned for March", "Signed by the field team"]
+LONG_BODY = [
+    *BODY,
+    "Pressure readings were normal",
+    "Next visit planned for March",
+    "Signed by the field team",
+]
 
 
 def _png(lines: list[str], kind: str = "latin") -> bytes:

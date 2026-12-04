@@ -263,6 +263,7 @@ ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
         415: "File type not accepted (magic-byte check)",
         422: "Validation error / invalid image",
         429: "Rate limited (see Retry-After)",
+        500: "incomplete_media: stored pages of the document are missing (or an unexpected error)",
         503: "AI capability unavailable",
     }.items()
 }

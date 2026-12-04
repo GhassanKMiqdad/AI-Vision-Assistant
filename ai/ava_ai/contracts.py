@@ -61,6 +61,8 @@ class TextBlock(_Model):
     box: Box | None = None
     language: Literal["ar", "en", "mixed"] | None = None
     line_index: int = Field(ge=0)
+    # 1-based page this line belongs to; `box` is relative to THAT page's image.
+    page: int = Field(default=1, ge=1)
 
 
 class DocumentField(_Model):
@@ -110,6 +112,10 @@ class AnalysisResult(_Model):
     measurements: ImageMeasurements
     quality: QualityReport = Field(default_factory=QualityReport)
     warnings: list[str] = Field(default_factory=list)
+    # Scope honesty for multi-page documents (1-based page numbers):
+    # pages whose IMAGE a vision model actually saw, and pages whose TEXT was read.
+    visual_pages: list[int] = Field(default_factory=list)
+    text_pages: list[int] = Field(default_factory=list)
 
 
 class ProviderRef(_Model):
