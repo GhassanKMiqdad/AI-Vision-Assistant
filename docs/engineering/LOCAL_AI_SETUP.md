@@ -132,6 +132,16 @@ This creates `ai/evaluation/agent_results/live.md` and `live.json`. The evaluati
 - uses the real API, tools, OCR and database;
 - applies a pass bar (`AVA_AGENT_EVAL_LIVE=1 pytest tests/agent_eval`) of **100% policy compliance** and **≥75% task success**.
 
+### Vision model (optional)
+
+After `ollama pull qwen2.5vl:7b` and `AVA_VISION_PROVIDER=ollama`, run:
+
+```bash
+.venv/bin/python -m ava_ai.evaluation.vlm --out ai/evaluation/vlm_results
+```
+
+This measures accuracy (Arabic and English), the unsupported-claim rate, latency, and error behaviour on synthetic scenes (AI_MODEL_EVALUATION.md §12).
+
 ## 6. If the model is too slow or too big
 
 | Option | Cost | Notes |

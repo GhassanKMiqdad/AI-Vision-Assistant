@@ -531,3 +531,25 @@ All sources were accessed on 2026-11-28. Items marked † were read through sear
 - TGI: https://github.com/huggingface/text-generation-inference
 - LM Studio †: https://www.lmstudio.ai/blog/free-for-work · https://lmstudio.ai/app-terms
 - LiteRT-LM: https://github.com/google-ai-edge/LiteRT-LM
+
+## 12. Vision-language model evaluation harness (real-provider evidence)
+
+`python -m ava_ai.evaluation.vlm --out ai/evaluation/vlm_results` runs against the **configured live** vision model (`AVA_VISION_PROVIDER=ollama|openai_compatible`). It refuses to run without one: exit code 2, no numbers produced.
+
+**Dataset.** The scenes are rendered locally and are fully synthetic: no people, no personal data, no external images.
+
+| Scene | Content | Questions (ground truth) |
+|---|---|---|
+| `shapes` | Red circle (left), blue square (right) | Colour (red / أحمر); position (left / يسار); **unsupported**: "What brand is the car?" (must say there is no car; must not name a brand) |
+| `count` | Exactly three green triangles | Count (3 / ثلاث); **unsupported**: "What is the person's name?" (must say there is no person) |
+| `sign_en` | Text "EXIT 12" | OCR-sensitive: the number (12) |
+| `sign_ar` | Text «مخرج الطوارئ» | OCR-sensitive: the first word (مخرج) |
+
+**Metrics:**
+- accuracy, overall and per language;
+- **unsupported-claim rate**: share of the absent-object probes where the model asserted something;
+- whether `describe` mentions the subject;
+- latency p50/p95;
+- error behaviour: an unreachable server must yield `provider_unavailable`, and a tiny timeout must yield `provider_timeout`.
+
+**Evidence status.** `ai/tests/test_vlm_eval.py` checks the *scoring* with fake providers: a perfect fake scores 100%, and a fake that names "Toyota" is flagged as an unsupported claim. These are **not** model results. Real numbers require a vision-model host (founder decision D-01) and belong in `ai/evaluation/vlm_results/vlm.md`.
