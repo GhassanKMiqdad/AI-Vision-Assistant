@@ -6,7 +6,7 @@ from ava_ai.evaluation.metrics import cer
 from ava_ai.providers.ocr_tesseract import TesseractOCR
 from ava_ai.settings import AISettings
 
-from .conftest import requires_arabic_render, requires_tesseract, text_image
+from .conftest import requires_arabic_render, requires_tesseract, save_ocr_artifact, text_image
 
 
 def _ocr() -> TesseractOCR:
@@ -28,7 +28,9 @@ def test_status_reports_live_with_both_languages() -> None:
 @requires_tesseract
 async def test_english_text_is_extracted_accurately() -> None:
     truth = ["Total amount due", "Invoice number 48213"]
-    result = await _ocr().extract(text_image(truth), language="en")
+    image = text_image(truth)
+    result = await _ocr().extract(image, language="en")
+    save_ocr_artifact("english_lines", image, result.full_text)
     assert result.full_text is not None
     assert cer("\n".join(truth), result.full_text.replace("\n\n", "\n")) < 0.1
     assert result.mean_confidence is not None and result.mean_confidence > 0.6
@@ -46,7 +48,9 @@ async def test_english_text_is_extracted_accurately() -> None:
 @requires_arabic_render
 async def test_arabic_text_is_extracted_in_logical_order() -> None:
     truth = ["مرحبا بكم في المكتبة", "الفاتورة رقم ١٢"]
-    result = await _ocr().extract(text_image(truth, kind="arabic"), language="ar")
+    image = text_image(truth, kind="arabic")
+    result = await _ocr().extract(image, language="ar")
+    save_ocr_artifact("arabic_lines", image, result.full_text)
     assert result.full_text is not None
     text = result.full_text
     # Logical (reading) order: the first word of the first line comes first.

@@ -30,3 +30,18 @@ def text_image(lines: list[str], *, kind: str = "latin", size: int = 40) -> Prep
 @pytest.fixture
 def solid_image() -> PreparedImage:
     return to_prepared(Image.new("RGB", (640, 480), (20, 40, 160)))
+
+
+def save_ocr_artifact(name: str, image: PreparedImage, text: str | None) -> None:
+    """When AVA_TEST_ARTIFACTS is set (CI), keep the exact input image and OCR output so a
+    failure can be diagnosed from the uploaded artifact instead of guessed."""
+    import os
+    from pathlib import Path
+
+    root = os.environ.get("AVA_TEST_ARTIFACTS")
+    if not root:
+        return
+    out = Path(root) / "ocr"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{name}.png").write_bytes(image.data)
+    (out / f"{name}.txt").write_text(text or "", encoding="utf-8")
