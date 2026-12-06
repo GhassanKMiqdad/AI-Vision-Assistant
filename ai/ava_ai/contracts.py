@@ -14,6 +14,7 @@ Providers MUST NOT return mode="live" unless a model actually produced the outpu
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from typing import Literal, Protocol, runtime_checkable
 
@@ -129,9 +130,15 @@ class ProviderRef(_Model):
 class ProviderStatus(_Model):
     provider: str
     model: str | None = None
+    # The CONFIGURED mode. A remote provider configured as "live" is only known to work
+    # when `verified` is True (see below).
     mode: CapabilityMode
     languages: list[Language] = Field(default_factory=list)
     note: str | None = None
+    # Remote providers only: None = configured but not yet verified; True = the latest
+    # request or probe succeeded; False = it failed. `checked_at` = when (UTC).
+    verified: bool | None = None
+    checked_at: datetime | None = None
 
 
 class CapabilitiesReport(_Model):

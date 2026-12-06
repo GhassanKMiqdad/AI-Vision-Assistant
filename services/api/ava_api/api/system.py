@@ -83,6 +83,16 @@ async def capabilities(
     engine: Annotated[AnalysisEngine, Depends(get_engine)],
     runtime: Annotated[AgentRuntime | None, Depends(get_agent_runtime)],
 ) -> Capabilities:
+    # Bounded, cached reachability probes (≤3 s, ≤1 per 60 s per provider): configured
+    # remote models report `verified` instead of being presumed to work.
+    refresh = getattr(engine, "refresh_health", None)
+    if refresh is not None:
+        try:
+            await refresh()
+        except Exception:
+            log.warning("capabilities_probe_failed", exc_info=True)
+    if runtime is not None and hasattr(runtime.model, "health") and hasattr(runtime.model, "probe"):
+        await runtime.model.health.refresh(runtime.model.probe)
     try:
         report = engine.capabilities()
     except Exception:

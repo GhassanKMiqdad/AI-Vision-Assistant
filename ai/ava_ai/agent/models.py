@@ -21,12 +21,14 @@ from pydantic import SecretStr
 
 from ava_ai.agent.types import ChatMessage, ModelReply, ToolCall, ToolSchema
 from ava_ai.contracts import (
+    AIError,
     ProviderFailed,
     ProviderRef,
     ProviderStatus,
     ProviderTimeout,
     ProviderUnavailable,
 )
+from ava_ai.providers.health import ProviderHealth
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +63,7 @@ class _HTTPChatModel:
         self._transport = transport
         self._temperature = temperature
         self._client: httpx.AsyncClient | None = None
+        self.health = ProviderHealth()
 
     def __repr__(self) -> str:  # never include the API key
         return f"{type(self).__name__}(base_url={self._base_url!r}, model={self._model!r})"
@@ -75,8 +78,29 @@ class _HTTPChatModel:
             model=self._model,
             mode="live",
             languages=["ar", "en"],
-            note="Agent model configured; reachability is verified on first use.",
+            note=self.health.note("Agent model configured; reachability is verified on first use."),
+            verified=self.health.verified,
+            checked_at=self.health.checked_at,
         )
+
+    async def probe(self) -> None:
+        """Cheap reachability check (no generation): lists the server's models."""
+        url = (
+            f"{self._base_url}/api/tags"
+            if self.provider_name == "ollama"
+            else f"{self._base_url}/models"
+        )
+        try:
+            response = await self._http().get(url)
+        except httpx.HTTPError:
+            self.health.record_error("The agent model server could not be reached.")
+            return
+        if response.status_code >= 400:
+            self.health.record_error(
+                f"The agent model server returned HTTP {response.status_code}."
+            )
+        else:
+            self.health.record_ok()
 
     def _http(self) -> httpx.AsyncClient:
         if self._client is None:
@@ -91,6 +115,18 @@ class _HTTPChatModel:
         return self._client
 
     async def _post(self, url: str, payload: dict[str, Any]) -> Any:
+        try:
+            data = await self._post_raw(url, payload)
+        except AIError as exc:
+            if isinstance(exc, ProviderFailed):
+                self.health.record_ok()  # reachable; the answer was bad
+            else:
+                self.health.record_error(exc.message)
+            raise
+        self.health.record_ok()
+        return data
+
+    async def _post_raw(self, url: str, payload: dict[str, Any]) -> Any:
         name = self.provider_name
         started = time.perf_counter()
         try:

@@ -1522,6 +1522,18 @@
       "ProviderStatus": {
         "additionalProperties": false,
         "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
           "languages": {
             "items": {
               "enum": [
@@ -1568,6 +1580,17 @@
           "provider": {
             "title": "Provider",
             "type": "string"
+          },
+          "verified": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified"
           }
         },
         "required": [

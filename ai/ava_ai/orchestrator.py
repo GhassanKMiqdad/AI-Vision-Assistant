@@ -127,6 +127,13 @@ class Orchestrator:
     def _ocr_live(self) -> bool:
         return self._ocr.status().mode == "live"
 
+    async def refresh_health(self, *, max_age_s: float = 60.0, timeout_s: float = 3.0) -> None:
+        """Bounded, cached probe of remote providers before reporting capabilities."""
+        probe = getattr(self._vision, "probe", None)
+        health = getattr(self._vision, "health", None)
+        if probe is not None and health is not None:
+            await health.refresh(probe, max_age_s=max_age_s, timeout_s=timeout_s)
+
     def capabilities(self) -> CapabilitiesReport:
         """What the configured stack can do. No network calls: a configured remote VLM is
         reported `live` with a note that reachability is checked on first use (`probe`)."""

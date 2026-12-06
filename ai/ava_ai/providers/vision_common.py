@@ -20,6 +20,7 @@ import httpx
 from pydantic import SecretStr
 
 from ava_ai.contracts import (
+    AIError,
     AnswerContext,
     Box,
     ChatTurn,
@@ -35,6 +36,7 @@ from ava_ai.contracts import (
 )
 from ava_ai.imaging import downscale, encode_jpeg, open_image
 from ava_ai.providers.base import DescribeContext, VisionDescription
+from ava_ai.providers.health import ProviderHealth
 
 logger = logging.getLogger(__name__)
 
@@ -363,6 +365,7 @@ class HTTPVisionProvider:
         self._api_key = api_key
         self._transport = transport
         self._client: httpx.AsyncClient | None = None
+        self.health = ProviderHealth()
 
     def __repr__(self) -> str:  # never include the API key
         return f"{type(self).__name__}(base_url={self._base_url!r}, model={self._model!r})"
@@ -381,7 +384,9 @@ class HTTPVisionProvider:
             model=self._model,
             mode="live",
             languages=["ar", "en"],
-            note="Configured; reachability is verified on the first request.",
+            note=self.health.note("Configured; reachability is verified on the first request."),
+            verified=self.health.verified,
+            checked_at=self.health.checked_at,
         )
 
     def _headers(self) -> dict[str, str]:
@@ -405,6 +410,21 @@ class HTTPVisionProvider:
             self._client = None
 
     async def _request(self, method: str, url: str, payload: dict[str, Any] | None = None) -> Any:
+        """Every real request updates the reachability record (configured ≠ verified)."""
+        try:
+            data = await self._request_raw(method, url, payload)
+        except AIError as exc:
+            if not isinstance(exc, ProviderFailed):  # a malformed answer still means reachable
+                self.health.record_error(exc.message)
+            else:
+                self.health.record_ok()
+            raise
+        self.health.record_ok()
+        return data
+
+    async def _request_raw(
+        self, method: str, url: str, payload: dict[str, Any] | None = None
+    ) -> Any:
         started = time.perf_counter()
         name = self.provider_name
         try:
