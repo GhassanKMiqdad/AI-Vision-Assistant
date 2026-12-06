@@ -89,6 +89,11 @@ class Settings(BaseSettings):
     max_upload_bytes: int = Field(default=15 * MiB, ge=1024)
     max_image_pixels: int = Field(default=50_000_000, ge=1)
     max_pdf_pages: int = Field(default=10, ge=1)
+    # Cumulative bounds for one PDF (R08): rendered pixels across pages, encoded output
+    # bytes, and wall-clock time. Exceeding any → 422 invalid_image with details.
+    max_pdf_total_pixels: int = Field(default=60_000_000, ge=1)
+    max_pdf_output_bytes: int = Field(default=60 * MiB, ge=1)
+    max_pdf_processing_seconds: float = Field(default=60.0, gt=0)
     max_question_chars: int = Field(default=2000, ge=1, le=2000)
     max_json_body_bytes: int = Field(default=1 * MiB, ge=1024)
     preview_max_edge: int = Field(default=2048, ge=64)

@@ -31,6 +31,7 @@ import hashlib
 import io
 import math
 import threading
+import time
 import warnings
 from dataclasses import dataclass, field
 from typing import Literal
@@ -278,31 +279,60 @@ def _ingest_pdf(data: bytes, digest: str, settings: Settings) -> IngestedMedia:
                     "The PDF has too many pages",
                     details={"page_count": page_count, "max_pdf_pages": settings.max_pdf_pages},
                 )
-            renders: list[Image.Image] = []
+            # Incremental (R08): each page is rendered, encoded and released before the
+            # next, so at most one page raster is in memory; cumulative bounds apply.
+            started = time.monotonic()
+            total_pixels = output_bytes = 0
+            # Share the cumulative pixel budget across pages: oversized pages render at a
+            # lower resolution instead of exhausting memory (the explicit check still applies).
+            # 2 % headroom: pdfium rounds rendered dimensions up.
+            page_budget = int(settings.max_pdf_total_pixels * 0.98) // page_count
+            first: Image.Image | None = None
+            extra: list[bytes] = []
             texts: list[str] = []
             for index in range(page_count):
                 page = pdf[index]
                 try:
-                    renders.append(_render_page(page, settings))
+                    raster = _flatten_rgb(_render_page(page, settings, page_budget))
                     texts.append(_page_text(page))
                 finally:
                     page.close()
+                total_pixels += raster.width * raster.height
+                if index == 0:
+                    first = raster  # needed for both `original` and the preview
+                else:
+                    encoded = _make_preview(raster, settings)[0]
+                    raster.close()
+                    extra.append(encoded)
+                    output_bytes += len(encoded)
+                _check_pdf_budget(
+                    settings, index + 1, page_count, total_pixels, output_bytes, started
+                )
         except pdfium.PdfiumError as exc:
             raise InvalidImage("The PDF could not be rendered") from exc
         finally:
             pdf.close()
 
-    first = _flatten_rgb(renders[0])
+    assert first is not None
     preview, pw, ph = _make_preview(first.copy(), settings)
-    original = _encode_jpeg(first.copy(), settings.original_jpeg_quality)
-    extra = [_make_preview(r, settings)[0] for r in renders[1:]]
+    original = _encode_jpeg(first, settings.original_jpeg_quality)
+    width, height = first.width, first.height
+    first.close()
+    _check_pdf_budget(
+        settings,
+        page_count,
+        page_count,
+        total_pixels,
+        output_bytes + len(preview) + len(original),
+        started,
+    )
     return IngestedMedia(
         source_kind="pdf",
         original_mime="application/pdf",
         sha256=digest,
         size_bytes=len(data),
-        width=first.width,
-        height=first.height,
+        width=width,
+        height=height,
         preview=preview,
         preview_width=pw,
         preview_height=ph,
@@ -314,13 +344,41 @@ def _ingest_pdf(data: bytes, digest: str, settings: Settings) -> IngestedMedia:
     )
 
 
-def _render_page(page: pdfium.PdfPage, settings: Settings) -> Image.Image:
+def _check_pdf_budget(
+    settings: Settings, done: int, pages: int, pixels: int, out_bytes: int, started: float
+) -> None:
+    elapsed = time.monotonic() - started
+    over = None
+    if pixels > settings.max_pdf_total_pixels:
+        over = ("total_pixels", pixels, settings.max_pdf_total_pixels)
+    elif out_bytes > settings.max_pdf_output_bytes:
+        over = ("output_bytes", out_bytes, settings.max_pdf_output_bytes)
+    elif elapsed > settings.max_pdf_processing_seconds:
+        over = ("processing_seconds", round(elapsed, 1), settings.max_pdf_processing_seconds)
+    if over:
+        raise InvalidImage(
+            "The PDF is too large to process",
+            details={
+                "limit": over[0],
+                "value": over[1],
+                "max": over[2],
+                "pages_done": done,
+                "page_count": pages,
+            },
+        )
+
+
+def _render_page(
+    page: pdfium.PdfPage, settings: Settings, budget: int | None = None
+) -> Image.Image:
     w_pt, h_pt = page.get_size()
     if w_pt <= 0 or h_pt <= 0:
         raise InvalidImage("The PDF has an invalid page size")
     scale = settings.pdf_render_dpi / 72.0
     # Keep each rendered page under the pixel budget and the preview edge x2.
     max_px = min(settings.max_image_pixels, 4 * settings.preview_max_edge**2)
+    if budget is not None:
+        max_px = min(max_px, budget)
     if (w_pt * scale) * (h_pt * scale) > max_px:
         scale = math.sqrt(max_px / (w_pt * h_pt))
     bitmap = page.render(scale=scale, fill_color=(255, 255, 255, 255))
