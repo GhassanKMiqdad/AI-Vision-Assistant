@@ -8,6 +8,7 @@ given defaults: in ``prod`` a missing ``AVA_JWT_SECRET`` is a startup error; in
 from __future__ import annotations
 
 import logging
+import os
 import secrets
 from functools import cached_property
 from pathlib import Path
@@ -66,6 +67,12 @@ class Settings(BaseSettings):
     # untrusted address is the client. Required when trust_proxy_headers is true.
     trust_proxy_headers: bool = False
     trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    # Analyses and answers run synchronously inside the request (bounded by
+    # engine_timeout_seconds). A slow self-hosted vision model in a PUBLIC deployment needs
+    # background jobs first; until then prod start-up refuses a live vision provider unless
+    # this explicit acknowledgement is set.
+    allow_sync_vision_in_prod: bool = False
+
     # --- account recovery mail ---------------------------------------------------
     # disabled: no recovery mail (UI hides the flows) · outbox: write .eml files to
     # mail_outbox_dir (local development/testing; nothing leaves the machine) · smtp: real
@@ -145,6 +152,16 @@ class Settings(BaseSettings):
             raise ValueError("AVA_JWT_SECRET must be at least 32 characters")
         if self.mail_delivery == "smtp" and not (self.smtp_host and self.mail_from):
             raise ValueError("AVA_MAIL_DELIVERY=smtp requires AVA_SMTP_HOST and AVA_MAIL_FROM")
+        if (
+            self.env == "prod"
+            and not self.allow_sync_vision_in_prod
+            and os.environ.get("AVA_VISION_PROVIDER", "none").strip().lower() not in ("", "none")
+        ):
+            raise ValueError(
+                "A live vision provider in production runs analyses synchronously in the request. "
+                "Set AVA_ALLOW_SYNC_VISION_IN_PROD=true to accept that for a private/small "
+                "deployment (see DEPLOYMENT_GUIDE.md); public use needs background jobs first."
+            )
         if self.trust_proxy_headers and not self.trusted_proxies:
             raise ValueError(
                 "AVA_TRUST_PROXY_HEADERS=true requires AVA_TRUSTED_PROXIES (IPs/CIDRs of your "

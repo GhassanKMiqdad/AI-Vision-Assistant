@@ -180,3 +180,13 @@ async def test_pending_cleanup_survives_restart_and_runs_at_startup(
             await asyncio.sleep(0.05)
         assert await _jobs(second) == []
     assert _files(storage_dir) == []
+
+
+def test_prod_refuses_live_vision_without_explicit_sync_ack(monkeypatch) -> None:
+    monkeypatch.setenv("AVA_VISION_PROVIDER", "ollama")
+    with pytest.raises(ValidationError):
+        Settings(env="prod", jwt_secret="x" * 40)
+    ok = Settings(env="prod", jwt_secret="x" * 40, allow_sync_vision_in_prod=True)
+    assert ok.allow_sync_vision_in_prod
+    monkeypatch.setenv("AVA_VISION_PROVIDER", "none")
+    assert Settings(env="prod", jwt_secret="x" * 40).env == "prod"
