@@ -8,6 +8,7 @@ import '../../core/l10n/l10n.dart';
 import '../../core/motion/motion.dart';
 import '../../core/routing/router.dart';
 import '../../core/theme/ava_theme.dart';
+import '../../core/theme/ava_typography.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/glyphs.dart';
 import '../../core/widgets/iris_view.dart';
@@ -19,8 +20,11 @@ import '../../data/providers.dart';
 import 'image_source.dart';
 import 'workspace_controller.dart';
 
-/// The light table. One hero moment: the iris on the empty stage, which is
-/// also the capture target.
+/// Home. A concise heading, then the three ways in (Take a photo · Choose
+/// image · Document) *before* anything else, so the primary action is on
+/// screen without scrolling on small phones. The stage below frames what is
+/// being looked at; the iris there is the capture target and the state
+/// indicator.
 class WorkspaceScreen extends ConsumerWidget {
   const WorkspaceScreen({super.key});
 
@@ -46,6 +50,7 @@ class WorkspaceScreen extends ConsumerWidget {
     });
 
     final types = limits.acceptedMimeTypes.map(mimeToken).join(' · ');
+    final busy = state.busy;
 
     return AvaScaffold(
       topBar: AvaTopBar(
@@ -53,14 +58,6 @@ class WorkspaceScreen extends ConsumerWidget {
           padding: const EdgeInsetsDirectional.only(start: AvaSpace.s2),
           child: BrandMark(state: state.iris),
         ),
-        actions: [
-          GlyphButton(glyph: AvaGlyphKind.archive, label: l.navArchive, onPressed: () => context.push(Routes.history)),
-          GlyphButton(
-            glyph: AvaGlyphKind.settings,
-            label: l.navSettings,
-            onPressed: () => context.push(Routes.settings),
-          ),
-        ],
       ),
       banner: caps.when(
         data: (c) => CapabilityBanner(capabilities: c, offline: c == null),
@@ -69,98 +66,135 @@ class WorkspaceScreen extends ConsumerWidget {
       ),
       body: LayoutBuilder(
         builder: (context, c) {
-          final stageH = math.max(280.0, math.min(c.maxHeight * 0.56, c.maxWidth * 1.05));
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: stageH,
-                  child: _Stage(state: state, limits: types),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s5, AvaSpace.s5, AvaSpace.s5, AvaSpace.s7),
-                sliver: SliverList.list(
+          final gutter = c.maxWidth >= AvaBreakpoint.medium ? AvaLayout.gutterMedium : AvaLayout.gutterCompact;
+          return SingleChildScrollView(
+            padding: EdgeInsetsDirectional.fromSTEB(gutter, AvaSpace.s5, gutter, AvaSpace.s6),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AvaLayout.readingMax),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (state.phase == WorkspacePhase.failed && state.failure != null) ...[
-                      StateNotice(
-                        kind: NoticeKind.error,
-                        compact: true,
-                        title: l.uploadFailedTitle,
-                        body: _failureText(context, ref, state.failure!),
-                        secondary: switch (state.failure) {
-                          UploadFailed(:final error) when error.requestId != null => l.requestId(error.requestId!),
-                          _ => null,
-                        },
-                        actionLabel: l.tryAgain,
-                        onAction: ctrl.retry,
-                      ),
-                      const SizedBox(height: AvaSpace.s2),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: AvaButton.quiet(label: l.dismiss, onPressed: ctrl.reset),
-                      ),
-                      const SizedBox(height: AvaSpace.s5),
-                    ],
                     Semantics(
                       header: true,
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(text: '${l.taglineSee} '),
-                            TextSpan(
-                              text: '${l.taglineUnderstand} ',
-                              style: TextStyle(color: p.textSecondary),
-                            ),
-                            TextSpan(
-                              text: l.taglineExplore,
-                              style: TextStyle(color: p.textTertiary),
-                            ),
-                          ],
-                        ),
-                        style: ava.text.displayM,
-                      ),
+                      child: Text(l.workspaceTitle, style: ava.text.displayM.copyWith(fontSize: ava.text.displayM.fontSize! * 0.9)),
                     ),
-                    const SizedBox(height: AvaSpace.s3),
+                    const SizedBox(height: AvaSpace.s2),
                     Text(l.workspaceLede, style: ava.text.body.copyWith(color: p.textSecondary)),
                     const SizedBox(height: AvaSpace.s5),
-                    Wrap(
-                      spacing: AvaSpace.s5,
-                      runSpacing: AvaSpace.s3,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    AvaButton(
+                      key: const ValueKey('action-capture'),
+                      label: l.actionCapture,
+                      glyph: AvaGlyphKind.camera,
+                      semanticHint: l.actionCaptureHint,
+                      large: true,
+                      expand: true,
+                      busy: state.phase == WorkspacePhase.picking && state.lastSource == CaptureSource.camera,
+                      onPressed: busy ? null : () => ctrl.capture(CaptureSource.camera),
+                    ),
+                    const SizedBox(height: AvaSpace.s3),
+                    _SecondaryActions(
+                      onLibrary: busy ? null : () => ctrl.capture(CaptureSource.library),
+                      onDocument: busy ? null : () => ctrl.capture(CaptureSource.document),
+                    ),
+                    if (state.phase == WorkspacePhase.failed && state.failure != null) ...[
+                      const SizedBox(height: AvaSpace.s4),
+                      _Failure(state: state),
+                    ],
+                    const SizedBox(height: AvaSpace.s5),
+                    _Stage(state: state),
+                    const SizedBox(height: AvaSpace.s4),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        AvaButton(
-                          label: l.actionCapture,
-                          glyph: AvaGlyphKind.camera,
-                          semanticHint: l.actionCaptureHint,
-                          busy: state.phase == WorkspacePhase.uploading,
-                          onPressed: state.busy ? null : () => ctrl.capture(CaptureSource.camera),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(top: 2, end: AvaSpace.s2),
+                          child: AvaGlyph(AvaGlyphKind.info, size: 18, color: p.textSecondary),
                         ),
-                        AvaButton.quiet(
-                          label: l.actionLibrary,
-                          glyph: AvaGlyphKind.library,
-                          onPressed: state.busy ? null : () => ctrl.capture(CaptureSource.library),
-                        ),
-                        AvaButton.quiet(
-                          key: const ValueKey('action-document'),
-                          label: l.actionDocument,
-                          glyph: AvaGlyphKind.document,
-                          semanticHint: l.actionDocumentHint,
-                          onPressed: state.busy ? null : () => ctrl.capture(CaptureSource.document),
+                        Expanded(
+                          child: Text(
+                            l.acceptedLine(ltr(types), formatBytes(limits.maxUploadBytes)),
+                            key: const ValueKey('accepted-line'),
+                            style: ava.text.small,
+                          ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AvaSpace.s5),
-                    const HairlineDivider(),
-                    const SizedBox(height: AvaSpace.s3),
-                    MetaStrip(items: [l.acceptedLine(ltr(types), formatBytes(limits.maxUploadBytes))]),
                   ],
                 ),
               ),
-            ],
+            ),
           );
         },
       ),
+    );
+  }
+}
+
+class _SecondaryActions extends StatelessWidget {
+  const _SecondaryActions({required this.onLibrary, required this.onDocument});
+  final VoidCallback? onLibrary;
+  final VoidCallback? onDocument;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final library = AvaButton.secondary(
+      key: const ValueKey('action-library'),
+      label: l.actionLibrary,
+      glyph: AvaGlyphKind.library,
+      expand: true,
+      onPressed: onLibrary,
+    );
+    final document = AvaButton.secondary(
+      key: const ValueKey('action-document'),
+      label: l.actionDocument,
+      glyph: AvaGlyphKind.document,
+      semanticHint: l.actionDocumentHint,
+      expand: true,
+      onPressed: onDocument,
+    );
+    // Side by side when they fit; stacked under large text.
+    final stacked = MediaQuery.textScalerOf(context).scale(1) > 1.4;
+    if (stacked) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [library, const SizedBox(height: AvaSpace.s3), document],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: library),
+        const SizedBox(width: AvaSpace.s3),
+        Expanded(child: document),
+      ],
+    );
+  }
+}
+
+class _Failure extends ConsumerWidget {
+  const _Failure({required this.state});
+  final WorkspaceState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final ctrl = ref.read(workspaceControllerProvider.notifier);
+    final f = state.failure!;
+    return StateNotice(
+      key: const ValueKey('upload-failure'),
+      kind: NoticeKind.error,
+      compact: true,
+      title: l.uploadFailedTitle,
+      body: _failureText(context, ref, f),
+      secondary: switch (f) {
+        UploadFailed(:final error) when error.requestId != null => l.requestId(error.requestId!),
+        _ => null,
+      },
+      actionLabel: l.tryAgain,
+      onAction: ctrl.retry,
+      secondaryActionLabel: l.dismiss,
+      onSecondaryAction: ctrl.reset,
     );
   }
 
@@ -179,15 +213,19 @@ class WorkspaceScreen extends ConsumerWidget {
         origin: ref.read(appConfigProvider).apiOrigin,
         limits: limits,
       ),
-      PickerFailed(:final permission) => permission ? l.permissionDenied : l.cameraUnavailable,
+      PickerFailed(:final permission, :final source) =>
+        !permission
+            ? l.cameraUnavailable
+            : (source == CaptureSource.camera ? l.permissionCameraGuide : l.permissionLibraryGuide),
     };
   }
 }
 
+/// The framed stage: the iris when empty (tap to capture), the picked image
+/// with a compact iris and honest byte progress while uploading.
 class _Stage extends ConsumerWidget {
-  const _Stage({required this.state, required this.limits});
+  const _Stage({required this.state});
   final WorkspaceState state;
-  final String limits;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -196,9 +234,9 @@ class _Stage extends ConsumerWidget {
     final p = ava.palette;
     final ctrl = ref.read(workspaceControllerProvider.notifier);
     final picked = state.picked;
-    final session = state.session;
+    final uploading = state.phase == WorkspacePhase.uploading;
 
-    final top = MetaStrip(
+    final meta = MetaStrip(
       items: [
         if (picked == null) ava.text.microCase(l.stageEmpty) else ava.text.microCase(state.iris.status(l)),
         if (picked != null && picked.isPdf) picked.name,
@@ -211,25 +249,68 @@ class _Stage extends ConsumerWidget {
     Widget content;
     if (picked != null && picked.mimeType?.startsWith('image/') == true) {
       final image = Image.memory(picked.bytes, fit: BoxFit.contain, gaplessPlayback: true);
+      final session = state.session;
       content = Stack(
         fit: StackFit.expand,
         children: [
           Semantics(
             image: true,
-            label: l.irisIngest,
+            label: l.selectedFile,
             child: session == null ? image : Hero(tag: 'plate-image-${session.id}', child: image),
           ),
-          if (state.phase == WorkspacePhase.uploading)
-            Center(
-              child: IrisView(state: state.iris, size: 88, showStatus: context.reduceMotion),
+          if (uploading)
+            PositionedDirectional(
+              top: AvaSpace.s2,
+              end: AvaSpace.s2,
+              child: IrisView(state: state.iris, size: 44, showStatus: context.reduceMotion),
             ),
         ],
+      );
+    } else if (picked != null) {
+      // A document: no local preview is rendered; say what it is.
+      content = Center(
+        heightFactor: 1,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IrisView(
+              key: const ValueKey('workspace-iris'),
+              state: state.iris,
+              size: 56,
+              showStatus: context.reduceMotion,
+            ),
+            const SizedBox(height: AvaSpace.s3),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AvaGlyph(AvaGlyphKind.document, color: p.textSecondary),
+                const SizedBox(width: AvaSpace.s2),
+                Flexible(
+                  child: Text(
+                    picked.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: dataDirection(picked.name),
+                    style: ava.text.body,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       );
     } else {
       content = Center(
         child: LayoutBuilder(
           builder: (context, c) {
-            final size = math.min(220.0, math.min(c.maxWidth, c.maxHeight) * 0.78);
+            // With reduced motion the state is also written under the iris:
+            // leave room for that line at the reader's text size.
+            final micro = ava.text.micro;
+            final status = context.reduceMotion
+                ? AvaSpace.s3 + MediaQuery.textScalerOf(context).scale(micro.fontSize!) * (micro.height ?? 1.4) + 2
+                : 0.0;
+            final size = math.max(40.0, math.min(148.0, math.min(c.maxWidth, c.maxHeight - status) * 0.86));
             return IrisView(
               key: const ValueKey('workspace-iris'),
               state: state.iris,
@@ -244,31 +325,45 @@ class _Stage extends ConsumerWidget {
       );
     }
 
-    return StageSurface(
-      child: Padding(
-        padding: const EdgeInsetsDirectional.all(AvaSpace.s3),
-        child: Viewfinder(
-          active: picked != null,
-          inset: AvaSpace.s5,
-          child: Column(
-            children: [
-              top,
-              const SizedBox(height: AvaSpace.s3),
-              Expanded(child: content),
-              const SizedBox(height: AvaSpace.s3),
-              if (state.phase == WorkspacePhase.uploading)
-                _ProgressRule(
-                  progress: state.progress ?? 0,
-                  label: l.uploadingProgress(((state.progress ?? 0) * 100).round()),
-                )
-              else
-                ExcludeSemantics(
-                  child: Text(
-                    ava.text.microCase(picked == null ? l.stageHint : ''),
-                    style: ava.text.micro.copyWith(color: p.textTertiary),
-                  ),
-                ),
-            ],
+    final contentHeight = picked == null ? 120.0 : 164.0;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AvaRadius.panel),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AvaRadius.panel),
+          border: Border.all(color: p.hairline),
+        ),
+        child: StageSurface(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.all(AvaSpace.s2),
+            child: Viewfinder(
+              active: picked != null,
+              inset: AvaSpace.s4,
+              bracket: 14,
+              child: Column(
+                children: [
+                  meta,
+                  const SizedBox(height: AvaSpace.s2),
+                  if (picked != null && picked.isPdf)
+                    // Text, not a picture: grows with the reader's text size.
+                    ConstrainedBox(constraints: BoxConstraints(minHeight: contentHeight), child: content)
+                  else
+                    SizedBox(height: contentHeight, child: content),
+                  const SizedBox(height: AvaSpace.s2),
+                  if (uploading)
+                    _UploadProgress(state: state, onCancel: ctrl.cancelUpload)
+                  else
+                    ExcludeSemantics(
+                      child: Text(
+                        picked == null ? l.stageHint : '',
+                        textAlign: TextAlign.center,
+                        style: ava.text.small.copyWith(color: p.textSecondary),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -276,43 +371,68 @@ class _Stage extends ConsumerWidget {
   }
 }
 
-/// Honest progress: a Lumen rule driven by real bytes sent.
-class _ProgressRule extends StatelessWidget {
-  const _ProgressRule({required this.progress, required this.label});
-  final double progress;
-  final String label;
+/// Honest progress: driven by real bytes sent (dio `onSendProgress`). Before
+/// the first byte count arrives it says "Starting upload…" and shows no
+/// percentage.
+class _UploadProgress extends StatelessWidget {
+  const _UploadProgress({required this.state, required this.onCancel});
+  final WorkspaceState state;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final ava = AvaTheme.of(context);
     final p = ava.palette;
-    return Semantics(
-      label: label,
-      liveRegion: true,
-      child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final progress = state.progress;
+    final label = progress == null ? l.uploadPreparing : l.uploadingProgress((progress * 100).round());
+    final bytes = (state.sent != null && state.total != null)
+        ? l.uploadSent(formatBytes(state.sent!), formatBytes(state.total!))
+        : null;
+    return Column(
+      key: const ValueKey('upload-progress'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Text(label, style: ava.text.data.copyWith(color: p.lumen)),
-            const SizedBox(height: AvaSpace.s2),
-            LayoutBuilder(
-              builder: (context, c) {
-                return Stack(
-                  children: [
-                    Container(height: 1, color: p.hairline),
-                    AnimatedContainer(
-                      duration: context.motion(AvaDurations.quick),
-                      height: 2,
-                      width: c.maxWidth * progress.clamp(0, 1),
-                      color: p.lumen,
-                    ),
-                  ],
-                );
-              },
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                label: [label, ?bytes].join(', '),
+                child: ExcludeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: ava.text.label.weight(600).copyWith(color: p.textPrimary)),
+                      if (bytes != null) Text(bytes, style: ava.text.data.copyWith(color: p.textSecondary)),
+                    ],
+                  ),
+                ),
+              ),
             ),
+            AvaButton.secondary(key: const ValueKey('upload-cancel'), label: l.cancel, onPressed: onCancel),
           ],
         ),
-      ),
+        const SizedBox(height: AvaSpace.s2),
+        ExcludeSemantics(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: LayoutBuilder(
+              builder: (context, c) => Stack(
+                children: [
+                  Container(height: 4, color: p.hairline),
+                  AnimatedContainer(
+                    duration: context.motion(AvaDurations.quick),
+                    height: 4,
+                    width: c.maxWidth * (progress ?? 0),
+                    color: p.lumen,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,9 +1,10 @@
-import 'dart:collection';
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart' show CancelToken;
 
 import 'api/api_client.dart';
+import 'image_cache.dart';
 import 'models/models.dart';
 
 /// Authentication + account lifecycle. Owns token persistence via the client.
@@ -13,12 +14,41 @@ class AuthRepository {
 
   Stream<void> get sessionExpired => _api.sessionExpired;
 
-  /// Restores a session from the stored refresh token, if any.
-  Future<User?> restore() async {
-    final ok = await _api.refresh();
-    if (!ok) return null;
-    return _api.me();
+  /// Restores a session from the stored refresh token (R04). Distinguishes
+  /// "no credentials", "credentials rejected" and "server unreachable" — the
+  /// last keeps the stored token so the user can retry without a password.
+  Future<RestoreResult> restore() async {
+    final outcome = await _api.refreshOutcome();
+    switch (outcome.status) {
+      case RefreshStatus.noCredentials:
+        return const RestoreResult.noCredentials();
+      case RefreshStatus.rejected:
+        return const RestoreResult.rejected();
+      case RefreshStatus.unavailable:
+        return RestoreResult.unavailable(outcome.error!);
+      case RefreshStatus.refreshed:
+        try {
+          return RestoreResult.restored(await _api.me());
+        } on ApiException catch (e) {
+          if (e.isAuth) {
+            await _api.forget();
+            return const RestoreResult.rejected();
+          }
+          return RestoreResult.unavailable(e);
+        }
+    }
   }
+
+  Future<RecoveryAccepted> requestPasswordReset(String email) => _api.requestPasswordReset(email);
+
+  Future<void> confirmPasswordReset({required String token, required String password}) =>
+      _api.confirmPasswordReset(token: token, password: password);
+
+  Future<RecoveryAccepted> requestEmailVerification() => _api.requestEmailVerification();
+
+  Future<void> confirmEmailVerification(String token) => _api.confirmEmailVerification(token);
+
+  Future<User> me() => _api.me();
 
   Future<User> signIn(String email, String password) async {
     final auth = await _api.login(LoginRequest(email: email.trim(), password: password));
@@ -34,13 +64,16 @@ class AuthRepository {
     return auth.user;
   }
 
+  /// Forgets the stored credentials on this device without contacting the
+  /// server (used when the server cannot be reached).
+  Future<void> forgetLocally() => _api.forget();
+
   Future<void> signOut() async {
     try {
       await _api.logout();
     } on ApiException {
-      // Revocation is best effort; local tokens are cleared regardless.
+      // Revocation is best effort; the local tokens are already gone.
     }
-    await _api.forget();
   }
 
   Future<void> deleteAccount() async {
@@ -51,61 +84,105 @@ class AuthRepository {
   Future<User> updateLocale(AvaLanguage locale) => _api.updateMe(locale: locale);
 }
 
+enum RestoreStatus { restored, noCredentials, rejected, unavailable }
+
+class RestoreResult {
+  const RestoreResult.restored(User this.user) : status = RestoreStatus.restored, error = null;
+  const RestoreResult.noCredentials() : status = RestoreStatus.noCredentials, user = null, error = null;
+  const RestoreResult.rejected() : status = RestoreStatus.rejected, user = null, error = null;
+  const RestoreResult.unavailable(ApiException this.error) : status = RestoreStatus.unavailable, user = null;
+
+  final RestoreStatus status;
+  final User? user;
+  final ApiException? error;
+}
+
 class CapabilitiesRepository {
   CapabilitiesRepository(this._api);
   final ApiClient _api;
   Future<Capabilities> fetch() => _api.capabilities();
 }
 
-/// Sessions, analyses and messages, plus a small in-memory image cache so the
-/// freshly captured bytes can fly straight into the session (Hero) without a
-/// round trip.
+/// Something changed a session outside the list that shows it (R03): the
+/// detail screen pinned, renamed or deleted it, or an agent run retitled it.
+sealed class SessionChange {
+  const SessionChange(this.id);
+  final String id;
+}
+
+class SessionDeleted extends SessionChange {
+  const SessionDeleted(super.id);
+}
+
+class SessionUpdated extends SessionChange {
+  SessionUpdated(this.summary) : super(summary.id);
+  final SessionSummary summary;
+}
+
+/// Synchronous broadcast of [SessionChange]s, scoped to one identity.
+class SessionChanges {
+  final StreamController<SessionChange> _c = StreamController<SessionChange>.broadcast(sync: true);
+  Stream<SessionChange> get stream => _c.stream;
+  void emit(SessionChange change) {
+    if (!_c.isClosed) _c.add(change);
+  }
+
+  void close() => _c.close();
+}
+
+/// Image variants kept in the repository's byte-bounded cache.
+enum ImageVariant {
+  preview('preview'),
+  thumb('thumb');
+
+  const ImageVariant(this.wire);
+  final String wire;
+}
+
+/// Sessions, analyses and messages, plus a byte-bounded, identity-scoped
+/// image cache (R08). One instance exists per signed-in identity; [dispose]
+/// (on sign-out / account switch) empties the cache and makes late responses
+/// unable to write to it.
 class SessionRepository {
-  SessionRepository(this._api);
+  SessionRepository(this._api, {int cacheBytes = defaultCacheBytes, SessionChanges? changes})
+    : cache = ByteLruCache(maxBytes: cacheBytes),
+      changes = changes ?? SessionChanges();
+
+  /// 32 MiB of encoded previews and thumbnails.
+  static const int defaultCacheBytes = 32 * 1024 * 1024;
+
   final ApiClient _api;
+  final ByteLruCache cache;
+  final SessionChanges changes;
 
-  static const int _cacheSize = 40;
-  static const int _thumbCacheSize = 120;
-  final LinkedHashMap<String, Uint8List> _images = LinkedHashMap();
-  final LinkedHashMap<String, Uint8List> _thumbs = LinkedHashMap();
+  static String _key(String sessionId, ImageVariant v, [int page = 1]) => '$sessionId/p$page/${v.wire}';
 
-  Uint8List? cachedImage(String sessionId) {
-    final hit = _images.remove(sessionId);
-    if (hit != null) _images[sessionId] = hit;
-    return hit;
-  }
+  Uint8List? cachedImage(String sessionId) => cache.get(_key(sessionId, ImageVariant.preview));
 
-  void cacheImage(String sessionId, Uint8List bytes) {
-    _images.remove(sessionId);
-    _images[sessionId] = bytes;
-    while (_images.length > _cacheSize) {
-      _images.remove(_images.keys.first);
-    }
-  }
+  void cacheImage(String sessionId, Uint8List bytes) => cache.put(_key(sessionId, ImageVariant.preview), bytes);
 
-  Future<Uint8List> image(String sessionId) async {
-    final hit = cachedImage(sessionId);
-    if (hit != null) return hit;
-    final bytes = await _api.sessionImage(sessionId);
-    cacheImage(sessionId, bytes);
-    return bytes;
-  }
+  /// Stage preview (`variant=preview`).
+  Future<Uint8List> image(String sessionId) => page(sessionId, 1, variant: ImageVariant.preview);
 
-  /// Archive thumbnail (`variant=thumb`, JPEG ≤320 px). A preview already in
+  /// List thumbnail (`variant=thumb`, JPEG ≤320 px). A preview already in
   /// memory is reused instead of fetching a smaller copy of the same image.
-  Future<Uint8List> thumb(String sessionId) async {
-    final full = cachedImage(sessionId);
-    if (full != null) return full;
-    final hit = _thumbs.remove(sessionId);
-    if (hit != null) {
-      _thumbs[sessionId] = hit;
-      return hit;
+  Future<Uint8List> thumb(String sessionId) => page(sessionId, 1, variant: ImageVariant.thumb);
+
+  /// A page image. Page 1 uses the session image endpoint (identical to page
+  /// 1 for documents, and the only page of an image); later pages use
+  /// `GET /sessions/{id}/pages/{n}/image` (v1.2).
+  Future<Uint8List> page(String sessionId, int page, {ImageVariant variant = ImageVariant.preview}) async {
+    final key = _key(sessionId, variant, page);
+    final hit = cache.get(key);
+    if (hit != null) return hit;
+    if (variant == ImageVariant.thumb) {
+      final full = cache.get(_key(sessionId, ImageVariant.preview, page));
+      if (full != null) return full;
     }
-    final bytes = await _api.sessionImage(sessionId, variant: 'thumb');
-    _thumbs[sessionId] = bytes;
-    while (_thumbs.length > _thumbCacheSize) {
-      _thumbs.remove(_thumbs.keys.first);
-    }
+    final bytes = page == 1
+        ? await _api.sessionImage(sessionId, variant: variant.wire)
+        : await _api.pageImage(sessionId, page, variant: variant.wire);
+    cache.put(key, bytes);
     return bytes;
   }
 
@@ -115,6 +192,7 @@ class SessionRepository {
     required String mimeType,
     AvaLanguage? language,
     void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
   }) async {
     final detail = await _api.createSession(
       bytes: bytes,
@@ -122,6 +200,7 @@ class SessionRepository {
       mimeType: mimeType,
       language: language,
       onProgress: onProgress,
+      cancelToken: cancelToken,
     );
     // The preview is a server derivative, but for raster uploads the local
     // bytes depict the same image and let the stage render instantly.
@@ -134,12 +213,22 @@ class SessionRepository {
 
   Future<SessionDetail> get(String id) => _api.getSession(id);
 
-  Future<SessionSummary> setPinned(String id, bool pinned) => _api.updateSession(id, pinned: pinned);
+  Future<SessionSummary> setPinned(String id, bool pinned) async {
+    final s = await _api.updateSession(id, pinned: pinned);
+    changes.emit(SessionUpdated(s));
+    return s;
+  }
+
+  Future<SessionSummary> rename(String id, String title) async {
+    final s = await _api.updateSession(id, title: title.trim());
+    changes.emit(SessionUpdated(s));
+    return s;
+  }
 
   Future<void> delete(String id) async {
     await _api.deleteSession(id);
-    _images.remove(id);
-    _thumbs.remove(id);
+    cache.removeWhere((k) => k.startsWith('$id/'));
+    changes.emit(SessionDeleted(id));
   }
 
   Future<ExportedFile> export(String id, ExportFormat format, {String? analysisId}) =>
@@ -150,6 +239,11 @@ class SessionRepository {
 
   Future<MessageExchange> ask(String id, String content, AvaLanguage language) =>
       _api.createMessage(id, content, language: language);
+
+  void dispose() {
+    cache.close();
+    changes.close();
+  }
 }
 
 /// Agent runs (v1.1): streaming run, recent runs, execution log.

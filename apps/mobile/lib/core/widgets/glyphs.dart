@@ -38,6 +38,23 @@ enum AvaGlyphKind {
 
   /// Four-point compass of tool use: the agent mode.
   agent,
+
+  /// A seven-sided aperture: the Home (look) destination.
+  home,
+  check,
+
+  /// Magnifier with a plus: inspect / zoom.
+  zoom,
+  edit,
+
+  /// Chevron pointing down (expand) / up (collapse).
+  expand,
+  collapse,
+  mail,
+  info,
+
+  /// Globe meridians: answer / interface language.
+  language,
 }
 
 const _directional = {AvaGlyphKind.back, AvaGlyphKind.send, AvaGlyphKind.chevron, AvaGlyphKind.trace};
@@ -312,6 +329,75 @@ class _GlyphPainter extends CustomPainter {
           canvas.drawLine(a, b, p);
         }
         canvas.drawCircle(const Offset(12, 12), 1.2, fill);
+      case AvaGlyphKind.home:
+        // The iris mark reduced to a heptagon inside a ring.
+        canvas.drawCircle(const Offset(12, 12), 8.5, p);
+        final hept = Path();
+        for (var i = 0; i < 7; i++) {
+          final a = -math.pi / 2 + i * 2 * math.pi / 7;
+          final pt = Offset(12 + 4.2 * math.cos(a), 12 + 4.2 * math.sin(a));
+          i == 0 ? hept.moveTo(pt.dx, pt.dy) : hept.lineTo(pt.dx, pt.dy);
+        }
+        hept.close();
+        canvas.drawPath(hept, p);
+      case AvaGlyphKind.check:
+        canvas.drawPath(
+          Path()
+            ..moveTo(5, 12.5)
+            ..lineTo(10, 17.5)
+            ..lineTo(19, 7),
+          p,
+        );
+      case AvaGlyphKind.zoom:
+        canvas.drawCircle(const Offset(10.5, 10.5), 6, p);
+        canvas.drawLine(const Offset(15, 15), const Offset(20, 20), p);
+        canvas.drawLine(const Offset(8, 10.5), const Offset(13, 10.5), p);
+        canvas.drawLine(const Offset(10.5, 8), const Offset(10.5, 13), p);
+      case AvaGlyphKind.edit:
+        canvas.drawPath(
+          Path()
+            ..moveTo(4.5, 19.5)
+            ..lineTo(5.5, 15)
+            ..lineTo(15.5, 5)
+            ..lineTo(19, 8.5)
+            ..lineTo(9, 18.5)
+            ..close(),
+          p,
+        );
+        canvas.drawLine(const Offset(13.5, 7), const Offset(17, 10.5), p);
+      case AvaGlyphKind.expand:
+        canvas.drawPath(
+          Path()
+            ..moveTo(6, 9.5)
+            ..lineTo(12, 15.5)
+            ..lineTo(18, 9.5),
+          p,
+        );
+      case AvaGlyphKind.collapse:
+        canvas.drawPath(
+          Path()
+            ..moveTo(6, 14.5)
+            ..lineTo(12, 8.5)
+            ..lineTo(18, 14.5),
+          p,
+        );
+      case AvaGlyphKind.mail:
+        canvas.drawRect(const Rect.fromLTRB(3.5, 6, 20.5, 18), p);
+        canvas.drawPath(
+          Path()
+            ..moveTo(3.5, 6.5)
+            ..lineTo(12, 13)
+            ..lineTo(20.5, 6.5),
+          p,
+        );
+      case AvaGlyphKind.info:
+        canvas.drawCircle(const Offset(12, 12), 8.5, p);
+        canvas.drawLine(const Offset(12, 11), const Offset(12, 16.5), p);
+        canvas.drawCircle(const Offset(12, 7.8), 0.9, fill);
+      case AvaGlyphKind.language:
+        canvas.drawCircle(const Offset(12, 12), 8.5, p);
+        canvas.drawOval(const Rect.fromLTRB(8, 3.5, 16, 20.5), p);
+        canvas.drawLine(const Offset(3.5, 12), const Offset(20.5, 12), p);
     }
   }
 

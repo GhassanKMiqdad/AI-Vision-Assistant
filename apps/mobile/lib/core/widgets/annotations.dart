@@ -302,7 +302,7 @@ class AnnotationList extends StatelessWidget {
                           if (!a.located)
                             Text(
                               ava.text.microCase(l.notLocated),
-                              style: ava.text.micro.copyWith(color: p.textTertiary),
+                              style: ava.text.micro.copyWith(color: p.textSecondary, fontSize: 13),
                             ),
                         ],
                       ),
@@ -331,8 +331,8 @@ class _Marker extends StatelessWidget {
     final p = ava.palette;
     final color = located ? p.lumen : p.textTertiary;
     return Container(
-      width: 26,
-      height: 26,
+      width: 30,
+      height: 30,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -341,7 +341,7 @@ class _Marker extends StatelessWidget {
       ),
       child: Text(
         '$number',
-        style: ava.text.data.copyWith(color: selected ? p.canvas : color, fontSize: 11, height: 1),
+        style: ava.text.data.copyWith(color: selected ? p.canvas : color, fontSize: 13, height: 1),
       ),
     );
   }

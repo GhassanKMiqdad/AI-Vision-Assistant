@@ -64,3 +64,35 @@ final speechServiceProvider = Provider<SpeechService>((ref) {
   ref.onDispose(s.dispose);
   return s;
 });
+
+/// Which piece of content the current utterance belongs to (so only its
+/// Listen button turns into Stop).
+class SpeakingKey extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? key) => state = key;
+}
+
+final speakingKeyProvider = NotifierProvider<SpeakingKey, String?>(SpeakingKey.new);
+
+/// Starts reading [text] aloud for [key], or stops if [key] is speaking.
+/// Returns false when no voice exists for [language].
+Future<bool> toggleSpeech(
+  WidgetRef ref, {
+  required String key,
+  required String text,
+  required AvaLanguage language,
+  required double rate,
+}) async {
+  final speech = ref.read(speechServiceProvider);
+  final current = ref.read(speakingKeyProvider);
+  if (speech.speaking.value) {
+    await speech.stop();
+    ref.read(speakingKeyProvider.notifier).set(null);
+    if (current == key) return true;
+  }
+  ref.read(speakingKeyProvider.notifier).set(key);
+  final ok = await speech.speak(text, language: language, rate: rate);
+  if (!ok) ref.read(speakingKeyProvider.notifier).set(null);
+  return ok;
+}

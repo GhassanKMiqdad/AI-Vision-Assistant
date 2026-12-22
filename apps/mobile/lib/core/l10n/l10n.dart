@@ -82,7 +82,17 @@ String describeApiError(
     case ApiErrorCode.unsupportedMediaType:
       return l.errUnsupportedType((limits ?? UploadLimits.defaults).acceptedMimeTypes.map(mimeToken).join(', '));
     case ApiErrorCode.invalidImage:
-      return l.errInvalidImage;
+      // PDF rendering budgets (422 invalid_image, `details.limit`).
+      final d = e.details;
+      final limit = d is Map ? d['limit'] : null;
+      return switch (limit) {
+        'total_pixels' => l.errPdfPixels,
+        'output_bytes' => l.errPdfBytes,
+        'processing_seconds' => l.errPdfTime,
+        _ => l.errInvalidImage,
+      };
+    case ApiErrorCode.incompleteMedia:
+      return l.errIncompleteMedia;
     case ApiErrorCode.providerUnavailable:
       return l.errProviderUnavailable;
     case ApiErrorCode.providerError:
@@ -95,6 +105,7 @@ String describeApiError(
     case ApiErrorCode.badRequest:
       return e.message.isNotEmpty && !e.message.startsWith('HTTP') ? e.message : l.errValidation;
     case ApiErrorCode.forbidden:
+    case ApiErrorCode.cancelled:
     case ApiErrorCode.internalError:
     case ApiErrorCode.unknown:
       return l.errGeneric;
@@ -108,7 +119,7 @@ String describeErrorBody(AppLocalizations l, ErrorBody? body, {required String o
   if (body.message.trim().isNotEmpty) return body.message;
   return describeApiError(
     l,
-    ApiException(code: body.code, message: body.message, requestId: body.requestId),
+    ApiException(code: body.code, message: body.message, requestId: body.requestId, details: body.details),
     origin: origin,
   );
 }

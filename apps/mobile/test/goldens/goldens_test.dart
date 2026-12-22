@@ -8,14 +8,18 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:ai_vision_assistant/features/auth/auth_screen.dart';
+import 'package:ai_vision_assistant/features/auth/password_reset_screen.dart';
 import 'package:ai_vision_assistant/features/history/history_screen.dart';
 import 'package:ai_vision_assistant/features/session/session_screen.dart';
 import 'package:ai_vision_assistant/features/settings/settings_screen.dart';
+import 'package:ai_vision_assistant/features/workspace/image_source.dart';
+import 'package:ai_vision_assistant/features/workspace/workspace_controller.dart';
 import 'package:ai_vision_assistant/features/workspace/workspace_screen.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/agent_backend.dart';
+import '../support/app.dart';
 import '../support/fixtures.dart';
 import '../support/harness.dart';
 
@@ -194,4 +198,118 @@ void main() {
   testWidgets('agent answer + trace · en · paper', (t) async {
     await agentShot(t, 'agent_trace_en_paper', language: 'en', dark: false, finish: true);
   });
+
+  // ---- the whole app: router, bottom navigation, real start-up ---------------
+
+  Future<void> appShot(WidgetTester t, String name) async {
+    await settleImages(t);
+    await pumpFrames(t, 600);
+    await expectLater(find.byType(Navigator).first, matchesGoldenFile('$name.png'));
+  }
+
+  Finder key(String k) => find.byKey(ValueKey(k));
+
+  testWidgets('app home · ar · 360×800', (t) async {
+    await loadAvaFonts();
+    await pumpApp(t, size: const Size(360, 800), lang: 'ar');
+    await appShot(t, 'app_home_ar_360');
+  });
+
+  testWidgets('app home · en · paper · 390×844', (t) async {
+    await loadAvaFonts();
+    await pumpApp(t, size: const Size(390, 844), lang: 'en', dark: false);
+    await appShot(t, 'app_home_en_paper_390');
+  });
+
+  testWidgets('app history · en · tablet', (t) async {
+    await loadAvaFonts();
+    await pumpApp(t, size: const Size(820, 1180), lang: 'en', adapter: appBackend(history: _history));
+    await t.tap(key('nav-history'));
+    await pumpFrames(t, 600);
+    await appShot(t, 'app_history_en_tablet');
+  });
+
+  testWidgets('app offline start · ar', (t) async {
+    await loadAvaFonts();
+    await pumpApp(t, size: const Size(390, 844), lang: 'ar', adapter: appBackend(offline: true));
+    await appShot(t, 'app_offline_ar');
+  });
+
+  // ---- states and accessibility ---------------------------------------------
+
+  testWidgets('document, page 2 · ar · paper', (t) async {
+    await loadAvaFonts();
+    await pumpHarness(
+      t,
+      const SessionScreen(sessionId: sessionId),
+      options: const HarnessOptions(dark: false, size: Size(390, 1000)),
+      adapter: appBackend(session: pdfSessionJson(language: 'ar')),
+    );
+    await pumpFrames(t, 600);
+    await settleImages(t);
+    await t.tap(key('page-thumb-2'));
+    await pumpFrames(t, 600);
+    await appShot(t, 'session_pdf_page2_ar_paper');
+  });
+
+  testWidgets('inspect mode · ar', (t) async {
+    await loadAvaFonts();
+    await pumpHarness(t, const SessionScreen(sessionId: sessionId), adapter: backend());
+    await pumpFrames(t, 600);
+    await settleImages(t);
+    await t.tap(key('source-inspect'));
+    await pumpFrames(t, 600);
+    await appShot(t, 'inspect_ar_obsidian');
+  });
+
+  testWidgets('upload failed · en · 360', (t) async {
+    await loadAvaFonts();
+    final c = await pumpHarness(
+      t,
+      const WorkspaceScreen(),
+      options: const HarnessOptions(language: 'en', size: Size(360, 800)),
+      adapter: appBackend(),
+      overrides: [imageSourceProvider.overrideWithValue(_TooLarge())],
+    );
+    await pumpFrames(t, 300);
+    unawaited(c.read(workspaceControllerProvider.notifier).capture(CaptureSource.document));
+    await pumpFrames(t, 600);
+    await appShot(t, 'upload_rejected_en_360');
+  });
+
+  testWidgets('session · en · high contrast · paper', (t) async {
+    await shot(
+      t,
+      const SessionScreen(sessionId: sessionId),
+      'session_en_paper_contrast',
+      options: const HarnessOptions(language: 'en', dark: false, highContrast: true),
+    );
+  });
+
+  testWidgets('session · ar · text 200% · reduced motion · 360', (t) async {
+    await shot(
+      t,
+      const SessionScreen(sessionId: sessionId),
+      'session_ar_text200_360',
+      options: const HarnessOptions(textScale: 2, reducedMotion: true, size: Size(360, 1200)),
+    );
+  });
+
+  testWidgets('history empty · ar', (t) async {
+    await shot(t, const HistoryScreen(), 'archive_empty_ar');
+  });
+
+  testWidgets('password reset · ar', (t) async {
+    await shot(t, const PasswordResetScreen(), 'reset_ar_obsidian');
+  });
+}
+
+class _TooLarge implements ImageSourceService {
+  @override
+  Future<PickedImage?> pick(CaptureSource source, {int? maxBytes}) async => PickedImage(
+    bytes: Uint8List(0),
+    name: 'scan.pdf',
+    mimeType: 'application/pdf',
+    declaredSize: 48 * 1024 * 1024,
+  );
 }

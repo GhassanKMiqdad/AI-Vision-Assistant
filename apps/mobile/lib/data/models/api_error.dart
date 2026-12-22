@@ -18,6 +18,9 @@ enum ApiErrorCode {
   providerTimeout('provider_timeout'),
   internalError('internal_error'),
 
+  /// v1.2 (500): stored pages of a document are missing (`details.missing_pages`).
+  incompleteMedia('incomplete_media'),
+
   /// Client-side: the server could not be reached (DNS, refused, offline).
   network('network'),
 
@@ -27,6 +30,9 @@ enum ApiErrorCode {
   /// Client-side: a streamed response (agent run) was cut off before its
   /// terminal event: connectivity loss, a dropped socket or a stalled stream.
   connectionLost('connection_lost'),
+
+  /// Client-side: the request was cancelled on purpose (sign-out, user cancel).
+  cancelled('client_cancelled'),
 
   /// Anything we do not recognise. Kept so unknown codes never crash parsing.
   unknown('unknown');

@@ -20,6 +20,7 @@ class Message {
     required this.status,
     required this.error,
     required this.createdAt,
+    this.groundingAnalysisId,
   });
 
   factory Message.fromJson(Json json) => Message(
@@ -31,6 +32,7 @@ class Message {
     status: AnalysisStatus.parse(json['status']),
     error: json['error'] == null ? null : ErrorBody.fromJson(asJson(json['error'])),
     createdAt: asDate(json['created_at']),
+    groundingAnalysisId: json['grounding_analysis_id'] as String?,
   );
 
   final String id;
@@ -41,6 +43,11 @@ class Message {
   final AnalysisStatus status;
   final ErrorBody? error;
   final DateTime createdAt;
+
+  /// v1.2: the completed analysis whose summary/text was sent to the model
+  /// for this answer, recorded at answer time. `null` for older answers;
+  /// never inferred on the client.
+  final String? groundingAnalysisId;
 
   bool get isFailed => status == AnalysisStatus.failed;
 
@@ -58,6 +65,7 @@ class Message {
     'status': status.wire,
     'error': error?.toJson(),
     'created_at': dateToJson(createdAt),
+    'grounding_analysis_id': groundingAnalysisId,
   };
 }
 
@@ -166,15 +174,17 @@ class SessionSummary {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  bool get isPdf => sourceKind == 'pdf';
+
   /// Atlas catalogue number derived deterministically from the id, so the
   /// same session always prints as the same plate (`PL. 417`).
   int get plateNumber => plateNumberFor(id);
 
-  SessionSummary copyWith({bool? pinned, String? title}) => SessionSummary(
+  SessionSummary copyWith({bool? pinned, String? title, List<String>? tags}) => SessionSummary(
     id: id,
     title: title ?? this.title,
     pinned: pinned ?? this.pinned,
-    tags: tags,
+    tags: tags ?? this.tags,
     sourceKind: sourceKind,
     previewUrl: previewUrl,
     snippet: snippet,
@@ -246,6 +256,31 @@ class SessionDetail extends SessionSummary {
   final ImageAsset image;
   final List<Analysis> analyses;
   final List<Message> messages;
+
+  /// Pages of the source (1 for images).
+  int get pageCount => image.pageCount ?? 1;
+
+  Analysis? analysisById(String id) {
+    for (final a in analyses) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  /// Just the summary fields (for list updates after a detail mutation).
+  SessionSummary toSummary() => SessionSummary(
+    id: id,
+    title: title,
+    pinned: pinned,
+    tags: tags,
+    sourceKind: sourceKind,
+    previewUrl: previewUrl,
+    snippet: snippet,
+    analysisCount: analysisCount,
+    messageCount: messageCount,
+    createdAt: createdAt,
+    updatedAt: updatedAt,
+  );
 
   SessionDetail copyWithDetail({List<Analysis>? analyses, List<Message>? messages, bool? pinned, String? title}) =>
       SessionDetail(

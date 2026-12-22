@@ -54,8 +54,8 @@ void main() {
       final ctx = t.element(find.byType(WorkspaceScreen));
       expect(Directionality.of(ctx), TextDirection.rtl);
       expect(Localizations.localeOf(ctx).languageCode, 'ar');
-      expect(find.text('التقاط'), findsOneWidget);
-      expect(find.text('اختر من المعرض'), findsOneWidget);
+      expect(find.text('التقط صورة'), findsOneWidget);
+      expect(find.text('اختر صورة'), findsOneWidget);
       // The iris is the capture target and says so.
       final iris = t.widget<IrisView>(find.byKey(const ValueKey('workspace-iris')));
       expect(iris.onTap, isNotNull);
@@ -87,7 +87,7 @@ void main() {
         ],
       );
       await pumpFrames(t, 300);
-      await t.tap(find.text('Choose from library'));
+      await t.tap(find.text('Choose image'));
       await pumpFrames(t, 600);
       expect(find.textContaining('isn’t accepted'), findsOneWidget);
       expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);
@@ -209,13 +209,16 @@ void main() {
       'settings': const SettingsScreen(),
       'auth': const AuthScreen(),
     };
-    for (final (lang, size) in scaled) {
+    for (final (lang, size, reduced) in [
+      for (final (lang, size) in scaled)
+        for (final reduced in [false, true]) (lang, size, reduced),
+    ]) {
       for (final entry in screens.entries) {
-        testWidgets('${entry.key} · $lang · ${size.width.toInt()}w', (t) async {
+        testWidgets('${entry.key} · $lang · ${size.width.toInt()}w${reduced ? ' · reduced motion' : ''}', (t) async {
           await pumpHarness(
             t,
             entry.value,
-            options: HarnessOptions(language: lang, textScale: 2.0, size: size),
+            options: HarnessOptions(language: lang, textScale: 2.0, size: size, reducedMotion: reduced),
             adapter: backend(
               history: [
                 summaryJson(1, title: 'Electricity bill — October', snippet: 'Total due 412.50 SAR'),
@@ -228,6 +231,30 @@ void main() {
         });
       }
     }
+  });
+
+  testWidgets('a picked PDF fits the stage while uploading, at text scale 2.0', (t) async {
+    final pending = Completer<FakeResponse>();
+    final pdf = PickedImage(
+      bytes: Uint8List.fromList('%PDF-1.7 fixture'.codeUnits),
+      name: 'a-rather-long-electricity-bill-october-2026.pdf',
+      mimeType: 'application/pdf',
+    );
+    await pumpHarness(
+      t,
+      const WorkspaceScreen(),
+      options: const HarnessOptions(textScale: 2.0, size: Size(320, 640), reducedMotion: true),
+      adapter: backend(onPost: (_) => pending.future),
+      overrides: [imageSourceProvider.overrideWithValue(_FakeSource(pdf))],
+    );
+    await pumpFrames(t, 300);
+    await t.ensureVisible(find.byKey(const ValueKey('action-document')));
+    await t.tap(find.byKey(const ValueKey('action-document')));
+    await pumpFrames(t, 600);
+    expect(find.byKey(const ValueKey('upload-progress')), findsOneWidget);
+    expect(t.takeException(), isNull);
+    pending.complete(const FakeResponse(500));
+    await pumpFrames(t, 300);
   });
 
   group('iris semantics', () {

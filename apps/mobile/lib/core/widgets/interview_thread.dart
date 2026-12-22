@@ -87,6 +87,7 @@ class InterviewThread extends StatelessWidget {
     this.onRetryAgent,
     this.agentTrace,
     this.agentFooter,
+    this.answerActions,
     this.showEmpty = true,
   });
 
@@ -102,6 +103,9 @@ class InterviewThread extends StatelessWidget {
 
   /// Replaces the provenance line under an agent answer (stamp + log).
   final Widget Function(BuildContext context, InterviewEntry entry)? agentFooter;
+
+  /// Actions printed under a completed answer (copy, listen, grounding).
+  final Widget? Function(BuildContext context, InterviewEntry entry)? answerActions;
 
   /// Show the "no questions yet" line when there are no entries.
   final bool showEmpty;
@@ -172,7 +176,7 @@ class _Entry extends StatelessWidget {
                   child: Text(
                     entry.question,
                     textDirection: directionFor(qLang),
-                    style: qType.displayM.copyWith(fontSize: qType.displayM.fontSize! * 0.82),
+                    style: qType.displayM.copyWith(fontSize: qType.displayM.fontSize! * 0.74),
                   ),
                 ),
               ],
@@ -218,20 +222,21 @@ class _Entry extends StatelessWidget {
       return Container(
         key: ValueKey('answer-failed-${entry.index}'),
         decoration: BoxDecoration(
-          border: BorderDirectional(start: BorderSide(color: p.danger, width: 2)),
+          color: p.dangerSubtle,
+          border: BorderDirectional(start: BorderSide(color: p.danger, width: 3)),
         ),
-        padding: const EdgeInsetsDirectional.only(start: AvaSpace.s3),
+        padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s3, AvaSpace.s2, AvaSpace.s3, AvaSpace.s2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Semantics(
               liveRegion: true,
-              child: Text(l.answerFailed(reason), style: ava.text.body.copyWith(color: p.danger)),
+              child: Text(l.answerFailed(reason), style: ava.text.body.copyWith(color: p.textPrimary)),
             ),
             if (answer?.error?.requestId != null)
               Text(l.requestId(answer!.error!.requestId!), style: ava.text.data.copyWith(color: p.textTertiary)),
             const SizedBox(height: AvaSpace.s2),
-            AvaButton.quiet(
+            AvaButton.secondary(
               key: ValueKey('retry-${entry.index}'),
               label: l.retry,
               glyph: AvaGlyphKind.retry,
@@ -260,6 +265,7 @@ class _Entry extends StatelessWidget {
             const SizedBox(height: AvaSpace.s3),
             ProvenanceLine(provider: answer.provider!, at: answer.createdAt),
           ],
+          ?thread.answerActions?.call(context, entry),
         ],
       ),
     );

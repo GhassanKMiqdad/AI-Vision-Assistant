@@ -9,7 +9,7 @@ Arabic is the default locale (RTL); English is fully supported.
 - Flutter **3.50.x** / Dart **3.14** (Material lives in the decoupled `material_ui` package from this
   Flutter version on; this app imports `package:material_ui/material_ui.dart`, not `flutter/material.dart`).
 - Android SDK + emulator, or Xcode + iOS simulator.
-- The API running locally (`apps/api`, FastAPI) or reachable over HTTPS.
+- The API running locally (`services/api`, FastAPI) or reachable over HTTPS.
 
 ## Run
 
@@ -38,6 +38,12 @@ Nothing secret is compiled in. There is no analytics, Firebase or paid service.
 builds only allow cleartext HTTP to `10.0.2.2`, `localhost` and `127.0.0.1`
 (`android/app/src/main/res/xml/network_security_config.xml`); iOS allows local networking only
 (`NSAllowsLocalNetworking`). Use HTTPS for anything else.
+
+## Icons and launch screen
+
+`node tool/make_icons.mjs` renders the launcher, web and iOS launch images from the iris mark
+(`apps/web/src/app/icon.svg`). Android's adaptive/themed icon and splash use the vectors in
+`android/app/src/main/res/drawable/`; the launch background follows the system light/dark setting.
 
 ## Auth & tokens
 
@@ -147,6 +153,12 @@ flutter build web --release                    # compile check without a mobile 
   scripted stream → detents → final with stamp, tool_error, lost connection + retry, 503, `allow_write`,
   stop, RTL, text scale 2.0, reduced motion, step semantics, execution log (live and past answers),
   export via the API, PDF picking + oversize refusal.
-- `test/goldens/*.png` — key screens in Arabic and English, rendered with the bundled fonts, including
+- `test/features/reliability_test.dart` — regression tests for account isolation (a failed upload, its
+  retry and cached images of A are gone for B, also when A's response arrives late; a slow sign-out
+  never wipes B's tokens), history races, offline restore, and byte-bounded image memory.
+- `test/widgets/layout_test.dart` — the whole app with its bottom navigation: upload actions on screen
+  at 360×800 and 390×844, composer above an open keyboard, per-page boxes, inspect alignment.
+- `test/goldens/*.png` — key screens in Arabic and English, rendered with the bundled fonts (whole app at
+  360/390/tablet widths, offline start, PDF page 2, inspect, 200% text, high contrast), including
   `agent_trace_ar_obsidian.png` (live run) and `agent_trace_en_paper.png` (finished run with stamp).
   Goldens are platform-sensitive (font rasterisation); regenerate them on the CI platform.

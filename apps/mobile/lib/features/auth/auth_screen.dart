@@ -1,22 +1,26 @@
+import 'package:flutter/services.dart' show TextInput;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/motion/motion.dart';
+import '../../core/routing/router.dart';
 import '../../core/theme/ava_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/glyphs.dart';
-import '../../core/widgets/iris_view.dart';
 import '../../core/widgets/primitives.dart';
 import '../../core/widgets/scaffold.dart';
-import '../../core/widgets/viewfinder.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
 import '../settings/settings_controller.dart';
 import 'auth_controller.dart';
 
-final _email = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+final emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
+/// Sign in / create account. Compact branding, a readable form with
+/// autofill, field-level errors, and the recovery entry point when (and only
+/// when) the server can send account e-mail.
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
 
@@ -55,6 +59,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       } else {
         await auth.signIn(_emailC.text, _passwordC.text);
       }
+      TextInput.finishAutofillContext();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -68,11 +73,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final ava = AvaTheme.of(context);
     final p = ava.palette;
     final settings = ref.watch(settingsProvider);
-    final expired =
-        ref.watch(authControllerProvider).value is SignedOut &&
-        (ref.watch(authControllerProvider).value! as SignedOut).expired;
+    final authValue = ref.watch(authControllerProvider).value;
+    final expired = authValue is SignedOut && authValue.expired;
     final origin = ref.watch(appConfigProvider).apiOrigin;
-
+    final delivery = ref.watch(capabilitiesProvider).value?.emailDelivery;
     final otherLang = settings.language == AvaLanguage.ar ? AvaLanguage.en : AvaLanguage.ar;
 
     return AvaScaffold(
@@ -84,48 +88,23 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         actions: [
           AvaButton.quiet(
             label: otherLang == AvaLanguage.ar ? l.langArabic : l.langEnglish,
+            glyph: AvaGlyphKind.language,
             onPressed: () => ref.read(settingsProvider.notifier).setLanguage(otherLang),
           ),
           const SizedBox(width: AvaSpace.s2),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s5, AvaSpace.s5, AvaSpace.s5, AvaSpace.s7),
+        padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s4, AvaSpace.s6, AvaSpace.s4, AvaSpace.s7),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 460),
+            constraints: const BoxConstraints(maxWidth: AvaLayout.formMax),
             child: Form(
               key: _form,
               child: AutofillGroup(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 132),
-                      child: Viewfinder(
-                        bracket: 14,
-                        child: Row(
-                          children: [
-                            IrisView(state: _busy ? IrisState.armed : IrisState.idle, size: 84),
-                            const SizedBox(width: AvaSpace.s5),
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  for (final (i, w) in [l.taglineSee, l.taglineUnderstand, l.taglineExplore].indexed)
-                                    Text(
-                                      '0${i + 1}  ${ava.text.microCase(w)}',
-                                      style: ava.text.micro.copyWith(color: i == 0 ? p.textPrimary : p.textTertiary),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: AvaSpace.s6),
                     AnimatedSwitcher(
                       duration: context.motion(AvaDurations.base),
                       layoutBuilder: (current, previous) =>
@@ -133,16 +112,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       child: Semantics(
                         key: ValueKey(_signUp),
                         header: true,
-                        child: Text(_signUp ? l.authSignUpTitle : l.authSignInTitle, style: ava.text.displayL),
+                        child: Text(_signUp ? l.authSignUpTitle : l.authSignInTitle, style: ava.text.displayM),
                       ),
                     ),
                     const SizedBox(height: AvaSpace.s2),
                     Text(l.authLede, style: ava.text.body.copyWith(color: p.textSecondary)),
                     if (expired && _error == null) ...[
                       const SizedBox(height: AvaSpace.s4),
-                      Text(l.errSessionExpired, style: ava.text.small.copyWith(color: p.warning)),
+                      AvaMessage(tone: MessageTone.warning, text: l.errSessionExpired),
                     ],
-                    const SizedBox(height: AvaSpace.s6),
+                    const SizedBox(height: AvaSpace.s5),
                     if (_signUp) ...[
                       AvaTextField(
                         label: l.authDisplayName,
@@ -150,29 +129,38 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         autofillHints: const [AutofillHints.name],
                         textInputAction: TextInputAction.next,
                       ),
-                      const SizedBox(height: AvaSpace.s5),
+                      const SizedBox(height: AvaSpace.s4),
                     ],
                     AvaTextField(
+                      fieldKey: const ValueKey('auth-email'),
                       label: l.authEmail,
                       controller: _emailC,
                       keyboardType: TextInputType.emailAddress,
                       textDirection: TextDirection.ltr,
-                      autofillHints: const [AutofillHints.email],
+                      autocorrect: false,
+                      autofillHints: const [AutofillHints.email, AutofillHints.username],
                       textInputAction: TextInputAction.next,
-                      validator: (v) => _email.hasMatch((v ?? '').trim()) ? null : l.authEmailInvalid,
+                      validator: (v) {
+                        final t = (v ?? '').trim();
+                        if (t.isEmpty) return l.authFieldRequired;
+                        return emailPattern.hasMatch(t) ? null : l.authEmailInvalid;
+                      },
                     ),
-                    const SizedBox(height: AvaSpace.s5),
+                    const SizedBox(height: AvaSpace.s4),
                     AvaTextField(
+                      fieldKey: const ValueKey('auth-password'),
                       label: l.authPassword,
                       controller: _passwordC,
                       obscure: _obscure,
                       textDirection: TextDirection.ltr,
                       autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
                       textInputAction: TextInputAction.done,
+                      helper: _signUp ? l.authPasswordLength(PasswordRules.min, PasswordRules.max) : null,
                       onSubmitted: (_) => _submit(),
                       validator: (v) {
                         final n = (v ?? '').length;
-                        if (!_signUp && n > 0) return null;
+                        if (n == 0) return l.authFieldRequired;
+                        if (!_signUp) return null;
                         return n >= PasswordRules.min && n <= PasswordRules.max
                             ? null
                             : l.authPasswordLength(PasswordRules.min, PasswordRules.max);
@@ -184,38 +172,53 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
-                    if (_error != null) ...[
-                      const SizedBox(height: AvaSpace.s5),
-                      Semantics(
-                        liveRegion: true,
-                        child: Container(
-                          padding: const EdgeInsetsDirectional.only(start: AvaSpace.s3),
-                          decoration: BoxDecoration(
-                            border: BorderDirectional(start: BorderSide(color: p.danger, width: 2)),
-                          ),
-                          child: Text(
-                            describeApiError(l, _error!, origin: origin, credentials: !_signUp),
-                            style: ava.text.small.copyWith(color: p.danger),
+                    if (!_signUp) ...[
+                      const SizedBox(height: AvaSpace.s1),
+                      if (delivery == EmailDelivery.disabled)
+                        Padding(
+                          key: const ValueKey('reset-unavailable'),
+                          padding: const EdgeInsetsDirectional.only(top: AvaSpace.s2),
+                          child: Text(l.authResetUnavailable, style: ava.text.small),
+                        )
+                      else
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: AvaButton.quiet(
+                            key: const ValueKey('auth-forgot'),
+                            label: l.authForgot,
+                            onPressed: _busy ? null : () => context.push(Routes.passwordReset),
                           ),
                         ),
+                    ],
+                    if (_error != null) ...[
+                      const SizedBox(height: AvaSpace.s4),
+                      AvaMessage(
+                        key: const ValueKey('auth-error'),
+                        tone: MessageTone.danger,
+                        text: describeApiError(l, _error!, origin: origin, credentials: !_signUp),
                       ),
                     ],
-                    const SizedBox(height: AvaSpace.s6),
+                    const SizedBox(height: AvaSpace.s5),
                     AvaButton(
+                      key: const ValueKey('auth-submit'),
                       label: _busy ? l.authWorking : (_signUp ? l.authSubmitSignUp : l.authSubmitSignIn),
                       busy: _busy,
                       expand: true,
+                      large: true,
                       onPressed: _submit,
                     ),
-                    const SizedBox(height: AvaSpace.s4),
+                    const SizedBox(height: AvaSpace.s3),
                     Align(
                       alignment: AlignmentDirectional.center,
                       child: AvaButton.quiet(
                         label: _signUp ? l.authSwitchToSignIn : l.authSwitchToSignUp,
-                        onPressed: () => setState(() {
-                          _signUp = !_signUp;
-                          _error = null;
-                        }),
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() {
+                                _signUp = !_signUp;
+                                _error = null;
+                                _form.currentState?.reset();
+                              }),
                       ),
                     ),
                   ],

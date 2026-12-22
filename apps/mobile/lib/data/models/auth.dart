@@ -7,6 +7,7 @@ class User {
     required this.displayName,
     required this.locale,
     required this.createdAt,
+    this.emailVerifiedAt,
   });
 
   factory User.fromJson(Json json) => User(
@@ -15,6 +16,7 @@ class User {
     displayName: json['display_name'] as String?,
     locale: AvaLanguage.parse(json['locale']),
     createdAt: asDate(json['created_at']),
+    emailVerifiedAt: asDateOrNull(json['email_verified_at']),
   );
 
   final String id;
@@ -23,13 +25,50 @@ class User {
   final AvaLanguage locale;
   final DateTime createdAt;
 
+  /// v1.2: when the address was confirmed; `null` = not verified.
+  final DateTime? emailVerifiedAt;
+
+  bool get emailVerified => emailVerifiedAt != null;
+
   Json toJson() => {
     'id': id,
     'email': email,
     'display_name': displayName,
     'locale': locale.wire,
     'created_at': dateToJson(createdAt),
+    'email_verified_at': emailVerifiedAt == null ? null : dateToJson(emailVerifiedAt!),
   };
+}
+
+/// Where account e-mail goes (`Capabilities.account.email_delivery`).
+enum EmailDelivery {
+  /// Mail is not configured: recovery flows are unavailable.
+  disabled,
+
+  /// Development only: messages are written to the server's local outbox and
+  /// are **not delivered** to anyone's inbox.
+  outbox,
+
+  /// Real delivery over SMTP.
+  smtp;
+
+  static EmailDelivery parse(Object? v) => switch (v) {
+    'outbox' => EmailDelivery.outbox,
+    'smtp' => EmailDelivery.smtp,
+    _ => EmailDelivery.disabled,
+  };
+
+  String get wire => name;
+  bool get available => this != EmailDelivery.disabled;
+}
+
+/// `202 {status: "accepted", delivery: "outbox" | "smtp"}` from the recovery
+/// request endpoints. Identical whether or not the account exists.
+class RecoveryAccepted {
+  const RecoveryAccepted({required this.delivery});
+  factory RecoveryAccepted.fromJson(Json json) => RecoveryAccepted(delivery: EmailDelivery.parse(json['delivery']));
+  final EmailDelivery delivery;
+  Json toJson() => {'status': 'accepted', 'delivery': delivery.wire};
 }
 
 class AuthResponse {

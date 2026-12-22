@@ -1,3 +1,4 @@
+import 'auth.dart' show EmailDelivery;
 import 'json.dart';
 
 /// Honesty contract: `live | basic | demo | unavailable`.
@@ -27,6 +28,8 @@ class ProviderStatus {
     required this.mode,
     required this.languages,
     required this.note,
+    this.verified,
+    this.checkedAt,
   });
 
   factory ProviderStatus.fromJson(Json json) => ProviderStatus(
@@ -35,6 +38,8 @@ class ProviderStatus {
     mode: ProviderMode.parse(json['mode']),
     languages: asList(json['languages'], AvaLanguage.parse),
     note: json['note'] as String?,
+    verified: json['verified'] as bool?,
+    checkedAt: asDateOrNull(json['checked_at']),
   );
 
   static const ProviderStatus none = ProviderStatus(
@@ -51,13 +56,46 @@ class ProviderStatus {
   final List<AvaLanguage> languages;
   final String? note;
 
+  /// Remote providers: `null` = configured but not yet verified, `true` = the
+  /// latest request/probe succeeded, `false` = it failed. [mode] is the
+  /// *configured* mode; a `live` provider is only known to work when this is
+  /// `true`.
+  final bool? verified;
+  final DateTime? checkedAt;
+
+  /// What the UI may honestly claim about a configured provider.
+  ProviderHealth get health {
+    if (mode != ProviderMode.live) return ProviderHealth.notLive;
+    return switch (verified) {
+      true => ProviderHealth.verified,
+      false => ProviderHealth.unreachable,
+      null => ProviderHealth.unverified,
+    };
+  }
+
   Json toJson() => {
     'provider': provider,
     'model': model,
     'mode': mode.wire,
     'languages': languages.map((l) => l.wire).toList(),
     'note': note,
+    'verified': verified,
+    'checked_at': checkedAt == null ? null : dateToJson(checkedAt!),
   };
+}
+
+enum ProviderHealth {
+  /// Not configured as live (basic / demo / unavailable): see [ProviderMode].
+  notLive,
+
+  /// Configured live; nothing has checked it yet.
+  unverified,
+
+  /// Configured live and the latest request or probe succeeded.
+  verified,
+
+  /// Configured live but the latest request or probe failed.
+  unreachable,
 }
 
 class UploadLimits {
@@ -103,6 +141,7 @@ class Capabilities {
     required this.detection,
     required this.limits,
     this.agent = ProviderStatus.none,
+    this.emailDelivery = EmailDelivery.disabled,
   });
 
   factory Capabilities.fromJson(Json json) => Capabilities(
@@ -112,6 +151,8 @@ class Capabilities {
     limits: UploadLimits.fromJson(asJson(json['limits'])),
     // v1.1; older servers omit it, which means "no agent".
     agent: json['agent'] == null ? ProviderStatus.none : ProviderStatus.fromJson(asJson(json['agent'])),
+    // v1.2; older servers omit `account`, which means no recovery mail.
+    emailDelivery: json['account'] is Map ? EmailDelivery.parse(asJson(json['account'])['email_delivery']) : EmailDelivery.disabled,
   );
 
   final ProviderStatus vision;
@@ -122,6 +163,9 @@ class Capabilities {
   /// Tool-using agent model; `unavailable` until a local model is configured.
   final ProviderStatus agent;
 
+  /// `account.email_delivery`: `disabled | outbox` (development, not delivered) `| smtp`.
+  final EmailDelivery emailDelivery;
+
   bool get agentAvailable => agent.mode == ProviderMode.live || agent.mode == ProviderMode.demo;
 
   Json toJson() => {
@@ -129,6 +173,7 @@ class Capabilities {
     'ocr': ocr.toJson(),
     'detection': detection.toJson(),
     'agent': agent.toJson(),
+    'account': {'email_delivery': emailDelivery.wire},
     'limits': limits.toJson(),
   };
 }

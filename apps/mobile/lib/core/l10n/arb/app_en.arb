@@ -20,7 +20,7 @@
   "statusError": "Error",
   "authSignInTitle": "Sign in",
   "authSignUpTitle": "Create an account",
-  "authLede": "Your plates and interviews are kept in a private archive.",
+  "authLede": "Your readings and conversations are kept in a private archive.",
   "authEmail": "Email",
   "authPassword": "Password",
   "authDisplayName": "Name (optional)",
@@ -102,12 +102,12 @@
   "capUnavailableTitle": "Vision unavailable",
   "capUnavailableBody": "The server has no vision capability configured. Text reading still works if OCR is available.",
   "capOffline": "Can’t reach the server. The limits shown are defaults.",
-  "workspaceLede": "Capture a scene or choose an image. The instrument frames it, reads it, and prints a plate you can question.",
+  "workspaceLede": "Take a photo, or choose an image or PDF. You’ll get a reading you can ask about.",
   "stageEmpty": "Stage · empty",
-  "stageHint": "Tap the iris to capture",
-  "actionCapture": "Capture",
+  "stageHint": "Tap the lens to take a photo",
+  "actionCapture": "Take a photo",
   "actionCaptureHint": "Opens the camera",
-  "actionLibrary": "Choose from library",
+  "actionLibrary": "Choose image",
   "acceptedLine": "{types} · up to {size}",
   "@acceptedLine": {
     "placeholders": {
@@ -132,7 +132,7 @@
   "dismiss": "Dismiss",
   "cameraUnavailable": "The camera isn’t available here.",
   "permissionDenied": "Access was denied. You can allow it in system settings.",
-  "navArchive": "Archive",
+  "navArchive": "History",
   "navSettings": "Settings",
   "navBack": "Back",
   "navMore": "More actions",
@@ -245,7 +245,7 @@
     }
   },
   "sectionInterview": "Interview",
-  "interviewEmpty": "Ask anything about this image. Questions and answers are printed here, in order.",
+  "interviewEmpty": "Ask anything about this image. Questions and answers appear here, in order.",
   "composerHint": "Ask about this image",
   "composerSend": "Send question",
   "answerFailed": "This answer failed: {reason}",
@@ -325,7 +325,7 @@
   "cancel": "Cancel",
   "sessionLoadFailed": "This plate couldn’t be opened",
   "archiveLede": "Every plate you’ve made, newest first.",
-  "searchHint": "Search plates",
+  "searchHint": "Search titles and text",
   "clearSearch": "Clear search",
   "filterPinned": "Pinned",
   "filterAll": "All",
@@ -551,6 +551,259 @@
       }
     }
   },
-  "actionDocument": "Choose a document",
-  "actionDocumentHint": "Opens the file picker for a PDF or an image"
+  "actionDocument": "Document",
+  "actionDocumentHint": "Opens the file picker for a PDF or an image",
+  "navHome": "Home",
+  "navMain": "Main navigation",
+  "authForgot": "Forgot password?",
+  "authResetUnavailable": "Password reset isn’t available here: this server can’t send e-mail.",
+  "authFieldRequired": "This field is required.",
+  "resetTitle": "Reset your password",
+  "resetLede": "Enter the e-mail you signed up with. If an account exists, the server issues a one-time reset code.",
+  "resetSubmit": "Request a reset code",
+  "resetSentSmtp": "If an account exists for {email}, a reset message was sent to it. Check your inbox.",
+  "@resetSentSmtp": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "resetSavedOutbox": "Development server: the message for {email} was saved in the server’s outbox. It was not sent to any inbox. Ask whoever runs the server for the code.",
+  "@resetSavedOutbox": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "resetHaveCode": "I have a reset code",
+  "resetCodeLabel": "Reset code",
+  "resetCodeHelp": "Paste the code from the reset message.",
+  "resetCodeInvalid": "This code is too short. Paste the whole code.",
+  "resetNewPassword": "New password",
+  "resetConfirmSubmit": "Set new password",
+  "resetDone": "Password changed. Every device was signed out. Sign in with the new password.",
+  "resetBackToSignIn": "Back to sign in",
+  "resetCodeRejected": "This code is invalid or has expired. Request a new one.",
+  "mailDisabled": "E-mail isn’t configured on this server, so nothing can be sent.",
+  "restoreTitle": "Can’t reach the server",
+  "restoreBody": "You’re still signed in on this device. Your archive stays hidden until the server confirms your session.",
+  "restoreRetry": "Try again",
+  "restoreForget": "Use a different account",
+  "restoreForgetHint": "Forgets the saved sign-in on this device.",
+  "workspaceTitle": "What should I look at?",
+  "actionDocumentLong": "Choose a document",
+  "uploadPreparing": "Starting upload…",
+  "uploadSent": "{sent} of {total}",
+  "@uploadSent": {
+    "placeholders": {
+      "sent": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadReading": "Uploaded. Opening the reading…",
+  "uploadCancel": "Cancel upload",
+  "permissionCameraGuide": "Camera access is off. Turn it on in your phone’s Settings, under Apps › Vision Assistant › Permissions, then try again.",
+  "permissionLibraryGuide": "Photo access is off. Allow it in your phone’s Settings, under Apps › Vision Assistant › Permissions, then try again.",
+  "selectedFile": "Selected file",
+  "errPdfPixels": "This PDF’s pages are too large to process (more image area than the server allows). Try fewer pages or a smaller page size.",
+  "errPdfBytes": "The rendered pages of this PDF are larger than the server allows. Try a shorter PDF.",
+  "errPdfTime": "This PDF took too long to process. Try a shorter or simpler PDF.",
+  "errIncompleteMedia": "Some pages of this document are missing on the server. Upload it again.",
+  "capUnverifiedTitle": "Not yet verified",
+  "capUnverifiedBody": "A vision model is configured but hasn’t been checked yet. The first reading will show whether it works.",
+  "capUnreachableTitle": "Vision model unreachable",
+  "capUnreachableBody": "The configured vision model failed its last check. Readings may fail until it’s back.",
+  "healthVerified": "working",
+  "healthUnverified": "configured, not yet verified",
+  "healthUnreachable": "unreachable",
+  "healthChecked": "checked {time}",
+  "@healthChecked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionActions": "More actions",
+  "rename": "Rename",
+  "renameTitle": "Rename",
+  "renameLabel": "Title",
+  "save": "Save",
+  "renamed": "Renamed.",
+  "sourceShow": "Show source",
+  "sourceHide": "Hide source",
+  "inspect": "Inspect",
+  "inspectHint": "Pinch to zoom, drag to move. Boxes mark where the model located things.",
+  "inspectReset": "Reset zoom",
+  "inspectBoxesOn": "Boxes shown",
+  "inspectBoxesOff": "Boxes hidden",
+  "inspectToggleBoxes": "Show or hide boxes",
+  "pageOf": "Page {page} of {total}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pageShort": "p. {page}",
+  "@pageShort": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesLabel": "Pages",
+  "pageSelect": "Show page {page}",
+  "@pageSelect": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "tabSummary": "Summary",
+  "tabText": "Extracted text",
+  "tabFields": "Document fields",
+  "tabDetails": "Details",
+  "readingTabs": "Reading sections",
+  "readingKind": "Reading type",
+  "scopeTitle": "What was read",
+  "scopeVisual": "A model looked at: {pages}",
+  "@scopeVisual": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeVisualNone": "No model looked at the image. Nothing here is a visual description.",
+  "scopeText": "Text was read from: {pages}",
+  "@scopeText": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeTextNone": "No text was read.",
+  "pageList": "page {pages}",
+  "@pageList": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "pagesList": "pages {pages}",
+  "@pagesList": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsProvider": "Provider",
+  "detailsModel": "Model",
+  "detailsMode": "Mode",
+  "detailsTime": "Processing time",
+  "detailsLanguage": "Language",
+  "detailsWhen": "Completed",
+  "detailsProvenance": "Provenance",
+  "copyText": "Copy text",
+  "copyFields": "Copy fields",
+  "textEmpty": "No text was found in this reading.",
+  "fieldsEmpty": "No document fields were found. Run a Document reading to extract them.",
+  "summaryEmptyOcr": "This reading extracts text only. See “Extracted text”.",
+  "olderReading": "You’re viewing an earlier reading.",
+  "showLatest": "Show latest",
+  "answerLanguage": "Answer in",
+  "groundedOn": "Based on reading {number} · {kind}",
+  "@groundedOn": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "groundedOnHint": "Opens the reading this answer was given from",
+  "answerCopy": "Copy answer",
+  "answerListen": "Listen to answer",
+  "conversation": "Conversation",
+  "runAgain": "Run again",
+  "layerView": "Layer view",
+  "measurementsNote": "Measured from the pixels, without a model.",
+  "historyLede": "Your readings, newest first.",
+  "filterLabel": "Filter",
+  "filterShowingPinned": "Showing pinned only",
+  "filterShowingSearch": "Results for “{query}”",
+  "@filterShowingSearch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "filterClear": "Clear filters",
+  "sourceImage": "Image",
+  "sourcePdf": "PDF",
+  "open": "Open",
+  "endOfList": "That’s everything · {count}",
+  "@endOfList": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyUpdating": "Updating…",
+  "secAppearance": "Appearance",
+  "secLanguage": "Language",
+  "secAccessibility": "Accessibility",
+  "emailVerified": "Verified",
+  "emailNotVerified": "Not verified",
+  "sendVerification": "Send verification e-mail",
+  "verificationSentSmtp": "A verification message was sent to {email}.",
+  "@verificationSentSmtp": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verificationSavedOutbox": "Development server: the verification message was saved in the server’s outbox. It was not sent to any inbox.",
+  "verifyUnavailable": "Verification isn’t available: this server can’t send e-mail.",
+  "verifyHaveCode": "I have a verification code",
+  "verifyCodeLabel": "Verification code",
+  "verifySubmit": "Verify",
+  "verifyDone": "E-mail verified.",
+  "signOutBody": "Signs out on this device and clears what it keeps in memory.",
+  "deleteAccountBodyShort": "Permanently deletes your account and every reading, image and conversation on the server.",
+  "dangerZone": "Delete account",
+  "diagTitle": "Diagnostics",
+  "diagShow": "Show diagnostics",
+  "diagHide": "Hide diagnostics",
+  "diagVision": "Vision",
+  "diagOcr": "Text reading",
+  "diagAgent": "Agent",
+  "diagMail": "Account e-mail",
+  "diagUnreachable": "Server not reachable; showing defaults.",
+  "mailOutbox": "development outbox (not delivered)",
+  "mailSmtp": "sent by e-mail",
+  "mailOff": "not configured",
+  "speechNote": "Used when reading results and answers aloud.",
+  "contrastNote": "Stronger lines and text for low vision or bright light."
 }

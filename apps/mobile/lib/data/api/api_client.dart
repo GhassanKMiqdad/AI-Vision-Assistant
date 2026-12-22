@@ -24,7 +24,7 @@ ApiException mapDioException(DioException e) {
     case DioExceptionType.connectionError:
       return ApiException(code: ApiErrorCode.network, message: e.message ?? 'network');
     case DioExceptionType.cancel:
-      return const ApiException(code: ApiErrorCode.unknown, message: 'cancelled');
+      return const ApiException(code: ApiErrorCode.cancelled, message: 'cancelled');
     case DioExceptionType.badCertificate:
       return ApiException(code: ApiErrorCode.network, message: e.message ?? 'bad certificate');
     case DioExceptionType.badResponse:
@@ -97,6 +97,22 @@ Future<ApiException> mapStreamedDioException(DioException e) async {
   return mapDioException(e);
 }
 
+/// Why a refresh did (not) produce a session.
+enum RefreshStatus { refreshed, noCredentials, rejected, unavailable }
+
+class RefreshOutcome {
+  const RefreshOutcome.refreshed() : status = RefreshStatus.refreshed, error = null;
+  const RefreshOutcome.noCredentials() : status = RefreshStatus.noCredentials, error = null;
+  const RefreshOutcome.rejected(ApiException this.error) : status = RefreshStatus.rejected;
+
+  /// Offline, timeout, 5xx…: the stored credentials are kept.
+  const RefreshOutcome.unavailable(ApiException this.error) : status = RefreshStatus.unavailable;
+
+  final RefreshStatus status;
+  final ApiException? error;
+  bool get ok => status == RefreshStatus.refreshed;
+}
+
 /// A file returned by `GET /sessions/{id}/export`.
 class ExportedFile {
   const ExportedFile({required this.bytes, required this.filename, required this.mimeType});
@@ -161,7 +177,7 @@ class ApiClient {
   final Dio dio;
 
   String? _accessToken;
-  Future<bool>? _refreshInFlight;
+  Future<RefreshOutcome>? _refreshInFlight;
   final StreamController<void> _expired = StreamController<void>.broadcast();
 
   /// Fires when the refresh token is rejected; the app must sign out.
@@ -182,30 +198,41 @@ class ApiClient {
   }
 
   /// Exchanges the stored refresh token for a new pair. Returns `false` when
-  /// there is no token or the server rejects it.
-  Future<bool> refresh() {
+  /// there is no token, the server rejects it, or it cannot be reached.
+  Future<bool> refresh() async => (await refreshOutcome()).ok;
+
+  /// Like [refresh], but says *why* it failed, so start-up can tell "signed
+  /// out" from "offline" (R04). Single-flight across concurrent callers.
+  Future<RefreshOutcome> refreshOutcome() {
     return _refreshInFlight ??= _doRefresh().whenComplete(() => _refreshInFlight = null);
   }
 
-  Future<bool> _doRefresh() async {
+  Future<RefreshOutcome> _doRefresh() async {
     final stored = await tokens.readRefreshToken();
-    if (stored == null) return false;
+    if (stored == null) return const RefreshOutcome.noCredentials();
     try {
       final res = await dio.post<dynamic>(
         '/auth/refresh',
         data: {'refresh_token': stored},
         options: Options(extra: {_kNoAuth: true}),
       );
+      // Signed out (or switched account) while this was in flight: the new
+      // tokens belong to an ended session and must not replace what is stored.
+      if (await tokens.readRefreshToken() != stored) return const RefreshOutcome.noCredentials();
       await adopt(AuthResponse.fromJson(asJson(res.data)));
-      return true;
+      return const RefreshOutcome.refreshed();
     } on DioException catch (e) {
       final mapped = mapDioException(e);
+      if (await tokens.readRefreshToken() != stored) return const RefreshOutcome.noCredentials();
       // Only a definitive rejection revokes the session; offline keeps it.
       if (mapped.code == ApiErrorCode.unauthorized || mapped.code == ApiErrorCode.forbidden) {
         await forget();
         _expired.add(null);
+        return RefreshOutcome.rejected(mapped);
       }
-      return false;
+      return RefreshOutcome.unavailable(mapped);
+    } on FormatException catch (e) {
+      return RefreshOutcome.unavailable(ApiException(code: ApiErrorCode.unknown, message: e.message));
     }
   }
 
@@ -238,8 +265,14 @@ class ApiClient {
   Future<AuthResponse> login(LoginRequest req) async =>
       AuthResponse.fromJson(await _json(dio.post('/auth/login', data: req.toJson(), options: _public())));
 
+  /// Signs out on this device, then revokes the session on the server.
+  ///
+  /// The local tokens go **first**: clearing them after a slow revocation
+  /// could wipe the credentials of whoever signed in meanwhile. Throws if the
+  /// server could not confirm; the device is signed out either way.
   Future<void> logout() async {
     final stored = await tokens.readRefreshToken();
+    await forget();
     if (stored == null) return;
     await _empty(dio.post('/auth/logout', data: {'refresh_token': stored}, options: _public()));
   }
@@ -251,6 +284,27 @@ class ApiClient {
   );
 
   Future<void> deleteMe() => _empty(dio.delete('/me'));
+
+  // ---- account recovery (v1.2) ---------------------------------------------
+
+  /// `POST /auth/password-reset/request` → `202`. The response is identical
+  /// whether or not the account exists. `503` when mail is disabled.
+  Future<RecoveryAccepted> requestPasswordReset(String email) async => RecoveryAccepted.fromJson(
+    await _json(dio.post('/auth/password-reset/request', data: {'email': email.trim()}, options: _public())),
+  );
+
+  /// `POST /auth/password-reset/confirm` → `204` (signs out every device).
+  Future<void> confirmPasswordReset({required String token, required String password}) => _empty(
+    dio.post('/auth/password-reset/confirm', data: {'token': token.trim(), 'password': password}, options: _public()),
+  );
+
+  /// `POST /auth/email/verify/request` (signed in) → `202`.
+  Future<RecoveryAccepted> requestEmailVerification() async =>
+      RecoveryAccepted.fromJson(await _json(dio.post('/auth/email/verify/request')));
+
+  /// `POST /auth/email/verify/confirm` → `204`.
+  Future<void> confirmEmailVerification(String token) =>
+      _empty(dio.post('/auth/email/verify/confirm', data: {'token': token.trim()}, options: _public()));
 
   // ---- system ----------------------------------------------------------------
 
@@ -266,6 +320,7 @@ class ApiClient {
     String? title,
     AvaLanguage? language,
     void Function(int sent, int total)? onProgress,
+    CancelToken? cancelToken,
   }) async {
     FormData build() => FormData.fromMap({
       'file': MultipartFile.fromBytes(bytes, filename: filename, contentType: DioMediaType.parse(mimeType)),
@@ -280,6 +335,7 @@ class ApiClient {
           // FormData is single-use; the refresh-retry path rebuilds it.
           options: Options(extra: {_kBodyFactory: build}),
           onSendProgress: onProgress,
+          cancelToken: cancelToken,
         ),
       ),
     );
@@ -309,11 +365,19 @@ class ApiClient {
 
   Future<void> deleteSession(String id) => _empty(dio.delete('/sessions/$id'));
 
-  Future<Uint8List> sessionImage(String id, {String variant = 'preview'}) async {
+  /// `GET /sessions/{id}/image?variant=preview|thumb|original`.
+  Future<Uint8List> sessionImage(String id, {String variant = 'preview'}) =>
+      _bytes('/sessions/$id/image', {'variant': variant});
+
+  /// v1.2: `GET /sessions/{id}/pages/{n}/image?variant=preview|thumb` (1-based).
+  Future<Uint8List> pageImage(String id, int page, {String variant = 'preview'}) =>
+      _bytes('/sessions/$id/pages/$page/image', {'variant': variant});
+
+  Future<Uint8List> _bytes(String path, Map<String, Object?> query) async {
     try {
       final res = await dio.get<List<int>>(
-        '/sessions/$id/image',
-        queryParameters: {'variant': variant},
+        path,
+        queryParameters: query,
         options: Options(responseType: ResponseType.bytes),
       );
       return Uint8List.fromList(res.data ?? const []);

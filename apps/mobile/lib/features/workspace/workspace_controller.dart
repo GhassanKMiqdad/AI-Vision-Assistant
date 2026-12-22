@@ -1,9 +1,11 @@
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/widgets/iris_view.dart';
 import '../../data/models/models.dart';
 import '../../data/providers.dart';
+import '../auth/auth_controller.dart' show currentIdentityProvider;
 import '../settings/settings_controller.dart';
 import 'image_source.dart';
 
@@ -24,15 +26,17 @@ class UploadFailed extends WorkspaceFailure {
 }
 
 class PickerFailed extends WorkspaceFailure {
-  const PickerFailed({required this.permission});
+  const PickerFailed({required this.permission, this.source});
   final bool permission;
+  final CaptureSource? source;
 }
 
 class WorkspaceState {
   const WorkspaceState({
     this.phase = WorkspacePhase.idle,
     this.picked,
-    this.progress,
+    this.sent,
+    this.total,
     this.failure,
     this.session,
     this.lastSource,
@@ -41,11 +45,16 @@ class WorkspaceState {
   final WorkspacePhase phase;
   final PickedImage? picked;
 
-  /// Upload progress 0..1, from real byte counts; `null` when unknown.
-  final double? progress;
+  /// Real bytes sent / total from dio's `onSendProgress`; `null` until the
+  /// first progress event (no invented percentages).
+  final int? sent;
+  final int? total;
   final WorkspaceFailure? failure;
   final SessionDetail? session;
   final CaptureSource? lastSource;
+
+  /// Upload progress 0..1 from real byte counts; `null` when unknown.
+  double? get progress => (sent == null || total == null || total == 0) ? null : (sent! / total!).clamp(0.0, 1.0);
 
   IrisState get iris => switch (phase) {
     WorkspacePhase.idle => IrisState.idle,
@@ -56,34 +65,70 @@ class WorkspaceState {
   };
 
   bool get busy => phase == WorkspacePhase.picking || phase == WorkspacePhase.uploading;
+
+  /// Retry re-sends [picked] (only after a transport/server failure).
+  bool get canRetryUpload => picked != null && failure is UploadFailed;
 }
 
+/// The upload draft. Scoped to the signed-in identity (R01): when the account
+/// changes or signs out, [build] runs again, the draft (picked bytes, retry
+/// target, session) is dropped, any upload in flight is cancelled, and late
+/// responses from it are ignored (generation token).
 class WorkspaceController extends Notifier<WorkspaceState> {
+  int _generation = 0;
+  CancelToken? _upload;
+
   @override
-  WorkspaceState build() => const WorkspaceState();
+  WorkspaceState build() {
+    ref.watch(currentIdentityProvider);
+    _generation++;
+    ref.onDispose(() {
+      // Any request started before this point is now stale.
+      _generation++;
+      _upload?.cancel('identity changed');
+      _upload = null;
+    });
+    return const WorkspaceState();
+  }
+
+  bool _current(int gen) => gen == _generation;
 
   void arm(bool armed) {
     if (state.busy || state.phase == WorkspacePhase.failed) return;
     state = WorkspaceState(phase: armed ? WorkspacePhase.armed : WorkspacePhase.idle);
   }
 
-  void reset() => state = const WorkspaceState();
+  void reset() {
+    _generation++;
+    _upload?.cancel('reset');
+    _upload = null;
+    state = const WorkspaceState();
+  }
+
+  /// Cancels the upload in flight (the user pressed Cancel).
+  void cancelUpload() {
+    if (state.phase != WorkspacePhase.uploading) return;
+    reset();
+  }
 
   Future<void> capture(CaptureSource source) async {
     if (state.busy) return;
+    final gen = ++_generation;
     state = WorkspaceState(phase: WorkspacePhase.picking, lastSource: source);
     PickedImage? picked;
     try {
       picked = await ref.read(imageSourceProvider).pick(source, maxBytes: ref.read(uploadLimitsProvider).maxUploadBytes);
     } on PlatformException catch (e) {
+      if (!_current(gen)) return;
       final permission = e.code.contains('denied') || e.code.contains('access');
       state = WorkspaceState(
         phase: WorkspacePhase.failed,
-        failure: PickerFailed(permission: permission),
+        failure: PickerFailed(permission: permission, source: source),
         lastSource: source,
       );
       return;
     }
+    if (!_current(gen)) return;
     if (picked == null) {
       state = const WorkspaceState();
       return;
@@ -92,6 +137,7 @@ class WorkspaceController extends Notifier<WorkspaceState> {
   }
 
   Future<void> upload(PickedImage picked, {CaptureSource? source}) async {
+    final gen = ++_generation;
     final limits = ref.read(uploadLimitsProvider);
     final rejection = validateUpload(picked, limits);
     if (rejection != null) {
@@ -103,34 +149,40 @@ class WorkspaceController extends Notifier<WorkspaceState> {
       );
       return;
     }
-    state = WorkspaceState(phase: WorkspacePhase.uploading, picked: picked, progress: 0, lastSource: source);
+    _upload?.cancel('superseded');
+    final cancel = _upload = CancelToken();
+    final repo = ref.read(sessionRepositoryProvider);
+    state = WorkspaceState(phase: WorkspacePhase.uploading, picked: picked, lastSource: source);
     try {
-      final session = await ref
-          .read(sessionRepositoryProvider)
-          .create(
-            bytes: picked.bytes,
-            filename: picked.name,
-            mimeType: picked.mimeType!,
-            language: ref.read(settingsProvider).language,
-            onProgress: (sent, total) {
-              if (total > 0 && state.phase == WorkspacePhase.uploading) {
-                state = WorkspaceState(
-                  phase: WorkspacePhase.uploading,
-                  picked: picked,
-                  progress: sent / total,
-                  lastSource: source,
-                );
-              }
-            },
+      final session = await repo.create(
+        bytes: picked.bytes,
+        filename: picked.name,
+        mimeType: picked.mimeType!,
+        language: ref.read(settingsProvider).language,
+        cancelToken: cancel,
+        onProgress: (sent, total) {
+          if (!_current(gen) || state.phase != WorkspacePhase.uploading) return;
+          state = WorkspaceState(
+            phase: WorkspacePhase.uploading,
+            picked: picked,
+            sent: sent,
+            total: total > 0 ? total : null,
+            lastSource: source,
           );
+        },
+      );
+      if (!_current(gen)) return;
       state = WorkspaceState(phase: WorkspacePhase.done, picked: picked, session: session, lastSource: source);
     } on ApiException catch (e) {
+      if (!_current(gen) || e.code == ApiErrorCode.cancelled) return;
       state = WorkspaceState(
         phase: WorkspacePhase.failed,
         picked: picked,
         failure: UploadFailed(e),
         lastSource: source,
       );
+    } finally {
+      if (identical(_upload, cancel)) _upload = null;
     }
   }
 
@@ -138,8 +190,7 @@ class WorkspaceController extends Notifier<WorkspaceState> {
   /// picked.
   Future<void> retry() async {
     final picked = state.picked;
-    final failure = state.failure;
-    if (picked != null && failure is UploadFailed) return upload(picked, source: state.lastSource);
+    if (picked != null && state.canRetryUpload) return upload(picked, source: state.lastSource);
     return capture(state.lastSource ?? CaptureSource.library);
   }
 }

@@ -10,6 +10,7 @@ import 'package:ai_vision_assistant/data/api/api_client.dart';
 import 'package:ai_vision_assistant/data/api/token_store.dart';
 import 'package:ai_vision_assistant/data/models/models.dart';
 import 'package:ai_vision_assistant/data/providers.dart';
+import 'package:ai_vision_assistant/features/auth/auth_controller.dart';
 import 'package:ai_vision_assistant/features/session/speech_service.dart';
 import 'package:ai_vision_assistant/features/settings/settings_controller.dart';
 import 'package:dio/dio.dart';
@@ -19,6 +20,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const testIdentity = 'b0b3c4d5-0000-4000-8000-000000000001';
 
 // ---- HTTP fake ----------------------------------------------------------------
 
@@ -222,6 +225,10 @@ Future<ProviderContainer> pumpHarness(
       sharedPreferencesProvider.overrideWithValue(prefs),
       apiClientProvider.overrideWithValue(api),
       speechServiceProvider.overrideWithValue(FakeSpeech()),
+      // Screens are pumped signed in as a fixed test identity (no restore
+      // request); identity-scoping tests drive the real auth controller.
+      currentIdentityProvider.overrideWithValue(testIdentity),
+      decodedImageReleaseProvider.overrideWithValue(() {}),
       ...overrides.cast(),
     ],
     retry: (_, _) => null,

@@ -71,7 +71,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authLede =>
-      'Your plates and interviews are kept in a private archive.';
+      'Your readings and conversations are kept in a private archive.';
 
   @override
   String get authEmail => 'Email';
@@ -202,22 +202,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get workspaceLede =>
-      'Capture a scene or choose an image. The instrument frames it, reads it, and prints a plate you can question.';
+      'Take a photo, or choose an image or PDF. You’ll get a reading you can ask about.';
 
   @override
   String get stageEmpty => 'Stage · empty';
 
   @override
-  String get stageHint => 'Tap the iris to capture';
+  String get stageHint => 'Tap the lens to take a photo';
 
   @override
-  String get actionCapture => 'Capture';
+  String get actionCapture => 'Take a photo';
 
   @override
   String get actionCaptureHint => 'Opens the camera';
 
   @override
-  String get actionLibrary => 'Choose from library';
+  String get actionLibrary => 'Choose image';
 
   @override
   String acceptedLine(String types, String size) {
@@ -246,7 +246,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Access was denied. You can allow it in system settings.';
 
   @override
-  String get navArchive => 'Archive';
+  String get navArchive => 'History';
 
   @override
   String get navSettings => 'Settings';
@@ -451,7 +451,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interviewEmpty =>
-      'Ask anything about this image. Questions and answers are printed here, in order.';
+      'Ask anything about this image. Questions and answers appear here, in order.';
 
   @override
   String get composerHint => 'Ask about this image';
@@ -541,7 +541,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get archiveLede => 'Every plate you’ve made, newest first.';
 
   @override
-  String get searchHint => 'Search plates';
+  String get searchHint => 'Search titles and text';
 
   @override
   String get clearSearch => 'Clear search';
@@ -956,9 +956,480 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get actionDocument => 'Choose a document';
+  String get actionDocument => 'Document';
 
   @override
   String get actionDocumentHint =>
       'Opens the file picker for a PDF or an image';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navMain => 'Main navigation';
+
+  @override
+  String get authForgot => 'Forgot password?';
+
+  @override
+  String get authResetUnavailable =>
+      'Password reset isn’t available here: this server can’t send e-mail.';
+
+  @override
+  String get authFieldRequired => 'This field is required.';
+
+  @override
+  String get resetTitle => 'Reset your password';
+
+  @override
+  String get resetLede =>
+      'Enter the e-mail you signed up with. If an account exists, the server issues a one-time reset code.';
+
+  @override
+  String get resetSubmit => 'Request a reset code';
+
+  @override
+  String resetSentSmtp(String email) {
+    return 'If an account exists for $email, a reset message was sent to it. Check your inbox.';
+  }
+
+  @override
+  String resetSavedOutbox(String email) {
+    return 'Development server: the message for $email was saved in the server’s outbox. It was not sent to any inbox. Ask whoever runs the server for the code.';
+  }
+
+  @override
+  String get resetHaveCode => 'I have a reset code';
+
+  @override
+  String get resetCodeLabel => 'Reset code';
+
+  @override
+  String get resetCodeHelp => 'Paste the code from the reset message.';
+
+  @override
+  String get resetCodeInvalid =>
+      'This code is too short. Paste the whole code.';
+
+  @override
+  String get resetNewPassword => 'New password';
+
+  @override
+  String get resetConfirmSubmit => 'Set new password';
+
+  @override
+  String get resetDone =>
+      'Password changed. Every device was signed out. Sign in with the new password.';
+
+  @override
+  String get resetBackToSignIn => 'Back to sign in';
+
+  @override
+  String get resetCodeRejected =>
+      'This code is invalid or has expired. Request a new one.';
+
+  @override
+  String get mailDisabled =>
+      'E-mail isn’t configured on this server, so nothing can be sent.';
+
+  @override
+  String get restoreTitle => 'Can’t reach the server';
+
+  @override
+  String get restoreBody =>
+      'You’re still signed in on this device. Your archive stays hidden until the server confirms your session.';
+
+  @override
+  String get restoreRetry => 'Try again';
+
+  @override
+  String get restoreForget => 'Use a different account';
+
+  @override
+  String get restoreForgetHint => 'Forgets the saved sign-in on this device.';
+
+  @override
+  String get workspaceTitle => 'What should I look at?';
+
+  @override
+  String get actionDocumentLong => 'Choose a document';
+
+  @override
+  String get uploadPreparing => 'Starting upload…';
+
+  @override
+  String uploadSent(String sent, String total) {
+    return '$sent of $total';
+  }
+
+  @override
+  String get uploadReading => 'Uploaded. Opening the reading…';
+
+  @override
+  String get uploadCancel => 'Cancel upload';
+
+  @override
+  String get permissionCameraGuide =>
+      'Camera access is off. Turn it on in your phone’s Settings, under Apps › Vision Assistant › Permissions, then try again.';
+
+  @override
+  String get permissionLibraryGuide =>
+      'Photo access is off. Allow it in your phone’s Settings, under Apps › Vision Assistant › Permissions, then try again.';
+
+  @override
+  String get selectedFile => 'Selected file';
+
+  @override
+  String get errPdfPixels =>
+      'This PDF’s pages are too large to process (more image area than the server allows). Try fewer pages or a smaller page size.';
+
+  @override
+  String get errPdfBytes =>
+      'The rendered pages of this PDF are larger than the server allows. Try a shorter PDF.';
+
+  @override
+  String get errPdfTime =>
+      'This PDF took too long to process. Try a shorter or simpler PDF.';
+
+  @override
+  String get errIncompleteMedia =>
+      'Some pages of this document are missing on the server. Upload it again.';
+
+  @override
+  String get capUnverifiedTitle => 'Not yet verified';
+
+  @override
+  String get capUnverifiedBody =>
+      'A vision model is configured but hasn’t been checked yet. The first reading will show whether it works.';
+
+  @override
+  String get capUnreachableTitle => 'Vision model unreachable';
+
+  @override
+  String get capUnreachableBody =>
+      'The configured vision model failed its last check. Readings may fail until it’s back.';
+
+  @override
+  String get healthVerified => 'working';
+
+  @override
+  String get healthUnverified => 'configured, not yet verified';
+
+  @override
+  String get healthUnreachable => 'unreachable';
+
+  @override
+  String healthChecked(String time) {
+    return 'checked $time';
+  }
+
+  @override
+  String get sessionActions => 'More actions';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get renameTitle => 'Rename';
+
+  @override
+  String get renameLabel => 'Title';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get renamed => 'Renamed.';
+
+  @override
+  String get sourceShow => 'Show source';
+
+  @override
+  String get sourceHide => 'Hide source';
+
+  @override
+  String get inspect => 'Inspect';
+
+  @override
+  String get inspectHint =>
+      'Pinch to zoom, drag to move. Boxes mark where the model located things.';
+
+  @override
+  String get inspectReset => 'Reset zoom';
+
+  @override
+  String get inspectBoxesOn => 'Boxes shown';
+
+  @override
+  String get inspectBoxesOff => 'Boxes hidden';
+
+  @override
+  String get inspectToggleBoxes => 'Show or hide boxes';
+
+  @override
+  String pageOf(int page, int total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String pageShort(int page) {
+    return 'p. $page';
+  }
+
+  @override
+  String get pagesLabel => 'Pages';
+
+  @override
+  String pageSelect(int page) {
+    return 'Show page $page';
+  }
+
+  @override
+  String get tabSummary => 'Summary';
+
+  @override
+  String get tabText => 'Extracted text';
+
+  @override
+  String get tabFields => 'Document fields';
+
+  @override
+  String get tabDetails => 'Details';
+
+  @override
+  String get readingTabs => 'Reading sections';
+
+  @override
+  String get readingKind => 'Reading type';
+
+  @override
+  String get scopeTitle => 'What was read';
+
+  @override
+  String scopeVisual(String pages) {
+    return 'A model looked at: $pages';
+  }
+
+  @override
+  String get scopeVisualNone =>
+      'No model looked at the image. Nothing here is a visual description.';
+
+  @override
+  String scopeText(String pages) {
+    return 'Text was read from: $pages';
+  }
+
+  @override
+  String get scopeTextNone => 'No text was read.';
+
+  @override
+  String pageList(String pages) {
+    return 'page $pages';
+  }
+
+  @override
+  String pagesList(String pages) {
+    return 'pages $pages';
+  }
+
+  @override
+  String get detailsProvider => 'Provider';
+
+  @override
+  String get detailsModel => 'Model';
+
+  @override
+  String get detailsMode => 'Mode';
+
+  @override
+  String get detailsTime => 'Processing time';
+
+  @override
+  String get detailsLanguage => 'Language';
+
+  @override
+  String get detailsWhen => 'Completed';
+
+  @override
+  String get detailsProvenance => 'Provenance';
+
+  @override
+  String get copyText => 'Copy text';
+
+  @override
+  String get copyFields => 'Copy fields';
+
+  @override
+  String get textEmpty => 'No text was found in this reading.';
+
+  @override
+  String get fieldsEmpty =>
+      'No document fields were found. Run a Document reading to extract them.';
+
+  @override
+  String get summaryEmptyOcr =>
+      'This reading extracts text only. See “Extracted text”.';
+
+  @override
+  String get olderReading => 'You’re viewing an earlier reading.';
+
+  @override
+  String get showLatest => 'Show latest';
+
+  @override
+  String get answerLanguage => 'Answer in';
+
+  @override
+  String groundedOn(String number, String kind) {
+    return 'Based on reading $number · $kind';
+  }
+
+  @override
+  String get groundedOnHint => 'Opens the reading this answer was given from';
+
+  @override
+  String get answerCopy => 'Copy answer';
+
+  @override
+  String get answerListen => 'Listen to answer';
+
+  @override
+  String get conversation => 'Conversation';
+
+  @override
+  String get runAgain => 'Run again';
+
+  @override
+  String get layerView => 'Layer view';
+
+  @override
+  String get measurementsNote => 'Measured from the pixels, without a model.';
+
+  @override
+  String get historyLede => 'Your readings, newest first.';
+
+  @override
+  String get filterLabel => 'Filter';
+
+  @override
+  String get filterShowingPinned => 'Showing pinned only';
+
+  @override
+  String filterShowingSearch(String query) {
+    return 'Results for “$query”';
+  }
+
+  @override
+  String get filterClear => 'Clear filters';
+
+  @override
+  String get sourceImage => 'Image';
+
+  @override
+  String get sourcePdf => 'PDF';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String endOfList(int count) {
+    return 'That’s everything · $count';
+  }
+
+  @override
+  String get historyUpdating => 'Updating…';
+
+  @override
+  String get secAppearance => 'Appearance';
+
+  @override
+  String get secLanguage => 'Language';
+
+  @override
+  String get secAccessibility => 'Accessibility';
+
+  @override
+  String get emailVerified => 'Verified';
+
+  @override
+  String get emailNotVerified => 'Not verified';
+
+  @override
+  String get sendVerification => 'Send verification e-mail';
+
+  @override
+  String verificationSentSmtp(String email) {
+    return 'A verification message was sent to $email.';
+  }
+
+  @override
+  String get verificationSavedOutbox =>
+      'Development server: the verification message was saved in the server’s outbox. It was not sent to any inbox.';
+
+  @override
+  String get verifyUnavailable =>
+      'Verification isn’t available: this server can’t send e-mail.';
+
+  @override
+  String get verifyHaveCode => 'I have a verification code';
+
+  @override
+  String get verifyCodeLabel => 'Verification code';
+
+  @override
+  String get verifySubmit => 'Verify';
+
+  @override
+  String get verifyDone => 'E-mail verified.';
+
+  @override
+  String get signOutBody =>
+      'Signs out on this device and clears what it keeps in memory.';
+
+  @override
+  String get deleteAccountBodyShort =>
+      'Permanently deletes your account and every reading, image and conversation on the server.';
+
+  @override
+  String get dangerZone => 'Delete account';
+
+  @override
+  String get diagTitle => 'Diagnostics';
+
+  @override
+  String get diagShow => 'Show diagnostics';
+
+  @override
+  String get diagHide => 'Hide diagnostics';
+
+  @override
+  String get diagVision => 'Vision';
+
+  @override
+  String get diagOcr => 'Text reading';
+
+  @override
+  String get diagAgent => 'Agent';
+
+  @override
+  String get diagMail => 'Account e-mail';
+
+  @override
+  String get diagUnreachable => 'Server not reachable; showing defaults.';
+
+  @override
+  String get mailOutbox => 'development outbox (not delivered)';
+
+  @override
+  String get mailSmtp => 'sent by e-mail';
+
+  @override
+  String get mailOff => 'not configured';
+
+  @override
+  String get speechNote => 'Used when reading results and answers aloud.';
+
+  @override
+  String get contrastNote =>
+      'Stronger lines and text for low vision or bright light.';
 }

@@ -221,7 +221,7 @@ abstract class AppLocalizations {
   /// No description provided for @authLede.
   ///
   /// In en, this message translates to:
-  /// **'Your plates and interviews are kept in a private archive.'**
+  /// **'Your readings and conversations are kept in a private archive.'**
   String get authLede;
 
   /// No description provided for @authEmail.
@@ -443,7 +443,7 @@ abstract class AppLocalizations {
   /// No description provided for @workspaceLede.
   ///
   /// In en, this message translates to:
-  /// **'Capture a scene or choose an image. The instrument frames it, reads it, and prints a plate you can question.'**
+  /// **'Take a photo, or choose an image or PDF. You’ll get a reading you can ask about.'**
   String get workspaceLede;
 
   /// No description provided for @stageEmpty.
@@ -455,13 +455,13 @@ abstract class AppLocalizations {
   /// No description provided for @stageHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap the iris to capture'**
+  /// **'Tap the lens to take a photo'**
   String get stageHint;
 
   /// No description provided for @actionCapture.
   ///
   /// In en, this message translates to:
-  /// **'Capture'**
+  /// **'Take a photo'**
   String get actionCapture;
 
   /// No description provided for @actionCaptureHint.
@@ -473,7 +473,7 @@ abstract class AppLocalizations {
   /// No description provided for @actionLibrary.
   ///
   /// In en, this message translates to:
-  /// **'Choose from library'**
+  /// **'Choose image'**
   String get actionLibrary;
 
   /// No description provided for @acceptedLine.
@@ -521,7 +521,7 @@ abstract class AppLocalizations {
   /// No description provided for @navArchive.
   ///
   /// In en, this message translates to:
-  /// **'Archive'**
+  /// **'History'**
   String get navArchive;
 
   /// No description provided for @navSettings.
@@ -869,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @interviewEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Ask anything about this image. Questions and answers are printed here, in order.'**
+  /// **'Ask anything about this image. Questions and answers appear here, in order.'**
   String get interviewEmpty;
 
   /// No description provided for @composerHint.
@@ -1019,7 +1019,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search plates'**
+  /// **'Search titles and text'**
   String get searchHint;
 
   /// No description provided for @clearSearch.
@@ -1733,7 +1733,7 @@ abstract class AppLocalizations {
   /// No description provided for @actionDocument.
   ///
   /// In en, this message translates to:
-  /// **'Choose a document'**
+  /// **'Document'**
   String get actionDocument;
 
   /// No description provided for @actionDocumentHint.
@@ -1741,6 +1741,840 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opens the file picker for a PDF or an image'**
   String get actionDocumentHint;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main navigation'**
+  String get navMain;
+
+  /// No description provided for @authForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgot;
+
+  /// No description provided for @authResetUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset isn’t available here: this server can’t send e-mail.'**
+  String get authResetUnavailable;
+
+  /// No description provided for @authFieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required.'**
+  String get authFieldRequired;
+
+  /// No description provided for @resetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your password'**
+  String get resetTitle;
+
+  /// No description provided for @resetLede.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the e-mail you signed up with. If an account exists, the server issues a one-time reset code.'**
+  String get resetLede;
+
+  /// No description provided for @resetSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a reset code'**
+  String get resetSubmit;
+
+  /// No description provided for @resetSentSmtp.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account exists for {email}, a reset message was sent to it. Check your inbox.'**
+  String resetSentSmtp(String email);
+
+  /// No description provided for @resetSavedOutbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Development server: the message for {email} was saved in the server’s outbox. It was not sent to any inbox. Ask whoever runs the server for the code.'**
+  String resetSavedOutbox(String email);
+
+  /// No description provided for @resetHaveCode.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a reset code'**
+  String get resetHaveCode;
+
+  /// No description provided for @resetCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset code'**
+  String get resetCodeLabel;
+
+  /// No description provided for @resetCodeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the code from the reset message.'**
+  String get resetCodeHelp;
+
+  /// No description provided for @resetCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is too short. Paste the whole code.'**
+  String get resetCodeInvalid;
+
+  /// No description provided for @resetNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get resetNewPassword;
+
+  /// No description provided for @resetConfirmSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Set new password'**
+  String get resetConfirmSubmit;
+
+  /// No description provided for @resetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. Every device was signed out. Sign in with the new password.'**
+  String get resetDone;
+
+  /// No description provided for @resetBackToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get resetBackToSignIn;
+
+  /// No description provided for @resetCodeRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is invalid or has expired. Request a new one.'**
+  String get resetCodeRejected;
+
+  /// No description provided for @mailDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail isn’t configured on this server, so nothing can be sent.'**
+  String get mailDisabled;
+
+  /// No description provided for @restoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach the server'**
+  String get restoreTitle;
+
+  /// No description provided for @restoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re still signed in on this device. Your archive stays hidden until the server confirms your session.'**
+  String get restoreBody;
+
+  /// No description provided for @restoreRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get restoreRetry;
+
+  /// No description provided for @restoreForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different account'**
+  String get restoreForget;
+
+  /// No description provided for @restoreForgetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgets the saved sign-in on this device.'**
+  String get restoreForgetHint;
+
+  /// No description provided for @workspaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I look at?'**
+  String get workspaceTitle;
+
+  /// No description provided for @actionDocumentLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a document'**
+  String get actionDocumentLong;
+
+  /// No description provided for @uploadPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting upload…'**
+  String get uploadPreparing;
+
+  /// No description provided for @uploadSent.
+  ///
+  /// In en, this message translates to:
+  /// **'{sent} of {total}'**
+  String uploadSent(String sent, String total);
+
+  /// No description provided for @uploadReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded. Opening the reading…'**
+  String get uploadReading;
+
+  /// No description provided for @uploadCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel upload'**
+  String get uploadCancel;
+
+  /// No description provided for @permissionCameraGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off. Turn it on in your phone’s Settings, under Apps › Vision Assistant › Permissions, then try again.'**
+  String get permissionCameraGuide;
+
+  /// No description provided for @permissionLibraryGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo access is off. Allow it in your phone’s Settings, under Apps › Vision Assistant › Permissions, then try again.'**
+  String get permissionLibraryGuide;
+
+  /// No description provided for @selectedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected file'**
+  String get selectedFile;
+
+  /// No description provided for @errPdfPixels.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF’s pages are too large to process (more image area than the server allows). Try fewer pages or a smaller page size.'**
+  String get errPdfPixels;
+
+  /// No description provided for @errPdfBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'The rendered pages of this PDF are larger than the server allows. Try a shorter PDF.'**
+  String get errPdfBytes;
+
+  /// No description provided for @errPdfTime.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF took too long to process. Try a shorter or simpler PDF.'**
+  String get errPdfTime;
+
+  /// No description provided for @errIncompleteMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Some pages of this document are missing on the server. Upload it again.'**
+  String get errIncompleteMedia;
+
+  /// No description provided for @capUnverifiedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet verified'**
+  String get capUnverifiedTitle;
+
+  /// No description provided for @capUnverifiedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A vision model is configured but hasn’t been checked yet. The first reading will show whether it works.'**
+  String get capUnverifiedBody;
+
+  /// No description provided for @capUnreachableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vision model unreachable'**
+  String get capUnreachableTitle;
+
+  /// No description provided for @capUnreachableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The configured vision model failed its last check. Readings may fail until it’s back.'**
+  String get capUnreachableBody;
+
+  /// No description provided for @healthVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'working'**
+  String get healthVerified;
+
+  /// No description provided for @healthUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'configured, not yet verified'**
+  String get healthUnverified;
+
+  /// No description provided for @healthUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'unreachable'**
+  String get healthUnreachable;
+
+  /// No description provided for @healthChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'checked {time}'**
+  String healthChecked(String time);
+
+  /// No description provided for @sessionActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get sessionActions;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @renameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get renameTitle;
+
+  /// No description provided for @renameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get renameLabel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @renamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Renamed.'**
+  String get renamed;
+
+  /// No description provided for @sourceShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show source'**
+  String get sourceShow;
+
+  /// No description provided for @sourceHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide source'**
+  String get sourceHide;
+
+  /// No description provided for @inspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Inspect'**
+  String get inspect;
+
+  /// No description provided for @inspectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch to zoom, drag to move. Boxes mark where the model located things.'**
+  String get inspectHint;
+
+  /// No description provided for @inspectReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset zoom'**
+  String get inspectReset;
+
+  /// No description provided for @inspectBoxesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Boxes shown'**
+  String get inspectBoxesOn;
+
+  /// No description provided for @inspectBoxesOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Boxes hidden'**
+  String get inspectBoxesOff;
+
+  /// No description provided for @inspectToggleBoxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide boxes'**
+  String get inspectToggleBoxes;
+
+  /// No description provided for @pageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {total}'**
+  String pageOf(int page, int total);
+
+  /// No description provided for @pageShort.
+  ///
+  /// In en, this message translates to:
+  /// **'p. {page}'**
+  String pageShort(int page);
+
+  /// No description provided for @pagesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get pagesLabel;
+
+  /// No description provided for @pageSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Show page {page}'**
+  String pageSelect(int page);
+
+  /// No description provided for @tabSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get tabSummary;
+
+  /// No description provided for @tabText.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracted text'**
+  String get tabText;
+
+  /// No description provided for @tabFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Document fields'**
+  String get tabFields;
+
+  /// No description provided for @tabDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get tabDetails;
+
+  /// No description provided for @readingTabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading sections'**
+  String get readingTabs;
+
+  /// No description provided for @readingKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading type'**
+  String get readingKind;
+
+  /// No description provided for @scopeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What was read'**
+  String get scopeTitle;
+
+  /// No description provided for @scopeVisual.
+  ///
+  /// In en, this message translates to:
+  /// **'A model looked at: {pages}'**
+  String scopeVisual(String pages);
+
+  /// No description provided for @scopeVisualNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No model looked at the image. Nothing here is a visual description.'**
+  String get scopeVisualNone;
+
+  /// No description provided for @scopeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text was read from: {pages}'**
+  String scopeText(String pages);
+
+  /// No description provided for @scopeTextNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No text was read.'**
+  String get scopeTextNone;
+
+  /// No description provided for @pageList.
+  ///
+  /// In en, this message translates to:
+  /// **'page {pages}'**
+  String pageList(String pages);
+
+  /// No description provided for @pagesList.
+  ///
+  /// In en, this message translates to:
+  /// **'pages {pages}'**
+  String pagesList(String pages);
+
+  /// No description provided for @detailsProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get detailsProvider;
+
+  /// No description provided for @detailsModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get detailsModel;
+
+  /// No description provided for @detailsMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get detailsMode;
+
+  /// No description provided for @detailsTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing time'**
+  String get detailsTime;
+
+  /// No description provided for @detailsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get detailsLanguage;
+
+  /// No description provided for @detailsWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get detailsWhen;
+
+  /// No description provided for @detailsProvenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Provenance'**
+  String get detailsProvenance;
+
+  /// No description provided for @copyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy text'**
+  String get copyText;
+
+  /// No description provided for @copyFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy fields'**
+  String get copyFields;
+
+  /// No description provided for @textEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No text was found in this reading.'**
+  String get textEmpty;
+
+  /// No description provided for @fieldsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No document fields were found. Run a Document reading to extract them.'**
+  String get fieldsEmpty;
+
+  /// No description provided for @summaryEmptyOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'This reading extracts text only. See “Extracted text”.'**
+  String get summaryEmptyOcr;
+
+  /// No description provided for @olderReading.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re viewing an earlier reading.'**
+  String get olderReading;
+
+  /// No description provided for @showLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Show latest'**
+  String get showLatest;
+
+  /// No description provided for @answerLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer in'**
+  String get answerLanguage;
+
+  /// No description provided for @groundedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on reading {number} · {kind}'**
+  String groundedOn(String number, String kind);
+
+  /// No description provided for @groundedOnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the reading this answer was given from'**
+  String get groundedOnHint;
+
+  /// No description provided for @answerCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy answer'**
+  String get answerCopy;
+
+  /// No description provided for @answerListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen to answer'**
+  String get answerListen;
+
+  /// No description provided for @conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation'**
+  String get conversation;
+
+  /// No description provided for @runAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Run again'**
+  String get runAgain;
+
+  /// No description provided for @layerView.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer view'**
+  String get layerView;
+
+  /// No description provided for @measurementsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured from the pixels, without a model.'**
+  String get measurementsNote;
+
+  /// No description provided for @historyLede.
+  ///
+  /// In en, this message translates to:
+  /// **'Your readings, newest first.'**
+  String get historyLede;
+
+  /// No description provided for @filterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filterLabel;
+
+  /// No description provided for @filterShowingPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing pinned only'**
+  String get filterShowingPinned;
+
+  /// No description provided for @filterShowingSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Results for “{query}”'**
+  String filterShowingSearch(String query);
+
+  /// No description provided for @filterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get filterClear;
+
+  /// No description provided for @sourceImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get sourceImage;
+
+  /// No description provided for @sourcePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get sourcePdf;
+
+  /// No description provided for @open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// No description provided for @endOfList.
+  ///
+  /// In en, this message translates to:
+  /// **'That’s everything · {count}'**
+  String endOfList(int count);
+
+  /// No description provided for @historyUpdating.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating…'**
+  String get historyUpdating;
+
+  /// No description provided for @secAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get secAppearance;
+
+  /// No description provided for @secLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get secLanguage;
+
+  /// No description provided for @secAccessibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility'**
+  String get secAccessibility;
+
+  /// No description provided for @emailVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get emailVerified;
+
+  /// No description provided for @emailNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified'**
+  String get emailNotVerified;
+
+  /// No description provided for @sendVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Send verification e-mail'**
+  String get sendVerification;
+
+  /// No description provided for @verificationSentSmtp.
+  ///
+  /// In en, this message translates to:
+  /// **'A verification message was sent to {email}.'**
+  String verificationSentSmtp(String email);
+
+  /// No description provided for @verificationSavedOutbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Development server: the verification message was saved in the server’s outbox. It was not sent to any inbox.'**
+  String get verificationSavedOutbox;
+
+  /// No description provided for @verifyUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification isn’t available: this server can’t send e-mail.'**
+  String get verifyUnavailable;
+
+  /// No description provided for @verifyHaveCode.
+  ///
+  /// In en, this message translates to:
+  /// **'I have a verification code'**
+  String get verifyHaveCode;
+
+  /// No description provided for @verifyCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get verifyCodeLabel;
+
+  /// No description provided for @verifySubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify'**
+  String get verifySubmit;
+
+  /// No description provided for @verifyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail verified.'**
+  String get verifyDone;
+
+  /// No description provided for @signOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Signs out on this device and clears what it keeps in memory.'**
+  String get signOutBody;
+
+  /// No description provided for @deleteAccountBodyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently deletes your account and every reading, image and conversation on the server.'**
+  String get deleteAccountBodyShort;
+
+  /// No description provided for @dangerZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get dangerZone;
+
+  /// No description provided for @diagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get diagTitle;
+
+  /// No description provided for @diagShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show diagnostics'**
+  String get diagShow;
+
+  /// No description provided for @diagHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide diagnostics'**
+  String get diagHide;
+
+  /// No description provided for @diagVision.
+  ///
+  /// In en, this message translates to:
+  /// **'Vision'**
+  String get diagVision;
+
+  /// No description provided for @diagOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'Text reading'**
+  String get diagOcr;
+
+  /// No description provided for @diagAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Agent'**
+  String get diagAgent;
+
+  /// No description provided for @diagMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Account e-mail'**
+  String get diagMail;
+
+  /// No description provided for @diagUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Server not reachable; showing defaults.'**
+  String get diagUnreachable;
+
+  /// No description provided for @mailOutbox.
+  ///
+  /// In en, this message translates to:
+  /// **'development outbox (not delivered)'**
+  String get mailOutbox;
+
+  /// No description provided for @mailSmtp.
+  ///
+  /// In en, this message translates to:
+  /// **'sent by e-mail'**
+  String get mailSmtp;
+
+  /// No description provided for @mailOff.
+  ///
+  /// In en, this message translates to:
+  /// **'not configured'**
+  String get mailOff;
+
+  /// No description provided for @speechNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used when reading results and answers aloud.'**
+  String get speechNote;
+
+  /// No description provided for @contrastNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stronger lines and text for low vision or bright light.'**
+  String get contrastNote;
 }
 
 class _AppLocalizationsDelegate

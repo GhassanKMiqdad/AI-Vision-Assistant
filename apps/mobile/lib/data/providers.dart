@@ -1,7 +1,9 @@
+import 'package:flutter/painting.dart' show PaintingBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/config/app_config.dart';
+import '../features/auth/auth_controller.dart' show currentIdentityProvider;
 import 'api/api_client.dart';
 import 'api/token_store.dart';
 import 'models/models.dart';
@@ -23,7 +25,24 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(ref.watch(apiClientProvider)));
-final sessionRepositoryProvider = Provider<SessionRepository>((ref) => SessionRepository(ref.watch(apiClientProvider)));
+/// Identity-scoped (R01/R08): a new repository — with an empty image cache
+/// and its own change bus — per signed-in account; the old one is closed.
+final sessionRepositoryProvider = Provider<SessionRepository>((ref) {
+  ref.watch(currentIdentityProvider);
+  final repo = SessionRepository(ref.watch(apiClientProvider));
+  ref.onDispose(repo.dispose);
+  return repo;
+});
+
+/// Drops decoded images from Flutter's in-memory image cache (sign-out,
+/// account switch). A seam so tests can observe it.
+final decodedImageReleaseProvider = Provider<void Function()>((ref) {
+  return () {
+    final cache = PaintingBinding.instance.imageCache;
+    cache.clear();
+    cache.clearLiveImages();
+  };
+});
 final agentRepositoryProvider = Provider<AgentRepository>((ref) => AgentRepository(ref.watch(apiClientProvider)));
 final capabilitiesRepositoryProvider = Provider<CapabilitiesRepository>(
   (ref) => CapabilitiesRepository(ref.watch(apiClientProvider)),

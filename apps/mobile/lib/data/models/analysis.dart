@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'api_error.dart';
 import 'capabilities.dart';
 import 'json.dart';
@@ -82,7 +84,14 @@ class DetectedObject {
 }
 
 class TextBlock {
-  const TextBlock({required this.text, this.confidence, this.box, this.language, required this.lineIndex});
+  const TextBlock({
+    required this.text,
+    this.confidence,
+    this.box,
+    this.language,
+    required this.lineIndex,
+    this.page = 1,
+  });
 
   factory TextBlock.fromJson(Json json) => TextBlock(
     text: json['text'] as String,
@@ -90,6 +99,8 @@ class TextBlock {
     box: Box.fromJsonOrNull(json['box']),
     language: json['language'] as String?,
     lineIndex: asIntOrNull(json['line_index']) ?? 0,
+    // v1.2: 1-based page; older stored results have none (page 1).
+    page: math.max(1, asIntOrNull(json['page']) ?? 1),
   );
 
   final String text;
@@ -100,12 +111,16 @@ class TextBlock {
   final String? language;
   final int lineIndex;
 
+  /// 1-based document page; [box] is relative to *that* page's image.
+  final int page;
+
   Json toJson() => {
     'text': text,
     'confidence': confidence,
     'box': box?.toJson(),
     'language': language,
     'line_index': lineIndex,
+    'page': page,
   };
 }
 
@@ -249,6 +264,8 @@ class AnalysisResult {
     required this.measurements,
     required this.quality,
     required this.warnings,
+    this.visualPages = const [],
+    this.textPages = const [],
   });
 
   factory AnalysisResult.fromJson(Json json) => AnalysisResult(
@@ -261,6 +278,8 @@ class AnalysisResult {
     measurements: ImageMeasurements.fromJson(asJson(json['measurements'])),
     quality: json['quality'] == null ? QualityReport.empty : QualityReport.fromJson(asJson(json['quality'])),
     warnings: asList(json['warnings'], (e) => e as String),
+    visualPages: asList(json['visual_pages'], asInt),
+    textPages: asList(json['text_pages'], asInt),
   );
 
   final String? summary;
@@ -272,6 +291,18 @@ class AnalysisResult {
   final ImageMeasurements measurements;
   final QualityReport quality;
   final List<String> warnings;
+
+  /// v1.2: pages whose *image* a model actually saw (empty in basic mode).
+  final List<int> visualPages;
+
+  /// v1.2: pages whose text was read (OCR or an embedded text layer).
+  final List<int> textPages;
+
+  /// Text blocks on one page, in reading order.
+  List<TextBlock> blocksOnPage(int page) => [for (final b in textBlocks) if (b.page == page) b];
+
+  /// Pages that carry at least one text block.
+  List<int> get pagesWithText => {for (final b in textBlocks) b.page}.toList()..sort();
 
   /// Only regions the model actually returned. We never draw boxes it didn't.
   bool get hasRegions => objects.any((o) => o.box?.isValid ?? false) || textBlocks.any((t) => t.box?.isValid ?? false);
@@ -299,6 +330,8 @@ class AnalysisResult {
     'measurements': measurements.toJson(),
     'quality': quality.toJson(),
     'warnings': warnings,
+    'visual_pages': visualPages,
+    'text_pages': textPages,
   };
 }
 

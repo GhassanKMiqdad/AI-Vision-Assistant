@@ -56,17 +56,17 @@ class AvaTextTheme {
     // Arabic micro-labels use size + weight contrast instead of tracking/caps,
     // set in Plex Sans Arabic one step larger.
     final micro = arabic
-        ? make(const AvaTypeSpec(11.5, 1.3, 600, 0, 'text'), color: palette.textSecondary)
+        ? make(const AvaTypeSpec(12, 1.3, 600, 0, 'text'), color: palette.textSecondary)
         : make(AvaType.micro, color: palette.textSecondary);
 
     // Technical data always uses Western digits in Plex Mono, both locales.
     final data = TextStyle(
       fontFamily: AvaFonts.monoLatin,
       fontFamilyFallback: const [AvaFonts.monoArabic],
-      fontSize: 12,
+      fontSize: 13,
       height: 1.35,
       fontWeight: FontWeight.w400,
-      letterSpacing: 0.02 * 12,
+      letterSpacing: 0.02 * 13,
       color: palette.textSecondary,
       fontFeatures: const [FontFeature.tabularFigures()],
       leadingDistribution: TextLeadingDistribution.even,

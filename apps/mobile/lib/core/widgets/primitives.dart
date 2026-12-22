@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../motion/motion.dart';
 import '../theme/ava_theme.dart';
+import '../theme/ava_typography.dart';
 import '../theme/tokens.g.dart';
 import 'glyphs.dart';
 
@@ -135,14 +136,14 @@ class _AvaPressableState extends State<AvaPressable> {
             constraints: BoxConstraints(minWidth: widget.minSize.width, minHeight: widget.minSize.height),
             child: AnimatedOpacity(
               duration: context.motion(AvaDurations.instant),
-              opacity: !enabled ? 0.4 : (_pressed ? 0.72 : 1),
+              opacity: !enabled ? 0.45 : (_pressed ? 0.72 : 1),
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(widget.radius),
                   border: _focused
-                      ? Border.all(color: p.focusRing, width: 2)
-                      : (_hovered ? Border.all(color: p.hairline) : null),
+                      ? Border.all(color: p.focusRing, width: 3)
+                      : (_hovered ? Border.all(color: p.lineStrong) : null),
                 ),
                 child: child,
               ),
@@ -154,10 +155,11 @@ class _AvaPressableState extends State<AvaPressable> {
   }
 }
 
-enum AvaButtonTone { primary, quiet, danger }
+enum AvaButtonTone { primary, secondary, quiet, danger }
 
-/// Buttons. Primary = Ion fill (human action). Quiet = text with a hairline
-/// underline. Danger = quiet in the danger tone, for destructive actions.
+/// Buttons. Primary = Ion fill (human action). Secondary = hairline-framed
+/// control. Quiet = text with a hairline underline. Danger = framed in the
+/// danger tone, for destructive actions. [large] gives the 56dp hero size.
 class AvaButton extends StatelessWidget {
   const AvaButton({
     super.key,
@@ -167,6 +169,7 @@ class AvaButton extends StatelessWidget {
     this.glyph,
     this.busy = false,
     this.expand = false,
+    this.large = false,
     this.semanticHint,
   });
 
@@ -178,7 +181,19 @@ class AvaButton extends StatelessWidget {
     this.expand = false,
     this.semanticHint,
   }) : tone = AvaButtonTone.quiet,
-       busy = false;
+       busy = false,
+       large = false;
+
+  const AvaButton.secondary({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.glyph,
+    this.expand = false,
+    this.large = false,
+    this.busy = false,
+    this.semanticHint,
+  }) : tone = AvaButtonTone.secondary;
 
   final String label;
   final VoidCallback? onPressed;
@@ -186,15 +201,18 @@ class AvaButton extends StatelessWidget {
   final AvaGlyphKind? glyph;
   final bool busy;
   final bool expand;
+  final bool large;
   final String? semanticHint;
 
   @override
   Widget build(BuildContext context) {
     final ava = AvaTheme.of(context);
     final p = ava.palette;
-    final primary = tone == AvaButtonTone.primary;
+    final enabled = onPressed != null && !busy;
+    final framed = tone != AvaButtonTone.quiet;
     final fg = switch (tone) {
       AvaButtonTone.primary => p.onIon,
+      AvaButtonTone.secondary => p.textPrimary,
       AvaButtonTone.quiet => p.textPrimary,
       AvaButtonTone.danger => p.danger,
     };
@@ -202,39 +220,55 @@ class AvaButton extends StatelessWidget {
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (glyph != null) ...[AvaGlyph(glyph!, size: 18, color: fg), const SizedBox(width: AvaSpace.s2)],
+        if (glyph != null) ...[
+          AvaGlyph(glyph!, size: 20, color: tone == AvaButtonTone.secondary ? p.ion : fg),
+          const SizedBox(width: AvaSpace.s2),
+        ],
         Flexible(
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: ava.text.label.copyWith(color: fg),
+            style: (large ? ava.text.body : ava.text.label).weight(600).copyWith(color: fg),
           ),
         ),
         if (busy) ...[const SizedBox(width: AvaSpace.s3), _DetentTicks(color: fg)],
       ],
     );
+    final minH = large ? 56.0 : AvaLayout.touchMinTarget;
     return AvaPressable(
-      onTap: busy ? null : onPressed,
+      onTap: enabled ? onPressed : null,
       semanticLabel: label,
       semanticHint: semanticHint,
       excludeChildSemantics: true,
-      child: Container(
-        padding: EdgeInsetsDirectional.symmetric(
-          horizontal: primary ? AvaSpace.s5 : AvaSpace.s2,
-          vertical: AvaSpace.s3,
-        ),
-        decoration: primary
-            ? BoxDecoration(color: p.ion, borderRadius: BorderRadius.circular(AvaRadius.control))
-            : null,
-        child: primary
-            ? content
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: tone == AvaButtonTone.danger ? p.danger : p.lineStrong)),
-                ),
+      minSize: Size(AvaLayout.touchMinTarget, minH),
+      child: framed
+          ? Container(
+              constraints: BoxConstraints(minHeight: minH),
+              padding: EdgeInsetsDirectional.symmetric(horizontal: large ? AvaSpace.s5 : AvaSpace.s4, vertical: AvaSpace.s2),
+              decoration: BoxDecoration(
+                color: switch (tone) {
+                  AvaButtonTone.primary => p.ion,
+                  AvaButtonTone.danger => p.dangerSubtle,
+                  _ => p.raised,
+                },
+                borderRadius: BorderRadius.circular(AvaRadius.control),
+                border: switch (tone) {
+                  AvaButtonTone.primary => null,
+                  AvaButtonTone.danger => Border.all(color: p.danger),
+                  _ => Border.all(color: p.lineStrong),
+                },
+              ),
+              child: Center(widthFactor: expand ? null : 1, child: content),
+            )
+          : Container(
+              constraints: BoxConstraints(minHeight: minH),
+              padding: const EdgeInsetsDirectional.symmetric(horizontal: AvaSpace.s2, vertical: AvaSpace.s2),
+              alignment: AlignmentDirectional.center,
+              child: DecoratedBox(
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.lineStrong))),
                 child: Padding(padding: const EdgeInsetsDirectional.only(bottom: 3), child: content),
               ),
-      ),
+            ),
     );
   }
 }
@@ -422,8 +456,9 @@ class ToolRail extends StatelessWidget {
   }
 }
 
-/// Instrument-style segmented selector: hairline frame, Ion underline on the
-/// selected option. Wraps under large text scales instead of overflowing.
+/// Segmented selector on a sunken track; the selected option is raised with
+/// an Ion frame and a check, so selection never relies on colour alone.
+/// Wraps under large text scales instead of overflowing.
 class AvaSegmented<T> extends StatelessWidget {
   const AvaSegmented({
     super.key,
@@ -431,45 +466,218 @@ class AvaSegmented<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     required this.semanticLabel,
+    this.expand = false,
   });
 
   final T value;
   final List<(T, String)> options;
-  final ValueChanged<T> onChanged;
+  final ValueChanged<T>? onChanged;
   final String semanticLabel;
+
+  /// Options share the full width equally (when they fit on one line).
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
     final ava = AvaTheme.of(context);
     final p = ava.palette;
+    Widget option(T v, String label) {
+      final selected = v == value;
+      return AvaPressable(
+        key: ValueKey('seg-$v'),
+        onTap: onChanged == null ? null : () => onChanged!(v),
+        semanticLabel: label,
+        selected: selected,
+        excludeChildSemantics: true,
+        radius: AvaRadius.control - 2,
+        minSize: const Size(AvaLayout.touchMinTargetDense, AvaLayout.touchMinTargetDense),
+        child: AnimatedContainer(
+          duration: context.motion(AvaDurations.quick),
+          curve: AvaCurves.standard,
+          constraints: const BoxConstraints(minHeight: AvaLayout.touchMinTargetDense),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: AvaSpace.s3, vertical: AvaSpace.s2),
+          decoration: BoxDecoration(
+            color: selected ? p.raised : null,
+            borderRadius: BorderRadius.circular(AvaRadius.control - 2),
+            border: Border.all(color: selected ? p.ion : const Color(0x00000000), width: 1.5),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (selected) ...[AvaGlyph(AvaGlyphKind.check, size: 16, color: p.ion), const SizedBox(width: AvaSpace.s1)],
+              Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: ava.text.label.weight(selected ? 600 : 500).copyWith(color: selected ? p.textPrimary : p.textSecondary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Semantics(
       label: semanticLabel,
       container: true,
-      child: Wrap(
-        spacing: 0,
-        runSpacing: AvaSpace.s1,
-        children: [
-          for (final (v, label) in options)
-            AvaPressable(
-              onTap: () => onChanged(v),
-              semanticLabel: label,
-              selected: v == value,
-              excludeChildSemantics: true,
-              radius: AvaRadius.instrument,
-              child: AnimatedContainer(
-                duration: context.motion(AvaDurations.quick),
-                curve: AvaCurves.standard,
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: AvaSpace.s4, vertical: AvaSpace.s3),
-                decoration: BoxDecoration(
-                  color: v == value ? p.raised : null,
-                  border: Border(
-                    bottom: BorderSide(color: v == value ? p.ion : p.hairline, width: v == value ? 2 : 1),
-                  ),
-                ),
-                child: Text(label, style: ava.text.label.copyWith(color: v == value ? p.textPrimary : p.textSecondary)),
+      child: Container(
+        padding: const EdgeInsetsDirectional.all(3),
+        decoration: BoxDecoration(
+          color: p.sunken,
+          borderRadius: BorderRadius.circular(AvaRadius.control),
+          border: Border.all(color: p.hairline),
+        ),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            final scale = MediaQuery.textScalerOf(context).scale(1);
+            if (expand && scale <= 1.3 && c.maxWidth.isFinite) {
+              return Row(children: [for (final (v, l) in options) Expanded(child: option(v, l))]);
+            }
+            return Wrap(spacing: 2, runSpacing: 2, children: [for (final (v, l) in options) option(v, l)]);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// A filter chip: hairline frame; selected = Ion frame, subtle Ion fill and
+/// a check glyph (never colour alone).
+class AvaChip extends StatelessWidget {
+  const AvaChip({super.key, required this.label, required this.selected, required this.onTap, this.glyph});
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+  final AvaGlyphKind? glyph;
+
+  @override
+  Widget build(BuildContext context) {
+    final ava = AvaTheme.of(context);
+    final p = ava.palette;
+    return AvaPressable(
+      onTap: onTap,
+      semanticLabel: label,
+      selected: selected,
+      excludeChildSemantics: true,
+      radius: AvaRadius.round,
+      minSize: const Size(AvaLayout.touchMinTarget, AvaLayout.touchMinTarget),
+      child: Center(
+        widthFactor: 1,
+        child: AnimatedContainer(
+          duration: context.motion(AvaDurations.quick),
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: AvaSpace.s4, vertical: AvaSpace.s1),
+          decoration: BoxDecoration(
+            color: selected ? p.ionSubtle : p.surface,
+            borderRadius: BorderRadius.circular(AvaRadius.round),
+            border: Border.all(color: selected ? p.ion : p.lineStrong.withValues(alpha: 0.6)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (selected)
+                AvaGlyph(AvaGlyphKind.check, size: 16, color: p.ion)
+              else if (glyph != null)
+                AvaGlyph(glyph!, size: 16, color: p.textSecondary),
+              if (selected || glyph != null) const SizedBox(width: AvaSpace.s2),
+              Flexible(
+                child: Text(label, style: ava.text.label.copyWith(color: selected ? p.textPrimary : p.textSecondary)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A grouping surface: raised neutral, hairline frame, 16–24 radius. Used
+/// only where it organises information (settings groups, cards, notices).
+class AvaPanel extends StatelessWidget {
+  const AvaPanel({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsetsDirectional.all(AvaSpace.s4),
+    this.radius = AvaRadius.card,
+    this.color,
+    this.borderColor,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color? color;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AvaTheme.of(context).palette;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color ?? p.surface,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor ?? p.hairline),
+      ),
+      child: child,
+    );
+  }
+}
+
+enum MessageTone { info, success, warning, danger }
+
+/// An inline message (field-level or form-level): tinted panel + glyph +
+/// text. Announced as a live region.
+class AvaMessage extends StatelessWidget {
+  const AvaMessage({super.key, required this.tone, required this.text, this.title, this.action});
+  final MessageTone tone;
+  final String text;
+  final String? title;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final ava = AvaTheme.of(context);
+    final p = ava.palette;
+    final (bg, fg, glyph) = switch (tone) {
+      MessageTone.info => (p.ionSubtle, p.ion, AvaGlyphKind.info),
+      MessageTone.success => (p.successSubtle, p.success, AvaGlyphKind.check),
+      MessageTone.warning => (p.warningSubtle, p.warning, AvaGlyphKind.info),
+      MessageTone.danger => (p.dangerSubtle, p.danger, AvaGlyphKind.info),
+    };
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s3, AvaSpace.s3, AvaSpace.s4, AvaSpace.s3),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(AvaRadius.control),
+          border: Border.all(color: fg.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AvaGlyph(glyph, size: 20, color: fg),
+            const SizedBox(width: AvaSpace.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (title != null) ...[
+                    Text(title!, style: ava.text.label.weight(600).copyWith(color: p.textPrimary)),
+                    const SizedBox(height: 2),
+                  ],
+                  Text(text, style: ava.text.small.copyWith(color: p.textPrimary)),
+                  if (action != null) ...[const SizedBox(height: AvaSpace.s2), action!],
+                ],
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -640,7 +848,8 @@ class AvaTopBar extends StatelessWidget {
   }
 }
 
-/// Underline-only field with a micro label above, atlas-form style.
+/// Form field: a readable label above a framed input (16 sp+), helper or
+/// error text below. Focus = Ion 2px frame; error = danger frame + message.
 class AvaTextField extends StatelessWidget {
   const AvaTextField({
     super.key,
@@ -654,8 +863,12 @@ class AvaTextField extends StatelessWidget {
     this.onSubmitted,
     this.suffix,
     this.hint,
+    this.helper,
     this.textDirection,
     this.enabled = true,
+    this.fieldKey,
+    this.autocorrect = true,
+    this.focusNode,
   });
 
   final String label;
@@ -668,35 +881,68 @@ class AvaTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final Widget? suffix;
   final String? hint;
+  final String? helper;
   final TextDirection? textDirection;
   final bool enabled;
+  final Key? fieldKey;
+  final bool autocorrect;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
     final ava = AvaTheme.of(context);
+    final p = ava.palette;
+    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AvaRadius.control),
+      borderSide: BorderSide(color: c, width: w),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        ExcludeSemantics(child: Text(ava.text.microCase(label), style: ava.text.micro)),
+        ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AvaSpace.s2),
+            child: Text(label, style: ava.text.label.weight(600).copyWith(color: p.textPrimary)),
+          ),
+        ),
         Semantics(
           label: label,
           child: TextFormField(
+            key: fieldKey,
             controller: controller,
+            focusNode: focusNode,
             enabled: enabled,
             keyboardType: keyboardType,
             obscureText: obscure,
+            autocorrect: autocorrect && !obscure,
+            enableSuggestions: !obscure,
             validator: validator,
             autofillHints: autofillHints,
             textInputAction: textInputAction,
             onFieldSubmitted: onSubmitted,
             textDirection: textDirection,
             style: ava.text.bodyL,
-            cursorWidth: 1.5,
+            cursorWidth: 2,
             decoration: InputDecoration(
+              isDense: false,
+              filled: true,
+              fillColor: enabled ? p.raised : p.sunken,
               hintText: hint,
+              helperText: helper,
+              helperMaxLines: 3,
+              errorMaxLines: 3,
+              helperStyle: ava.text.small.copyWith(color: p.textSecondary),
+              errorStyle: ava.text.small.copyWith(color: p.danger),
+              contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: AvaSpace.s4, vertical: 14),
               suffixIcon: suffix,
               suffixIconConstraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              border: border(p.lineStrong),
+              enabledBorder: border(p.lineStrong.withValues(alpha: 0.7)),
+              disabledBorder: border(p.hairline),
+              focusedBorder: border(p.ion, 2),
+              errorBorder: border(p.danger, 1.5),
+              focusedErrorBorder: border(p.danger, 2),
             ),
           ),
         ),
@@ -739,7 +985,7 @@ Future<bool> showAvaConfirm(
                   decoration: BoxDecoration(
                     color: p.raised,
                     border: Border.all(color: p.hairline),
-                    borderRadius: BorderRadius.circular(AvaRadius.instrument),
+                    borderRadius: BorderRadius.circular(AvaRadius.panel),
                   ),
                   child: SingleChildScrollView(
                     padding: const EdgeInsetsDirectional.all(AvaSpace.s5),
@@ -747,9 +993,7 @@ Future<bool> showAvaConfirm(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(width: 24, height: 2, color: destructive ? p.danger : p.ion),
-                        const SizedBox(height: AvaSpace.s4),
-                        Text(title, style: ava.text.displayM),
+                        Semantics(header: true, child: Text(title, style: ava.text.title)),
                         const SizedBox(height: AvaSpace.s3),
                         Text(body, style: ava.text.body.copyWith(color: p.textSecondary)),
                         const SizedBox(height: AvaSpace.s5),
@@ -759,7 +1003,7 @@ Future<bool> showAvaConfirm(
                           runSpacing: AvaSpace.s2,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            AvaButton.quiet(label: cancel, onPressed: () => Navigator.of(context).pop(false)),
+                            AvaButton.secondary(label: cancel, onPressed: () => Navigator.of(context).pop(false)),
                             AvaButton(
                               label: confirm,
                               tone: destructive ? AvaButtonTone.danger : AvaButtonTone.primary,
@@ -804,10 +1048,10 @@ void showAvaToast(BuildContext context, String message) {
       elevation: 0,
       backgroundColor: ava.palette.raised,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AvaRadius.instrument),
-        side: BorderSide(color: ava.palette.hairline),
+        borderRadius: BorderRadius.circular(AvaRadius.control),
+        side: BorderSide(color: ava.palette.lineStrong),
       ),
-      content: Text(message, style: ava.text.small.copyWith(color: ava.palette.textPrimary)),
+      content: Text(message, style: ava.text.body.copyWith(color: ava.palette.textPrimary)),
       duration: const Duration(seconds: 3),
     ),
   );
@@ -836,7 +1080,7 @@ Future<T?> showAvaSheet<T>(
         ? const AnimationStyle(duration: AvaDurations.reducedMax, reverseDuration: AvaDurations.reducedMax)
         : null,
     shape: RoundedRectangleBorder(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(AvaRadius.instrument)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(AvaRadius.sheet)),
       side: BorderSide(color: p.hairline),
     ),
     builder: (context) {
@@ -853,8 +1097,14 @@ Future<T?> showAvaSheet<T>(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsetsDirectional.only(top: AvaSpace.s2),
-                child: Center(child: Container(width: 28, height: 2, color: p.lineStrong)),
+                padding: const EdgeInsetsDirectional.only(top: AvaSpace.s3, bottom: AvaSpace.s1),
+                child: Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(color: p.lineStrong, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
               ),
               Flexible(child: builder(context)),
             ],

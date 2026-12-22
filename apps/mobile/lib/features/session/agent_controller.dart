@@ -195,6 +195,9 @@ class AgentController extends Notifier<AgentRunView> {
   CancelToken? _cancel;
   StreamSubscription<AgentEvent>? _sub;
 
+  /// Answer language of the last run (reused by [retry]).
+  AvaLanguage? _language;
+
   @override
   AgentRunView build() {
     ref.onDispose(_teardown);
@@ -206,10 +209,11 @@ class AgentController extends Notifier<AgentRunView> {
   void setAllowWrite(bool value) => state = state.copyWith(allowWrite: value);
 
   /// Starts a run. Returns immediately; progress arrives as state updates.
-  void start(String task, {bool? allowWrite}) {
+  void start(String task, {bool? allowWrite, AvaLanguage? language}) {
     final t = task.trim();
     if (t.isEmpty || state.running) return;
     final write = allowWrite ?? state.allowWrite;
+    if (language != null) _language = language;
     _teardown();
     final cancel = _cancel = CancelToken();
     state = state.copyWith(
@@ -229,7 +233,7 @@ class AgentController extends Notifier<AgentRunView> {
         .run(
           sessionId,
           task: t,
-          language: ref.read(settingsProvider).language,
+          language: language ?? _language ?? ref.read(settingsProvider).language,
           allowWrite: write,
           cancelToken: cancel,
         );

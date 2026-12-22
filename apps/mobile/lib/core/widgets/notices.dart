@@ -3,14 +3,17 @@ import 'package:flutter/widgets.dart';
 import '../../data/models/models.dart';
 import '../l10n/l10n.dart';
 import '../theme/ava_theme.dart';
+import '../theme/ava_typography.dart';
 import '../theme/tokens.g.dart';
+import 'glyphs.dart';
 import 'iris_view.dart';
 import 'primitives.dart';
 
 enum NoticeKind { empty, loading, error }
 
 /// Empty / loading / error states. No skeleton shimmer pretending data
-/// exists: a small iris in the matching state, a serif line and plain text.
+/// exists: a small iris in the matching state, a plain title and text, and
+/// the next step as a real button. Errors sit on a danger-tinted panel.
 class StateNotice extends StatelessWidget {
   const StateNotice({
     super.key,
@@ -20,6 +23,8 @@ class StateNotice extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.secondary,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
     this.compact = false,
   });
 
@@ -28,7 +33,11 @@ class StateNotice extends StatelessWidget {
   final String? body;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Small technical line (request id).
   final String? secondary;
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
   final bool compact;
 
   @override
@@ -40,51 +49,81 @@ class StateNotice extends StatelessWidget {
       NoticeKind.loading => IrisState.analysing,
       NoticeKind.error => IrisState.error,
     };
+    final error = kind == NoticeKind.error;
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            IrisView(state: iris, size: compact ? 28 : 36),
+            const SizedBox(width: AvaSpace.s3),
+            Expanded(
+              child: Text(title, style: (compact ? ava.text.bodyL : ava.text.title).weight(600)),
+            ),
+          ],
+        ),
+        if (body != null) ...[
+          const SizedBox(height: AvaSpace.s2),
+          Text(body!, style: ava.text.body.copyWith(color: error ? p.textPrimary : p.textSecondary)),
+        ],
+        if (secondary != null) ...[
+          const SizedBox(height: AvaSpace.s2),
+          Text(secondary!, style: ava.text.data.copyWith(color: p.textSecondary)),
+        ],
+        if ((actionLabel != null && onAction != null) || (secondaryActionLabel != null && onSecondaryAction != null)) ...[
+          const SizedBox(height: AvaSpace.s4),
+          Wrap(
+            spacing: AvaSpace.s3,
+            runSpacing: AvaSpace.s2,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (actionLabel != null && onAction != null)
+                AvaButton(
+                  label: actionLabel!,
+                  onPressed: onAction,
+                  glyph: error ? AvaGlyphKind.retry : null,
+                ),
+              if (secondaryActionLabel != null && onSecondaryAction != null)
+                AvaButton.secondary(label: secondaryActionLabel!, onPressed: onSecondaryAction),
+            ],
+          ),
+        ],
+      ],
+    );
     return Semantics(
       container: true,
       liveRegion: kind != NoticeKind.empty,
-      child: Container(
-        decoration: BoxDecoration(
-          border: BorderDirectional(
-            start: BorderSide(
-              color: kind == NoticeKind.error ? p.danger : p.hairline,
-              width: kind == NoticeKind.error ? 2 : 1,
-            ),
-          ),
-        ),
-        padding: const EdgeInsetsDirectional.only(start: AvaSpace.s4, top: AvaSpace.s2, bottom: AvaSpace.s2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IrisView(state: iris, size: compact ? 28 : 40),
-            const SizedBox(height: AvaSpace.s3),
-            Text(title, style: compact ? ava.text.title : ava.text.displayM),
-            if (body != null) ...[
-              const SizedBox(height: AvaSpace.s2),
-              Text(body!, style: ava.text.body.copyWith(color: p.textSecondary)),
-            ],
-            if (secondary != null) ...[
-              const SizedBox(height: AvaSpace.s2),
-              Text(secondary!, style: ava.text.data.copyWith(color: p.textTertiary)),
-            ],
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AvaSpace.s4),
-              AvaButton(
-                label: actionLabel!,
-                onPressed: onAction,
-                tone: kind == NoticeKind.error ? AvaButtonTone.quiet : AvaButtonTone.primary,
-                glyph: null,
-              ),
-            ],
-          ],
-        ),
-      ),
+      child: switch (kind) {
+        NoticeKind.empty => Padding(padding: const EdgeInsetsDirectional.symmetric(vertical: AvaSpace.s2), child: content),
+        NoticeKind.loading => AvaPanel(child: content),
+        NoticeKind.error => AvaPanel(color: p.dangerSubtle, borderColor: p.danger.withValues(alpha: 0.6), child: content),
+      },
     );
   }
 }
 
-/// Shown whenever vision is not `live`: the honesty contract made visible.
+/// What the configured vision provider can honestly claim right now.
+(MessageTone, String, String)? visionNotice(AppLocalizations l, Capabilities? capabilities, {required bool offline}) {
+  if (offline) return (MessageTone.warning, l.restoreTitle, l.capOffline);
+  final vision = capabilities?.vision;
+  if (vision == null) return null;
+  return switch (vision.mode) {
+    ProviderMode.basic => (MessageTone.warning, l.capBasicTitle, l.capBasicBody),
+    ProviderMode.demo => (MessageTone.warning, l.capDemoTitle, l.capDemoBody),
+    ProviderMode.unavailable => (MessageTone.warning, l.capUnavailableTitle, l.capUnavailableBody),
+    ProviderMode.live => switch (vision.health) {
+      ProviderHealth.unverified => (MessageTone.info, l.capUnverifiedTitle, l.capUnverifiedBody),
+      ProviderHealth.unreachable => (MessageTone.warning, l.capUnreachableTitle, l.capUnreachableBody),
+      _ => null,
+    },
+  };
+}
+
+/// Shown whenever vision is not verifiably live: the honesty contract made
+/// visible (basic / demo / unavailable, configured-but-unverified, or
+/// unreachable).
 class CapabilityBanner extends StatelessWidget {
   const CapabilityBanner({super.key, required this.capabilities, this.offline = false});
 
@@ -95,54 +134,16 @@ class CapabilityBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final ava = AvaTheme.of(context);
-    final p = ava.palette;
-    final vision = capabilities?.vision;
-
-    final (String, String)? copy = offline
-        ? (l.statusError, l.capOffline)
-        : switch (vision?.mode) {
-            ProviderMode.basic => (l.capBasicTitle, l.capBasicBody),
-            ProviderMode.demo => (l.capDemoTitle, l.capDemoBody),
-            ProviderMode.unavailable => (l.capUnavailableTitle, l.capUnavailableBody),
-            _ => null,
-          };
-    if (copy == null) return const SizedBox.shrink();
-    final note = offline ? null : vision?.note;
-
-    return Semantics(
-      container: true,
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: p.surface,
-          border: Border(bottom: BorderSide(color: p.hairline)),
-        ),
-        padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s4, AvaSpace.s3, AvaSpace.s4, AvaSpace.s3),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(top: 3),
-              child: Container(width: 8, height: 8, color: p.warning),
-            ),
-            const SizedBox(width: AvaSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(ava.text.microCase(copy.$1), style: ava.text.micro.copyWith(color: p.warning)),
-                  const SizedBox(height: AvaSpace.s1),
-                  Text(copy.$2, style: ava.text.small.copyWith(color: p.textPrimary)),
-                  if (note != null && note.isNotEmpty) ...[
-                    const SizedBox(height: AvaSpace.s1),
-                    Text(note, style: ava.text.data.copyWith(color: p.textTertiary)),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
+    final notice = visionNotice(l, capabilities, offline: offline);
+    if (notice == null) return const SizedBox.shrink();
+    final note = offline ? null : capabilities?.vision.note;
+    final (tone, title, body) = notice;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(AvaSpace.s4, AvaSpace.s3, AvaSpace.s4, 0),
+      child: AvaMessage(
+        tone: tone,
+        title: ava.text.microCase(title),
+        text: note == null || note.isEmpty ? body : '$body\n$note',
       ),
     );
   }
