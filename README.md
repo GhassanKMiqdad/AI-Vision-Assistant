@@ -7,7 +7,7 @@ AI Vision Assistant is a computer-vision and multimodal assistant. You upload or
 - Arabic is the default language. Both RTL and LTR are fully supported.
 - Accessibility is built in from day one.
 
-> **Status:** foundation and MVP vertical slice on the development branch. See [`docs/governance/PROJECT_STATUS.md`](docs/governance/PROJECT_STATUS.md) for what is implemented, tested, partial or planned, and [`docs/FINAL_HANDOVER.md`](docs/FINAL_HANDOVER.md) for the session handover.
+> **Status:** tested MVP on the development branch; not deployed, and not yet run with a live vision model. See [`docs/governance/PROJECT_STATUS.md`](docs/governance/PROJECT_STATUS.md) for what is implemented, tested, partial or planned, and [`docs/FINAL_HANDOVER.md`](docs/FINAL_HANDOVER.md) for the session handover.
 
 ## What works today (free, self-hosted defaults)
 
@@ -19,6 +19,8 @@ AI Vision Assistant is a computer-vision and multimodal assistant. You upload or
 | Image measurements and quality warnings (low light, blur, resolution) | Implemented and tested |
 | Visual conversation per image, history, search, export, delete | Implemented and tested |
 | **Scene description and visual Q&A by a vision-language model** | **Integration implemented and tested against mocked endpoints; needs a model host** (see *Enable a vision model*) |
+| **Agent** with real tools, permissions, a live trace and an execution log | **Implemented and tested with a scripted model; needs a local model** ([setup](docs/engineering/LOCAL_AI_SETUP.md)) |
+| Accounts: sign-up, sign-in, password reset, e-mail verification | Implemented and tested (sending needs SMTP) |
 | Honest modes: results are stamped `live`, `basic` (no model) or `demo` (opt-in) | Enforced in code and tests |
 
 When no vision model is configured, the product says so: descriptions are labelled measured reports, and nothing is invented.
@@ -122,7 +124,7 @@ ollama pull qwen2.5vl:7b
 export AVA_VISION_PROVIDER=ollama AVA_VISION_BASE_URL=http://<gpu-host>:11434
 ```
 
-`/api/v1/capabilities` then reports `vision.mode: "live"`. Model choice, licences and hardware are covered in [`docs/architecture/AI_MODEL_EVALUATION.md`](docs/architecture/AI_MODEL_EVALUATION.md). No paid API is used unless you configure one.
+`/api/v1/capabilities` then reports `vision.mode: "live"`, with `verified: true` once the model has answered. Model choice, licences and hardware are covered in [`docs/architecture/AI_MODEL_EVALUATION.md`](docs/architecture/AI_MODEL_EVALUATION.md). No paid API is used unless you configure one.
 
 ## Verify
 
@@ -133,7 +135,7 @@ export AVA_VISION_PROVIDER=ollama AVA_VISION_BASE_URL=http://<gpu-host>:11434
 | AI engine tests | `.venv/bin/pytest ai/tests` |
 | API tests (SQLite) | `.venv/bin/pytest services/api/tests` |
 | API tests (PostgreSQL) | `AVA_TEST_DATABASE_URL=postgresql+asyncpg://… .venv/bin/pytest services/api/tests` |
-| Cross-stack integration | `.venv/bin/pytest tests/integration` |
+| Cross-stack integration + agent evaluation | `.venv/bin/pytest tests/integration tests/agent_eval` |
 | OpenAPI contract fresh | `.venv/bin/python services/api/scripts/export_openapi.py --check` |
 | Web | `cd apps/web && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm e2e` |
 | Mobile | `cd apps/mobile && flutter analyze && flutter test && flutter build web --release` |

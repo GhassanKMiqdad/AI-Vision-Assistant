@@ -73,6 +73,22 @@ void main() {
     expect(boxes().map((a) => a.label), ['Line on page 2']);
   });
 
+  testWidgets('"Read text" opens on the text', (t) async {
+    final session = pdfSessionJson();
+    session['analyses'] = [
+      {...(session['analyses'] as List).first as Map<String, dynamic>, 'kind': 'ocr'},
+    ];
+    await pumpHarness(
+      t,
+      const SessionScreen(sessionId: sessionId),
+      options: const HarnessOptions(language: 'en', size: Size(390, 1600)),
+      adapter: appBackend(session: session),
+    );
+    await pumpFrames(t, 600);
+    expect(key('section-text'), findsOneWidget);
+    expect(find.textContaining('Line on page 1'), findsWidgets);
+  });
+
   testWidgets('a live result without a page list never says "no model looked"', (t) async {
     for (final (pages, shown) in [
       (const [1], findsOneWidget),

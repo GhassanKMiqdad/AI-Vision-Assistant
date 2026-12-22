@@ -1,21 +1,10 @@
 # Project Status
 
-> Updated 2026-11-30 at the end of the foundation session, on branch `claude/friendly-meitner-dqmlfc`. The status vocabulary follows the founder's brief: **Implemented & tested** · **Implemented, not fully tested** · **Partial** · **Planned only** · **Blocked** (external dependency or decision).
+> Updated 2026-12-22 after the remediation and redesign, on branch `claude/friendly-meitner-dqmlfc`. The status vocabulary follows the founder's brief: **Implemented & tested** · **Implemented, not fully tested** · **Partial** · **Planned only** · **Blocked** (external dependency or decision).
 
-## 1. Verification totals (all run in this session)
+## 1. Verification totals
 
-| Suite | Result |
-|---|---|
-| Design-token contrast gate | 60/60 WCAG pairs pass (4 themes) |
-| AI engine (`ai/tests`, incl. real Tesseract ar/en) | 38 passed |
-| API (`services/api/tests`) | 101 passed on PostgreSQL 16 **and** SQLite; ruff clean; coverage about 90% (agent-reported) |
-| Cross-stack integration (real API + engine + Tesseract) | 1 vertical-slice test passed |
-| Web unit (Vitest) | 33 passed |
-| Web E2E (Playwright, mocked API, ar+en, desktop+mobile, axe) | **66/66** on the final build (one intermittent failure seen once earlier, not reproduced in 3 later runs) |
-| Web live flow (real browser → web → API → engine) | **Passed** on the final build |
-| Mobile (`flutter analyze` / `flutter test` / `flutter build web --release`) | 0 issues / 61 passed (incl. 9 goldens) / built |
-| Docker | API + web images built; full `compose up` (db, api, web) verified, web proxies to the API |
-| OCR benchmark (81 synthetic samples) | CER en 0.0%, ar 1.6%, mixed 6.3% (upper bound; see AI_MODEL_EVALUATION §10) |
+Current results, and what was not verified, are in [`REMEDIATION_LOG.md`](REMEDIATION_LOG.md) → *Final verification*. In short: ai 93, API 154 (SQLite and PostgreSQL), integration + agent evaluation 8, web unit 104, web e2e 137, mobile 158, all passing. Earlier measurements that still stand: OCR benchmark on 81 synthetic samples (CER en 0.0%, ar 1.6%, mixed 6.3%, an upper bound) and the Docker Compose stack (2026-11-30, not rebuilt since).
 
 ## 2. Capability matrix
 
@@ -46,9 +35,9 @@
 | Item | Status | Notes |
 |---|---|---|
 | Arabic + English OCR, reading order, confidence, regions | Implemented & tested | Real Tesseract |
-| PDF (text layer or rasterise, ≤10 pages) | Implemented & tested (API) | Mobile has no PDF picker yet |
+| PDF (text layer or OCR per page, ≤10 pages, page browsing) | Implemented & tested | Vision models see the first page only; the apps say so |
 | Field extraction + document type | Implemented & tested | Heuristic; misses the total on a bilingual receipt |
-| Copy / export txt, md, json | Implemented & tested (API, web) | Mobile shares text through the share sheet instead of the export endpoint |
+| Copy / export txt, md, json | Implemented & tested | |
 | Handwriting, stylised Arabic | Planned only | Needs a stronger OCR provider (AI_MODEL_EVALUATION §8) |
 
 ### Module 04: Visual history
@@ -57,7 +46,7 @@
 |---|---|---|
 | Save, list, search, pin, tag, rename, delete, cursor paging | Implemented & tested | Search is substring matching |
 | Delete account (cascade incl. files) | Implemented & tested (API) | |
-| Thumbnails | Partial | Clients load the preview variant; no thumbnail size yet |
+| Thumbnails | Implemented & tested | |
 
 ### Module 05: Accessibility
 
@@ -69,6 +58,13 @@
 | Speech output | Implemented, not fully tested | Headless browsers have no voices; Arabic voice availability is device-dependent |
 | Real screen-reader passes (VoiceOver, TalkBack, NVDA) | Planned only | Manual checklist in ACCESSIBILITY_STANDARD.md |
 
+### Module 06: Agent
+
+| Item | Status | Notes |
+|---|---|---|
+| Tools with permissions, streamed runs, execution log | Implemented & tested | 11 tools; changes need the user's permission; arithmetic is done in code |
+| Runs with a real local model | **Blocked** (needs the founder's machine) | The harness passes with a scripted policy, which does not measure a model |
+
 ### Platform and infrastructure
 
 | Item | Status |
@@ -77,10 +73,12 @@
 | Rate limiting | Implemented & tested (single instance only) |
 | Android / iOS builds | **Blocked** (no SDKs in the environment) |
 | Web Docker image | Implemented & tested (built; full compose stack verified) |
-| CI workflow | Implemented, **not yet run on GitHub** |
+| CI workflow | An early version ran on GitHub and failed; fixed since, **the current version has not run there** |
 | Production deployment | Not performed (D-05) |
-| E-mail verification, password reset | Planned only (D-04) |
+| E-mail verification, password reset | Implemented & tested; SMTP delivery not tested (D-04) |
+| Readiness check, durable file deletion, trusted proxies | Implemented & tested |
+| Launcher icons and launch screens | Implemented, not built natively |
 
 ## 3. Next session
 
-See [FINAL_HANDOVER.md](../FINAL_HANDOVER.md) §J for the prioritised list.
+See [FINAL_HANDOVER.md](../FINAL_HANDOVER.md) → *Update 2026-12-22*.

@@ -95,16 +95,22 @@ class PlateView extends ConsumerStatefulWidget {
 }
 
 class _PlateViewState extends ConsumerState<PlateView> {
-  PlateSection _section = PlateSection.summary;
+  late PlateSection _section = _initial();
   bool _exploded = false;
 
   AnalysisResult get _r => widget.analysis.result!;
+
+  /// "Read text" opens on the text it was asked for; its summary only counts
+  /// lines. With no text found, the summary says so.
+  PlateSection _initial() => widget.analysis.kind == AnalysisKind.ocr && _r.textBlocks.isNotEmpty
+      ? PlateSection.text
+      : PlateSection.summary;
 
   @override
   void didUpdateWidget(PlateView old) {
     super.didUpdateWidget(old);
     if (old.analysis.id != widget.analysis.id) {
-      _section = PlateSection.summary;
+      _section = _initial();
       _exploded = false;
     }
   }

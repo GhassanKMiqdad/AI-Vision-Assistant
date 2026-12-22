@@ -328,6 +328,7 @@
       "en": "English"
     },
     "modeLive": "Live model",
+    "modeOcr": "OCR engine",
     "tabsLabel": "Result sections",
     "tabs": {
       "summary": "Summary",

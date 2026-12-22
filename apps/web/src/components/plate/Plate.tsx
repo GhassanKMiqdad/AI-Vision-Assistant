@@ -71,7 +71,8 @@ export function Plate({
   const mode = analysis.provider.mode;
   const hasText = !!r && (r.text_blocks.length > 0 || !!r.full_text || analysis.kind !== "describe");
   const hasFields = !!r?.document;
-  const initial: TabKey = r?.summary || r?.objects.length ? "summary" : hasFields && r?.document?.fields.length ? "fields" : hasText ? "text" : "summary";
+  // "Read text" opens on the text it was asked for; the summary only counts lines.
+  const initial: TabKey = analysis.kind === "ocr" && r?.text_blocks.length ? "text" : r?.summary || r?.objects.length ? "summary" : hasFields && r?.document?.fields.length ? "fields" : hasText ? "text" : "summary";
   const [tab, setTab] = useState<TabKey>(initial);
   const objPage = objectsPage(analysis);
   const multiPage = sourceKind === "pdf" && (pageCount ?? 1) > 1;
@@ -165,7 +166,7 @@ export function Plate({
           {mode === "live" ? (
             <span className={styles.liveChip} data-testid="mode-live">
               <IrisMarkGlyph size={14} />
-              {t.plate.modeLive}
+              {analysis.provider.provider === "tesseract" ? t.plate.modeOcr : t.plate.modeLive}
             </span>
           ) : (
             <ModeStamp mode={mode} className={styles.stamp} />

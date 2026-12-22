@@ -54,6 +54,15 @@ services:
       AVA_AGENT_PROVIDER: ${AVA_AGENT_PROVIDER:-none}
       AVA_AGENT_BASE_URL: ${AVA_AGENT_BASE_URL:-http://host.docker.internal:11434}
       AVA_AGENT_MODEL: ${AVA_AGENT_MODEL:-qwen3:8b}
+      # Account recovery mail: disabled (default) | smtp (needs host + from).
+      AVA_MAIL_DELIVERY: ${AVA_MAIL_DELIVERY:-disabled}
+      AVA_PUBLIC_WEB_URL: ${AVA_PUBLIC_WEB_URL:-http://localhost:3000}
+      AVA_MAIL_FROM: ${AVA_MAIL_FROM:-}
+      AVA_SMTP_HOST: ${AVA_SMTP_HOST:-}
+      AVA_SMTP_PORT: ${AVA_SMTP_PORT:-587}
+      AVA_SMTP_USERNAME: ${AVA_SMTP_USERNAME:-}
+      AVA_SMTP_PASSWORD: ${AVA_SMTP_PASSWORD:-}
+      AVA_SMTP_STARTTLS: ${AVA_SMTP_STARTTLS:-true}
     extra_hosts:
       - "host.docker.internal:host-gateway"   # reach Ollama running on the host
     volumes:

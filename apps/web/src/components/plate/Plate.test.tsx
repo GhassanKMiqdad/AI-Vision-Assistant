@@ -143,6 +143,14 @@ describe("page-aware documents", () => {
     expect(scope).toHaveTextContent("No vision model is configured");
   });
 
+  it("opens a text reading on the text, and calls Tesseract an OCR engine, not a model", () => {
+    const ocr = { ...doc(), kind: "ocr" as const, provider: { provider: "tesseract", model: "tesseract 5.3.4", mode: "live" as const } };
+    renderWithLocale(<Plate analysis={ocr} number={1} sourceKind="pdf" pageCount={3} currentPage={1} onPage={() => {}} />);
+    expect(screen.getAllByTestId("text-page").length).toBeGreaterThan(0);
+    expect(screen.getByRole("tab", { selected: true })).toHaveTextContent("Extracted text");
+    expect(screen.getByTestId("mode-live")).toHaveTextContent("OCR engine");
+  });
+
   it("does not deny that a model looked when an older live result lacks the page list", () => {
     const d = doc();
     const old = { ...d, kind: "describe" as const, result: { ...d.result!, visual_pages: [] } };
