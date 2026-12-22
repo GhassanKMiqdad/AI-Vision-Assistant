@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { bladeShapes, openingRadius, type IrisState } from "@/lib/iris";
-import type { IrisPose } from "./useIrisMotion";
+import { BLADES, bladeShapes, openingRadius, type IrisState } from "@/lib/iris";
+import type { IrisMotion, IrisPose } from "./useIrisMotion";
 
 const R = 1 / 1.04; // blade outlines extend 4% past R; keep them inside the barrel at 1.0
 
@@ -57,36 +57,19 @@ function Environment() {
   return null;
 }
 
-function Aperture({ pose, state, palette }: { pose: IrisPose; state: IrisState; palette: Palette }) {
+function Aperture({ motion, state, palette }: { motion: IrisMotion; state: IrisState; palette: Palette }) {
   const group = useRef<THREE.Group>(null);
   const pointer = useRef({ x: 0, y: 0 });
-  const shapes = useMemo(() => bladeShapes(pose.aperture, pose.rotation, R), [pose.aperture, pose.rotation]);
-
-  const blades = useMemo(
-    () =>
-      shapes.map((s) => {
-        // Screen y is down in the shared geometry; three's y is up.
-        const shape = new THREE.Shape(s.outline.map((p) => new THREE.Vector2(p.x, -p.y)));
-        const geometry = new THREE.ShapeGeometry(shape, 6);
-        const cx = s.outline.reduce((a, p) => a + p.x, 0);
-        const cy = -s.outline.reduce((a, p) => a + p.y, 0);
-        const mid = Math.atan2(cy, cx);
-        const edge = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(s.edge[0].x, -s.edge[0].y, 0.002),
-          new THREE.Vector3(s.edge[1].x, -s.edge[1].y, 0.002),
-        ]);
-        return { geometry, edge, mid };
-      }),
-    [shapes],
-  );
-  useEffect(
-    () => () =>
-      blades.forEach((b) => {
-        b.geometry.dispose();
-        b.edge.dispose();
-      }),
-    [blades],
-  );
+  const blades = useRef<(THREE.Mesh | null)[]>([]);
+  const edges = useRef<(THREE.LineSegments | null)[]>([]);
+  const drawn = useRef<IrisPose | null>(null);
+  useEffect(() => {
+    const parts = [blades.current, edges.current];
+    return () => {
+      parts.forEach((list) => list.forEach((o) => o?.geometry.dispose()));
+      drawn.current = null;
+    };
+  }, []);
 
   const bladeMaterial = useMemo(
     () =>
@@ -149,6 +132,29 @@ function Aperture({ pose, state, palette }: { pose: IrisPose; state: IrisState; 
 
   const scanRef = useRef<THREE.Mesh>(null);
   useFrame((st, delta) => {
+    const pose = motion.current();
+    if (drawn.current !== pose) {
+      drawn.current = pose;
+      scanRef.current?.scale.setScalar(openingRadius(pose.aperture, R));
+      bladeShapes(pose.aperture, pose.rotation, R).forEach((s, i) => {
+        const blade = blades.current[i];
+        const edge = edges.current[i];
+        if (!blade || !edge) return;
+        // Screen y is down in the shared geometry; three's y is up.
+        const shape = new THREE.Shape(s.outline.map((p) => new THREE.Vector2(p.x, -p.y)));
+        const cx = s.outline.reduce((a, p) => a + p.x, 0);
+        const cy = -s.outline.reduce((a, p) => a + p.y, 0);
+        const mid = Math.atan2(cy, cx);
+        blade.geometry.dispose();
+        blade.geometry = new THREE.ShapeGeometry(shape, 6);
+        blade.rotation.set(Math.sin(mid) * 0.16, -Math.cos(mid) * 0.16, 0);
+        edge.geometry.dispose();
+        edge.geometry = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(s.edge[0].x, -s.edge[0].y, 0.002),
+          new THREE.Vector3(s.edge[1].x, -s.edge[1].y, 0.002),
+        ]);
+      });
+    }
     pointer.current.x += (st.pointer.x - pointer.current.x) * Math.min(1, delta * 3);
     pointer.current.y += (st.pointer.y - pointer.current.y) * Math.min(1, delta * 3);
     if (group.current) {
@@ -158,8 +164,6 @@ function Aperture({ pose, state, palette }: { pose: IrisPose; state: IrisState; 
     if (scanRef.current) scanRef.current.rotation.z -= delta * 3.9;
   });
 
-  const rOpen = openingRadius(pose.aperture, R);
-
   return (
     <group ref={group}>
       <mesh renderOrder={0}>
@@ -167,17 +171,16 @@ function Aperture({ pose, state, palette }: { pose: IrisPose; state: IrisState; 
         <meshBasicMaterial color={palette.well} depthTest={false} />
       </mesh>
       <mesh ref={scanRef} renderOrder={1} material={ringMaterial}>
-        <ringGeometry args={[rOpen * 0.74, rOpen * 0.78, 96, 1, 0, Math.PI * 1.55]} />
+        <ringGeometry args={[0.74, 0.78, 96, 1, 0, Math.PI * 1.55]} />
       </mesh>
-      {blades.map((b, i) => (
+      {Array.from({ length: BLADES + 1 }, (_, i) => (
         <group key={i} renderOrder={2 + i}>
           <mesh
-            geometry={b.geometry}
+            ref={(m) => void (blades.current[i] = m)}
             material={bladeMaterial}
             renderOrder={2 + i * 2}
-            rotation={[Math.sin(b.mid) * 0.16, -Math.cos(b.mid) * 0.16, 0]}
           />
-          <lineSegments geometry={b.edge} material={edgeMaterial} renderOrder={3 + i * 2} />
+          <lineSegments ref={(l) => void (edges.current[i] = l)} material={edgeMaterial} renderOrder={3 + i * 2} />
         </group>
       ))}
       <mesh material={barrelMaterial} renderOrder={40}>
@@ -191,11 +194,11 @@ function Aperture({ pose, state, palette }: { pose: IrisPose; state: IrisState; 
 }
 
 export default function IrisGL({
-  pose,
+  motion,
   state,
   onReady,
 }: {
-  pose: IrisPose;
+  motion: IrisMotion;
   state: IrisState;
   onReady: () => void;
 }) {
@@ -213,7 +216,7 @@ export default function IrisGL({
       <ambientLight intensity={0.35} />
       <directionalLight position={[-3, 3.2, 4]} intensity={2.4} />
       <directionalLight position={[3, -2, 2]} intensity={0.5} color={palette.lumen} />
-      <Aperture pose={pose} state={state} palette={palette} />
+      <Aperture motion={motion} state={state} palette={palette} />
     </Canvas>
   );
 }

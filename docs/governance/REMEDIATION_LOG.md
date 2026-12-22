@@ -52,6 +52,7 @@ Status values: **reproduced** · **confirmed by inspection** · **already fixed*
 | X08 | "Read text" opened on a line count instead of the text; the web called Tesseract a "live model" | Live-stack run | Opens on the text; badge says "OCR engine" | `Plate.test.tsx`, `layout_test.dart` |
 | X09 | Docker Compose didn't pass any mail setting, so password reset couldn't be enabled in containers | Inspection | Mail variables and `AVA_PUBLIC_WEB_URL` passed through; examples and the deployment guide updated | `docker compose config` |
 | X10 | Web visual comparisons failed on GitHub (17 tests): the baselines came from another browser build and font stack, which wraps some lines differently | First CI run; the same differences appeared locally in the official Playwright image | Baselines and comparisons moved to the pinned Playwright image (`pnpm e2e:visual`, CI job "Web visual comparisons"); the 1% tolerance is unchanged | 20 passed three times in the image, once with the build made inside it |
+| X11 | **Web, slow devices: an upload succeeded but the session never opened, and no progress was shown.** The animated iris updated React state on every frame, without end; on a slow processor those urgent updates kept React from ever finishing a transition. The iris is in the header of every screen, so page changes were exposed too | One e2e test failed in the second CI run; reproduced with the processor slowed 4×, 8× and 12× | The animation paints the SVG and WebGL directly, outside React state; same look | `Iris.test.tsx` (2), `slow-device.spec.ts` (fails on the old build; 20 of 20 runs pass on the new one at 8×) |
 
 ## Phases
 
@@ -74,12 +75,14 @@ Before/after images: [`docs/assets/redesign`](../assets/redesign/README.md) (fix
 | `pytest ai/tests` | 93 passed (real Tesseract 5.3.4) |
 | `pytest services/api/tests` | 154 passed on SQLite, 154 passed on PostgreSQL 16 |
 | `pytest tests/integration tests/agent_eval` | 8 passed, 1 skipped (live agent model, opt-in) |
-| Web lint · typecheck · unit · build | clean · clean · 104 passed · built |
-| Web e2e (ar/en, desktop/phone, axe, layout) | 117 passed, 15 skipped (cases that apply to one viewport only) |
+| Web lint · typecheck · unit · build | clean · clean · 106 passed · built |
+| Web e2e (ar/en, desktop/phone, axe, layout) | 121 passed, 15 skipped (cases that apply to one viewport only) |
 | Web visual comparisons (pinned image) | 20 passed |
 | Mobile analyze · tests · `build web --release` | no issues · 158 passed (22 goldens) · built |
 | Live stack: real browser → web build → API → PostgreSQL + Tesseract | sign-up, image and 2-page PDF reading, history, sign-out; a second account sees an empty history and can't open the first one's session |
 
-**First GitHub run** (commit `1c14c4e`, 2026-12-22): design tokens, API, OCR, integration + agent evaluation, mobile and the **Android debug build passed**. Web passed everything except the 17 visual comparisons in X10. The X10 fix has not run on GitHub yet.
+**First GitHub run** (commit `1c14c4e`, 2026-12-22): design tokens, API, OCR, integration + agent evaluation, mobile and the **Android debug build passed**. Web passed everything except the 17 visual comparisons in X10. 
+
+**Second GitHub run** (commit `32db094`): the visual comparisons passed; one e2e test failed and exposed X11. The X11 fix has not run on GitHub yet.
 
 **Not verified:** the iOS build (skipped on GitHub; runs on demand), the Android app on a device, a real camera, screen readers on devices, a live vision or agent model, and SMTP delivery.

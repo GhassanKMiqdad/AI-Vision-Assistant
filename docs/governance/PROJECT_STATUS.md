@@ -4,7 +4,7 @@
 
 ## 1. Verification totals
 
-Current results, and what was not verified, are in [`REMEDIATION_LOG.md`](REMEDIATION_LOG.md) → *Final verification*. In short: ai 93, API 154 (SQLite and PostgreSQL), integration + agent evaluation 8, web unit 104, web e2e 117, web visual 20, mobile 158, all passing. Earlier measurements that still stand: OCR benchmark on 81 synthetic samples (CER en 0.0%, ar 1.6%, mixed 6.3%, an upper bound) and the Docker Compose stack (2026-11-30, not rebuilt since).
+Current results, and what was not verified, are in [`REMEDIATION_LOG.md`](REMEDIATION_LOG.md) → *Final verification*. In short: ai 93, API 154 (SQLite and PostgreSQL), integration + agent evaluation 8, web unit 106, web e2e 121, web visual 20, mobile 158, all passing. Earlier measurements that still stand: OCR benchmark on 81 synthetic samples (CER en 0.0%, ar 1.6%, mixed 6.3%, an upper bound) and the Docker Compose stack (2026-11-30, not rebuilt since).
 
 ## 2. Capability matrix
 
@@ -73,7 +73,7 @@ Current results, and what was not verified, are in [`REMEDIATION_LOG.md`](REMEDI
 | Rate limiting | Implemented & tested (single instance only) |
 | Android / iOS builds | **Blocked** (no SDKs in the environment) |
 | Web Docker image | Implemented & tested (built; full compose stack verified) |
-| CI workflow | Ran on GitHub on 2026-12-22: all jobs passed except the web visual comparisons, fixed since (X10) and **not yet re-run there** |
+| CI workflow | Ran on GitHub on 2026-12-22: all jobs passed except Web; its two causes are fixed (X10, X11), and **the X11 fix has not run there yet** |
 | Production deployment | Not performed (D-05) |
 | E-mail verification, password reset | Implemented & tested; SMTP delivery not tested (D-04) |
 | Readiness check, durable file deletion, trusted proxies | Implemented & tested |

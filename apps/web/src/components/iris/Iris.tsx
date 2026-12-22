@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useMemo } from "react";
-import { bladeShapes, openingRadius, toPath, type IrisState } from "@/lib/iris";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { bladeShapes, openingRadius, toPath, type BladeShape, type IrisState } from "@/lib/iris";
 import { useReducedMotion } from "@/lib/prefs";
-import { useIrisMotion, type IrisPose } from "./useIrisMotion";
+import { restingPose, useIrisMotion, type IrisMotion, type IrisPose } from "./useIrisMotion";
 import styles from "./Iris.module.css";
 
 const R = 100;
@@ -17,17 +17,49 @@ export interface IrisProps {
   label?: string;
   /** Show the lens-barrel ticks (hero sizes only). */
   detailed?: boolean;
-  /** Drive the pose from outside (e.g. shared with the WebGL hero). */
-  pose?: IrisPose;
   className?: string;
+}
+
+function lit(s: BladeShape): string {
+  const mid = Math.atan2(
+    s.outline.reduce((a, p) => a + p.y, 0),
+    s.outline.reduce((a, p) => a + p.x, 0),
+  );
+  return `${Math.round(6 + (0.5 + 0.5 * Math.cos(mid - LIGHT)) * 20)}%`;
+}
+
+function place(line: Element, x1: number, y1: number, x2: number, y2: number) {
+  line.setAttribute("x1", String(x1));
+  line.setAttribute("y1", String(y1));
+  line.setAttribute("x2", String(x2));
+  line.setAttribute("y2", String(y2));
+}
+
+/** Writes a pose straight to the SVG that `IrisGlyph` rendered. */
+function paint(svg: SVGSVGElement, pose: IrisPose) {
+  const rOpen = openingRadius(pose.aperture, R);
+  const reticle = svg.querySelector("[data-part=reticle]");
+  if (reticle) {
+    const arm = rOpen * 0.32;
+    reticle.setAttribute("opacity", String(Math.min(1, pose.aperture * 1.4)));
+    place(reticle.children[0], -arm, 0, arm, 0);
+    place(reticle.children[1], 0, -arm, 0, arm);
+  }
+  svg.querySelector("[data-part=scan]")?.setAttribute("r", String(rOpen * 0.78));
+  const blades = svg.querySelectorAll("[data-part=blade]");
+  bladeShapes(pose.aperture, pose.rotation, R).forEach((s, i) => {
+    const [path, edge] = blades[i].children;
+    path.setAttribute("d", toPath(s.outline));
+    (path as SVGPathElement).style.setProperty("--lit", lit(s));
+    place(edge, s.edge[0].x, s.edge[0].y, s.edge[1].x, s.edge[1].y);
+  });
 }
 
 /** The SVG iris: first paint everywhere, the header mark, and the fallback for WebGL. */
 export function Iris(props: IrisProps) {
   const reduced = useReducedMotion();
-  const own = useIrisMotion(props.state, reduced || !!props.pose);
-  const pose = props.pose ?? own;
-  return <IrisGlyph {...props} pose={pose} reduced={reduced} />;
+  const motion = useIrisMotion(props.state, reduced);
+  return <IrisGlyph {...props} motion={motion} reduced={reduced} />;
 }
 
 export function IrisGlyph({
@@ -35,12 +67,17 @@ export function IrisGlyph({
   size = 48,
   label,
   detailed = false,
-  pose,
+  motion,
   reduced,
   className,
-}: IrisProps & { pose: IrisPose; reduced: boolean }) {
+}: IrisProps & { motion: IrisMotion; reduced: boolean }) {
   const uid = useId().replace(/:/g, "");
-  const shapes = useMemo(() => bladeShapes(pose.aperture, pose.rotation, R), [pose.aperture, pose.rotation]);
+  const svg = useRef<SVGSVGElement>(null);
+  // The markup always describes the first pose, so React never rewrites what `paint` drew.
+  const [pose] = useState(() => restingPose(state));
+  const shapes = useMemo(() => bladeShapes(pose.aperture, pose.rotation, R), [pose]);
+  // `state` adds or removes the scan ring, which then needs the current pose.
+  useLayoutEffect(() => motion.subscribe((p) => svg.current && paint(svg.current, p)), [motion, state]);
   const rOpen = openingRadius(pose.aperture, R);
   const ticks = useMemo(() => {
     if (!detailed) return null;
@@ -58,6 +95,7 @@ export function IrisGlyph({
 
   return (
     <svg
+      ref={svg}
       className={[styles.iris, className].filter(Boolean).join(" ")}
       data-state={state}
       data-reduced={reduced ? "true" : undefined}
@@ -93,26 +131,21 @@ export function IrisGlyph({
         <circle r={R} className={styles.well} />
         <g clipPath={`url(#clip-${uid})`}>
           {/* What the aperture reveals: a lumen reticle and, while analysing, the scan ring. */}
-          <g className={styles.reticle} opacity={Math.min(1, pose.aperture * 1.4)}>
+          <g className={styles.reticle} data-part="reticle" opacity={Math.min(1, pose.aperture * 1.4)}>
             <line x1={-rOpen * 0.32} y1="0" x2={rOpen * 0.32} y2="0" />
             <line x1="0" y1={-rOpen * 0.32} x2="0" y2={rOpen * 0.32} />
           </g>
           {state === "analysing" && (
-            <circle r={rOpen * 0.78} className={styles.scan} pathLength={100} />
+            <circle r={rOpen * 0.78} className={styles.scan} data-part="scan" pathLength={100} />
           )}
           {shapes.map((s, i) => {
             const isCap = i === shapes.length - 1;
-            const mid = Math.atan2(
-              s.outline.reduce((a, p) => a + p.y, 0),
-              s.outline.reduce((a, p) => a + p.x, 0),
-            );
-            const lit = 0.5 + 0.5 * Math.cos(mid - LIGHT);
             return (
-              <g key={i}>
+              <g key={i} data-part="blade">
                 <path
                   d={toPath(s.outline)}
                   className={styles.blade}
-                  style={{ ["--lit" as string]: `${Math.round(6 + lit * 20)}%` }}
+                  style={{ ["--lit" as string]: lit(s) }}
                   data-cap={isCap || undefined}
                 />
                 <line

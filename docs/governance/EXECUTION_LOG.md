@@ -45,3 +45,4 @@ Chronological record of what was done, by which workstream, and with what verifi
 | 39 | R | Lead | Live-stack run of the redesigned web app (PostgreSQL + Tesseract, two accounts) | Passed. Found "Read text" opening on a line count; fixed in both clients. |
 | 40 | R | Lead | Final verification, deployment settings, documentation, PR summary | 2026-12-22. Results in REMEDIATION_LOG → Final verification. |
 | 41 | R | Lead | Development branch pushed with the founder's approval; first CI run | 2026-12-22. 6 of 7 jobs passed, including the Android build; web visual comparisons failed on font differences and now run in a pinned image (X10). |
+| 42 | R | Lead | Second CI run | Visual comparisons passed. One failing upload test turned out to be a real hang on slow devices (X11); fixed at the cause, with a slow-processor test. |

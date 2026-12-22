@@ -26,7 +26,7 @@ function webglAvailable(): boolean {
  */
 export function IrisHero({ state, label, className }: { state: IrisState; label?: string; className?: string }) {
   const reduced = useReducedMotion();
-  const pose = useIrisMotion(state, reduced);
+  const motion = useIrisMotion(state, reduced);
   const [wantGL, setWantGL] = useState(false);
   const [glReady, setGlReady] = useState(false);
 
@@ -54,11 +54,11 @@ export function IrisHero({ state, label, className }: { state: IrisState; label?
       aria-label={label}
     >
       <div className={styles.svg}>
-        <IrisGlyph state={state} pose={pose} reduced={reduced} size="100%" detailed />
+        <IrisGlyph state={state} motion={motion} reduced={reduced} size="100%" detailed />
       </div>
       {useGL && (
         <div className={styles.gl}>
-          <IrisGL pose={pose} state={state} onReady={() => setGlReady(true)} />
+          <IrisGL motion={motion} state={state} onReady={() => setGlReady(true)} />
         </div>
       )}
     </div>
