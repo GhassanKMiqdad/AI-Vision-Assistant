@@ -96,7 +96,7 @@ export function ForgotPassword() {
       <h1 id="auth-title" className={`t-display-l ${styles.title}`}>
         {t.recovery.forgotTitle}
       </h1>
-      <p className={styles.lede}>{t.recovery.forgotLede}</p>
+      {status === "ready" && delivery === "disabled" ? null : <p className={styles.lede}>{t.recovery.forgotLede}</p>}
       {status === "ready" && delivery === "disabled" ? (
         <div className={styles.formNote} role="status" data-testid="recovery-disabled">
           <Icon name="info" />

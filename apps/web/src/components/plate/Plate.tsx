@@ -120,7 +120,10 @@ export function Plate({
     const total = pageCount ?? r.document?.pages ?? null;
     const parts: string[] = [];
     if (seen.length) parts.push(fmt(seen.length === 1 ? t.plate.scope.sawOne : t.plate.scope.sawMany, { pages: pageRanges(seen) }));
-    else parts.push(mode === "basic" ? t.plate.scope.noModel : t.plate.scope.sawNone);
+    // A live description without pages predates the field: a model did look, but where was
+    // not recorded, so say nothing about it rather than "no model looked".
+    else if (!(mode === "live" && analysis.kind === "describe"))
+      parts.push(mode === "basic" ? t.plate.scope.noModel : t.plate.scope.sawNone);
     if (read.length) parts.push(fmt(read.length === 1 ? t.plate.scope.readOne : t.plate.scope.readMany, { pages: pageRanges(read) }));
     else parts.push(t.plate.scope.readNone);
     if (total) parts.push(fmt(t.plate.scope.ofTotal, { n: total }));

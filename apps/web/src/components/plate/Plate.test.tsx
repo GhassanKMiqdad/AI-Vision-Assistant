@@ -143,6 +143,15 @@ describe("page-aware documents", () => {
     expect(scope).toHaveTextContent("No vision model is configured");
   });
 
+  it("does not deny that a model looked when an older live result lacks the page list", () => {
+    const d = doc();
+    const old = { ...d, kind: "describe" as const, result: { ...d.result!, visual_pages: [] } };
+    renderWithLocale(<Plate analysis={old} number={1} sourceKind="pdf" pageCount={3} />);
+    const scope = screen.getByTestId("plate-scope");
+    expect(scope).toHaveTextContent("Text was read from pages 1–3.");
+    expect(scope).not.toHaveTextContent(/model/i);
+  });
+
   it("groups text by page and switches the stage to a line's page", () => {
     const onPage = vi.fn();
     renderWithLocale(<Plate analysis={doc()} number={1} sourceKind="pdf" pageCount={3} currentPage={1} onPage={onPage} />);
