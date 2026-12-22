@@ -9,6 +9,10 @@ const executablePath = existsSync(candidate) ? candidate : undefined;
 
 export default defineConfig({
   testDir: "./e2e",
+  // Text is laid out differently by other browser builds and font stacks, so the visual
+  // comparisons run only in the pinned image that made the baselines: `pnpm e2e:visual`
+  // (CI: the "Web visual comparisons" job).
+  testIgnore: process.env.E2E_VISUAL === "1" ? [] : ["**/visual.spec.ts"],
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,

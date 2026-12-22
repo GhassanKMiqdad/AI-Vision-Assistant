@@ -4,8 +4,9 @@ import { LOCALES, open, settle } from "./helpers";
 
 /**
  * Visual comparisons for the redesigned screens (baselines in `visual.spec.ts-snapshots/`).
- * Fixture data from `mock-api.ts`; no real model output. Update only after looking at the
- * change: `pnpm e2e visual --update-snapshots`.
+ * Fixture data from `mock-api.ts`; no real model output. Runs in the pinned Playwright image
+ * (see playwright.config.ts). After looking at a change:
+ * `pnpm build && pnpm e2e:visual --update-snapshots`.
  */
 test.use({ contextOptions: { reducedMotion: "reduce" }, timezoneId: "UTC" });
 

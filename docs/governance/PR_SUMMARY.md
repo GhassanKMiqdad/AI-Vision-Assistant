@@ -1,6 +1,6 @@
 # PR summary: engineering remediation and UI/UX evolution
 
-Ready to paste when a pull request is wanted. **No PR has been opened and nothing has been pushed.**
+Ready to paste when a pull request is wanted. **No PR has been opened.**
 
 **Title:** Engineering remediation (R01–R08) and full web/mobile redesign
 
@@ -32,16 +32,15 @@ Ready to paste when a pull request is wanted. **No PR has been opened and nothin
 ## Risks
 
 - The web and mobile diffs are large. The regression tests above are the safety net.
-- Visual baselines were made in one container; CI fonts may differ slightly (1% tolerance on web).
+- Web visual comparisons depend on the pinned Playwright image; raise its tag together with `@playwright/test`.
 - Analyses run inside the request. That suits a private deployment; public use needs background jobs.
 
 ## Needed from outside the repository
 
 | Input | Unblocks |
 |---|---|
-| Permission to push | The first CI run of this work |
 | RAM/GPU of the machine for the local model | Model choice; live vision and agent evaluation |
 | SMTP account and sender domain | Password reset and verification in production |
-| Android SDK / Xcode, signing keys, Apple account | Native builds and store releases |
+| Xcode, signing keys, Apple account | iOS build and store releases (the Android debug build passes in CI) |
 | Physical phones | Camera, speech, VoiceOver and TalkBack checks |
 | Hosting and domain, licence, retention periods | Production launch (D-02, D-03, D-05) |

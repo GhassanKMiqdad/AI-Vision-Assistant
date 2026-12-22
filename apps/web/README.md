@@ -37,6 +37,7 @@ at build time and self-hosted.
 | `pnpm typecheck` | `next typegen && tsc --noEmit` (strict)                                      |
 | `pnpm test`      | Vitest + Testing Library unit tests (`src/**/*.test.ts(x)`)                  |
 | `pnpm e2e`       | Playwright: builds, starts on :3100, runs all specs below                    |
+| `pnpm e2e:visual` | Visual comparisons in the pinned Playwright image (Docker; build first)       |
 | `pnpm tokens`    | Regenerates `src/styles/tokens.css` from `packages/design-tokens/tokens.json` |
 | `pnpm gen:api`   | Regenerates `src/lib/api/schema.gen.ts` from `packages/shared-contracts/openapi.json` (openapi-typescript) |
 | `pnpm check:api` | Regenerates into a temp file and fails if `schema.gen.ts` is stale (run in CI) |
@@ -52,6 +53,9 @@ Specs:
 - `visual`: `toHaveScreenshot` baselines in `e2e/visual.spec.ts-snapshots/` (360, 390, 820, 1440 px;
   ar + en; both themes; high contrast; offline). Look at a change before accepting it. Differences
   under 1% are tolerated and *not* rewritten by `--update-snapshots`; delete the file to force one.
+  They run in the pinned Playwright image, not in `pnpm e2e`, because other browser builds wrap
+  text differently: `pnpm build && pnpm e2e:visual` (needs Docker). Raise the image tag in
+  `package.json` and `ci.yml` together with `@playwright/test`.
 - `screens`: review images only (1440×900 and 390×844), written to `e2e/screenshots/`.
 
 Everything they show is fixture data from `e2e/mock-api.ts`, not model output. The test image is generated from `e2e/fixtures/storefront.svg` with

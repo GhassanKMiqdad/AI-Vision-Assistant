@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "e2e:visual": "docker run --rm --ipc=host -e E2E_VISUAL=1 -e E2E_SKIP_BUILD=1 -v \"$PWD/../..\":/repo -w /repo/apps/web mcr.microsoft.com/playwright:v1.65.1-noble node_modules/.bin/playwright test visual",
     "tokens": "node ../../packages/design-tokens/build.mjs",
     "gen:api": "node scripts/gen-api.mjs",
     "check:api": "node scripts/gen-api.mjs --check"

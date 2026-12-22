@@ -3,12 +3,14 @@
 import { existsSync } from "node:fs";
 import { spawnSync, spawn } from "node:child_process";
 
+// Run Next directly: the pinned Playwright image has Node but no pnpm.
+const NEXT = "node_modules/next/dist/bin/next";
 const port = process.argv[2] ?? "3100";
 if (process.env.E2E_SKIP_BUILD !== "1" || !existsSync(".next/BUILD_ID")) {
-  const r = spawnSync("pnpm", ["exec", "next", "build"], { stdio: "inherit" });
+  const r = spawnSync(process.execPath, [NEXT, "build"], { stdio: "inherit" });
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
-const child = spawn("pnpm", ["exec", "next", "start", "-p", port, "-H", "127.0.0.1"], { stdio: "inherit" });
+const child = spawn(process.execPath, [NEXT, "start", "-p", port, "-H", "127.0.0.1"], { stdio: "inherit" });
 const stop = () => child.kill("SIGTERM");
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);

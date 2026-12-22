@@ -13,13 +13,13 @@ Sections A–K below describe the foundation session and are kept as a record. W
 - **Done since:** the agent, findings R01–R08, account recovery, the web and mobile redesign, icons and launch screens. Details, tests and results: [`governance/REMEDIATION_LOG.md`](governance/REMEDIATION_LOG.md). Text for a pull request: [`governance/PR_SUMMARY.md`](governance/PR_SUMMARY.md).
 - **Closed from §H:** password reset and verification (4), thumbnails, mobile PDF picker and export (6).
 - **Still open from §H:** Arabic-Indic digits (1), benchmark realism (2), document heuristics (3), single instance (5), device-only paths (7).
-- **Git:** commits after `47e69b2` are **local only**. Pushing needs the founder's approval. No pull request exists.
+- **Git:** pushed up to `1c14c4e` on 2026-12-22. Each push needs the founder's approval. No pull request exists.
 
 **Next, in order:**
 
-1. Approve a push, then fix whatever the first CI run shows.
+1. Push the visual-comparison fix (X10) and confirm that CI is green.
 2. Run the local model on the founder's machine ([`engineering/LOCAL_AI_SETUP.md`](engineering/LOCAL_AI_SETUP.md)), then the vision and agent evaluations.
-3. Native Android/iOS builds and device checks (camera, speech, TalkBack, VoiceOver).
+3. An iOS build and checks on real devices (camera, speech, TalkBack, VoiceOver).
 4. Background jobs before any public deployment with a vision model.
 5. A stronger Arabic OCR provider, measured on real photos.
 

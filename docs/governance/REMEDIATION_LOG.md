@@ -51,6 +51,7 @@ Status values: **reproduced** · **confirmed by inspection** · **already fixed*
 | X07 | Both clients said "no model looked at the image" for live results stored before `visual_pages` existed | Found in a golden: a live model badge next to that sentence | Nothing is said when the page list wasn't recorded | `Plate.test.tsx`, `layout_test.dart` |
 | X08 | "Read text" opened on a line count instead of the text; the web called Tesseract a "live model" | Live-stack run | Opens on the text; badge says "OCR engine" | `Plate.test.tsx`, `layout_test.dart` |
 | X09 | Docker Compose didn't pass any mail setting, so password reset couldn't be enabled in containers | Inspection | Mail variables and `AVA_PUBLIC_WEB_URL` passed through; examples and the deployment guide updated | `docker compose config` |
+| X10 | Web visual comparisons failed on GitHub (17 tests): the baselines came from another browser build and font stack, which wraps some lines differently | First CI run; the same differences appeared locally in the official Playwright image | Baselines and comparisons moved to the pinned Playwright image (`pnpm e2e:visual`, CI job "Web visual comparisons"); the 1% tolerance is unchanged | 20 passed three times in the image, once with the build made inside it |
 
 ## Phases
 
@@ -74,8 +75,11 @@ Before/after images: [`docs/assets/redesign`](../assets/redesign/README.md) (fix
 | `pytest services/api/tests` | 154 passed on SQLite, 154 passed on PostgreSQL 16 |
 | `pytest tests/integration tests/agent_eval` | 8 passed, 1 skipped (live agent model, opt-in) |
 | Web lint · typecheck · unit · build | clean · clean · 104 passed · built |
-| Web e2e (ar/en, desktop/phone, axe, layout, visual) | 137 passed, 15 skipped (cases that apply to one viewport only) |
+| Web e2e (ar/en, desktop/phone, axe, layout) | 117 passed, 15 skipped (cases that apply to one viewport only) |
+| Web visual comparisons (pinned image) | 20 passed |
 | Mobile analyze · tests · `build web --release` | no issues · 158 passed (22 goldens) · built |
 | Live stack: real browser → web build → API → PostgreSQL + Tesseract | sign-up, image and 2-page PDF reading, history, sign-out; a second account sees an empty history and can't open the first one's session |
 
-**Not verified:** the GitHub Actions run (nothing is pushed), native Android/iOS builds (the icon and launch-screen files were only checked as well-formed XML/JSON), a real camera, screen readers on devices, a live vision or agent model, SMTP delivery, and visual baselines on another machine.
+**First GitHub run** (commit `1c14c4e`, 2026-12-22): design tokens, API, OCR, integration + agent evaluation, mobile and the **Android debug build passed**. Web passed everything except the 17 visual comparisons in X10. The X10 fix has not run on GitHub yet.
+
+**Not verified:** the iOS build (skipped on GitHub; runs on demand), the Android app on a device, a real camera, screen readers on devices, a live vision or agent model, and SMTP delivery.
