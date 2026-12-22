@@ -1,5 +1,5 @@
 .button {
-  --h: 40px;
+  --h: var(--touch-min-target-dense);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -13,7 +13,9 @@
   line-height: var(--type-label-lh);
   font-weight: 500;
   letter-spacing: var(--type-label-tracking);
-  white-space: nowrap;
+  /* Long labels and enlarged text wrap inside the button instead of widening the page. */
+  max-inline-size: 100%;
+  text-align: center;
   transition:
     background-color var(--dur-quick) var(--ease-standard),
     color var(--dur-quick) var(--ease-standard),
@@ -22,12 +24,17 @@
   -webkit-tap-highlight-color: transparent;
 }
 .button[data-size="s"] {
-  --h: 32px;
+  --h: 40px;
   padding-inline: var(--space-3);
   gap: 6px;
 }
+@media (pointer: coarse) {
+  .button[data-size="s"] {
+    --h: var(--touch-min-target-dense);
+  }
+}
 .button[data-size="l"] {
-  --h: 48px;
+  --h: var(--touch-min-target);
   padding-inline: var(--space-5);
   font-size: var(--type-body-size);
 }
@@ -35,7 +42,16 @@
   transform: scale(0.985);
 }
 .button:disabled {
-  opacity: 0.45;
+  opacity: 1;
+  color: var(--c-text-disabled);
+  border-color: var(--c-hairline);
+}
+.button[data-variant="primary"]:disabled {
+  background: var(--c-raised);
+  color: var(--c-text-disabled);
+}
+.button[data-busy]:disabled {
+  color: var(--c-text-secondary);
 }
 
 .button[data-variant="primary"] {
@@ -64,12 +80,20 @@
   background: color-mix(in oklab, var(--c-raised) 80%, transparent);
 }
 
+.button[data-variant="tonal"] {
+  background: var(--c-ion-subtle);
+  color: var(--c-text-primary);
+  border: var(--hairline) solid color-mix(in oklab, var(--c-ion) 35%, transparent);
+}
+.button[data-variant="tonal"]:hover:not(:disabled) {
+  border-color: var(--c-ion);
+}
 .button[data-variant="danger"] {
   border: var(--hairline) solid var(--c-danger);
   color: var(--c-danger);
 }
 .button[data-variant="danger"]:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--c-danger) 12%, transparent);
+  background: var(--c-danger-subtle);
 }
 
 .index {

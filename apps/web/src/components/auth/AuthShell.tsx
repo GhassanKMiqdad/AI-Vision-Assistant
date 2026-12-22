@@ -42,6 +42,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
         <main id="main" tabIndex={-1} className={styles.main}>
+          <p className={styles.compactTagline} aria-hidden="true">
+            {t.brand.taglineInline}
+          </p>
           {children}
         </main>
       </div>

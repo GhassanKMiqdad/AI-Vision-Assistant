@@ -3,7 +3,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
-  margin-inline-start: calc(-1 * var(--space-2));
 }
 .menuWrap {
   position: relative;
@@ -18,12 +17,12 @@
   padding-block: var(--space-1);
   background: var(--c-raised);
   border: var(--hairline) solid var(--c-line-strong);
-  border-radius: var(--radius-instrument);
+  border-radius: var(--radius-control);
   animation: menu-in var(--dur-quick) var(--ease-settle);
 }
 .menuItem {
   inline-size: 100%;
-  min-block-size: 36px;
+  min-block-size: var(--touch-min-target-dense);
   padding-inline: var(--space-3);
   text-align: start;
   font-size: var(--type-label-size);

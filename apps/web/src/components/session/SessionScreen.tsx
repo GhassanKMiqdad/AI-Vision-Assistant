@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { fmt, pad2 } from "@/i18n/format";
-import { api, imageUrl } from "@/lib/api/endpoints";
+import { api, imageUrl, pageImageUrl } from "@/lib/api/endpoints";
 import { isApiError } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import type { AnalysisKind, CapabilityMode, SessionDetail, UpdateSessionRequest } from "@/lib/api/types";
+import type { AnalysisKind, CapabilityMode, SessionDetail, SessionSummary, UpdateSessionRequest } from "@/lib/api/types";
 import { regionsFor } from "@/lib/regions";
 import { peekSession, takeSession } from "@/lib/sessionCache";
+import { emitSessionEvent } from "@/lib/sessionEvents";
 import type { IrisState } from "@/lib/iris";
 import { useCapabilities } from "@/components/providers/CapabilitiesProvider";
 import { useNotifier } from "@/components/providers/Notifier";
@@ -25,6 +26,7 @@ import { PlateTools } from "@/components/plate/PlateTools";
 import { Interview } from "@/components/interview/Interview";
 import { SessionStage, type StageLayer, type StageView } from "./SessionStage";
 import { SessionHeader } from "./SessionHeader";
+import { InspectView } from "./InspectView";
 import styles from "./SessionScreen.module.css";
 
 type Load =
@@ -33,6 +35,14 @@ type Load =
   | { status: "error"; error: unknown };
 
 const KINDS: AnalysisKind[] = ["describe", "ocr", "document"];
+
+function toSummary(s: SessionDetail): SessionSummary {
+  const { image: _i, analyses: _a, messages: _m, ...rest } = s;
+  void _i;
+  void _a;
+  void _m;
+  return rest;
+}
 
 export function SessionScreen({ id }: { id: string }) {
   const { t, locale } = useI18n();
@@ -49,7 +59,14 @@ export function SessionScreen({ id }: { id: string }) {
   const [running, setRunning] = useState<AnalysisKind | null>(null);
   const [flash, setFlash] = useState<IrisState | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
+  // Focus/selection and hover are separate: a pointer leaving never clears what the keyboard selected.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const activeId = hoverId ?? selectedId;
+  const clearActive = useCallback(() => {
+    setSelectedId(null);
+    setHoverId(null);
+  }, []);
   const [view, setView] = useState<StageView>("flat");
   const [layer, setLayer] = useState<StageLayer>("all");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -57,6 +74,9 @@ export function SessionScreen({ id }: { id: string }) {
   const [asking, setAsking] = useState(false);
   const [agentBusy, setAgentBusy] = useState(false);
   const [localSrc, setLocalSrc] = useState<string | null>(handoff?.objectUrl ?? null);
+  const [page, setPage] = useState(1);
+  const [inspecting, setInspecting] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     const url = takeSession(id)?.objectUrl ?? null;
@@ -91,7 +111,15 @@ export function SessionScreen({ id }: { id: string }) {
   const analyses = useMemo(() => session?.analyses ?? [], [session]);
   const plateIndex = selected ?? analyses.length - 1;
   const plate = plateIndex >= 0 ? analyses[plateIndex] : undefined;
-  const regions = useMemo(() => regionsFor(plate), [plate]);
+  const regions = useMemo(() => regionsFor(plate, page), [plate, page]);
+  const pageCount = Math.max(1, session?.image.page_count ?? 1);
+  const goPage = useCallback(
+    (n: number) => {
+      setPage(Math.min(pageCount, Math.max(1, n)));
+      clearActive();
+    },
+    [pageCount, clearActive],
+  );
 
   const patchSession = useCallback((fn: (s: SessionDetail) => SessionDetail) => {
     setLoad((l) => (l.status === "ready" ? { status: "ready", session: fn(l.session) } : l));
@@ -110,7 +138,7 @@ export function SessionScreen({ id }: { id: string }) {
     if (running || !session) return;
     const kindLabel = t.session.actions[kind];
     setRunning(kind);
-    setActiveId(null);
+    clearActive();
     announce(fmt(t.session.analysing, { kind: kindLabel }));
     try {
       const analysis = await api.createAnalysis(session.id, kind, locale);
@@ -144,6 +172,7 @@ export function SessionScreen({ id }: { id: string }) {
           fresh.title !== before.title ||
           fresh.tags.join("\u0000") !== before.tags.join("\u0000"));
       setLoad({ status: "ready", session: fresh });
+      emitSessionEvent({ type: "updated", summary: toSummary(fresh) });
       if (changed) {
         setSelected(null);
         notify(t.agent.sessionUpdated, "success");
@@ -157,6 +186,7 @@ export function SessionScreen({ id }: { id: string }) {
     try {
       const summary = await api.updateSession(id, patch);
       patchSession((s) => ({ ...s, ...summary }));
+      emitSessionEvent({ type: "updated", summary });
       notify(t.session.saved, "success");
       return true;
     } catch (e) {
@@ -169,6 +199,7 @@ export function SessionScreen({ id }: { id: string }) {
     setDeleting(true);
     try {
       await api.deleteSession(id);
+      emitSessionEvent({ type: "deleted", id });
       notify(t.session.deleted, "success");
       setConfirmDelete(false);
       router.push(`/${locale}/history`);
@@ -217,18 +248,32 @@ export function SessionScreen({ id }: { id: string }) {
     );
   }
 
-  const src = localSrc ?? imageUrl(session.id);
+  const src = page === 1 ? (localSrc ?? imageUrl(session.id)) : pageImageUrl(session.id, page, "preview");
+  const title = session.title || t.common.untitled;
+  const alt = pageCount > 1 ? fmt(t.stage.pageAlt, { title, n: page, total: pageCount }) : fmt(t.stage.imageAlt, { title });
+  const showPlate = (analysisId: string) => {
+    const i = analyses.findIndex((a) => a.id === analysisId);
+    if (i < 0) return;
+    setSelected(i);
+    clearActive();
+    window.setTimeout(() => document.getElementById("session-plates")?.scrollIntoView({ block: "start" }), 0);
+  };
 
   return (
     <div className={styles.page}>
+      <div className={styles.headCell}>
+        <SessionHeader session={session} onUpdate={update} onDelete={() => setConfirmDelete(true)} />
+      </div>
+
       <section className={styles.stage} aria-label={t.stage.label}>
         <SessionStage
+          sessionId={session.id}
           src={src}
-          title={session.title || t.common.untitled}
+          title={title}
           image={session.image}
           regions={regions}
           activeId={activeId}
-          onActive={setActiveId}
+          onActive={setHoverId}
           analysing={!!running || agentBusy}
           view={view}
           onView={setView}
@@ -237,17 +282,18 @@ export function SessionScreen({ id }: { id: string }) {
           onImageError={() => {
             if (localSrc) setLocalSrc(null);
           }}
+          page={page}
+          pageCount={pageCount}
+          onPage={goPage}
+          onInspect={() => setInspecting(true)}
+          collapsed={collapsed}
+          onCollapsed={setCollapsed}
         />
       </section>
 
       <section className={styles.reading} aria-labelledby="session-plates">
-        <SessionHeader session={session} onUpdate={update} onDelete={() => setConfirmDelete(true)} />
-
         <div className={styles.actionBar} role="group" aria-label={t.session.actionsLabel}>
-          <div className={styles.actionIris} aria-hidden="true">
-            <Iris state={running || agentBusy ? "analysing" : (flash ?? "idle")} size={36} />
-          </div>
-          {KINDS.map((kind, i) => {
+          {KINDS.map((kind) => {
             const mode = modeFor(kind);
             const off = mode === "unavailable";
             return (
@@ -262,15 +308,15 @@ export function SessionScreen({ id }: { id: string }) {
                 data-running={running === kind || undefined}
                 data-testid={`action-${kind}`}
               >
-                <span className={`${styles.actionN} t-mono`} dir="ltr">
-                  0{i + 1}
+                <span className={styles.actionIcon} aria-hidden="true">
+                  {running === kind ? <Iris state="analysing" size={22} /> : <Icon name={kind === "describe" ? "eye" : "file"} size={20} />}
                 </span>
                 <span className={styles.actionName}>{t.session.actions[kind]}</span>
-                <span id={`hint-${kind}`} className={`${styles.actionHint} t-small`}>
+                <span id={`hint-${kind}`} className={styles.actionHint}>
                   {off ? t.session.unavailable : t.session.actionHints[kind]}
                 </span>
                 {mode && mode !== "live" && !off && (
-                  <span className={`${styles.actionMode} t-mono t-micro`} data-mode={mode}>
+                  <span className={styles.actionMode} data-mode={mode}>
                     {t.capabilities.modes[mode]}
                   </span>
                 )}
@@ -292,7 +338,7 @@ export function SessionScreen({ id }: { id: string }) {
                     aria-current={i === plateIndex ? "true" : undefined}
                     onClick={() => {
                       setSelected(i);
-                      setActiveId(null);
+                      clearActive();
                     }}
                   >
                     <span className="t-mono" dir="ltr">
@@ -312,17 +358,20 @@ export function SessionScreen({ id }: { id: string }) {
             analysis={plate}
             number={plateIndex + 1}
             activeId={activeId}
-            onActive={setActiveId}
+            selectedId={selectedId}
+            onActive={setSelectedId}
+            onHover={setHoverId}
             onRerun={() => void analyse(plate.kind)}
             rerunning={running === plate.kind}
             tools={<PlateTools analysis={plate} sessionId={session.id} />}
+            sourceKind={session.source_kind}
+            pageCount={session.image.page_count}
+            currentPage={page}
+            onPage={goPage}
           />
         ) : (
           <div className={styles.noPlates}>
-            <p className={`${styles.noPlatesNo} t-mono`} dir="ltr">
-              PL. 01
-            </p>
-            <p className="t-display-m">{t.session.noPlatesTitle}</p>
+            <p className="t-title">{t.session.noPlatesTitle}</p>
             <p className="c-secondary">{t.session.noPlatesLede}</p>
           </div>
         )}
@@ -330,6 +379,8 @@ export function SessionScreen({ id }: { id: string }) {
         <Interview
           sessionId={session.id}
           messages={session.messages}
+          analyses={analyses}
+          onShowPlate={showPlate}
           maxChars={limits.max_question_chars}
           onPendingChange={setAsking}
           agentMode={capabilities ? (capabilities.agent?.mode ?? "unavailable") : null}
@@ -340,6 +391,20 @@ export function SessionScreen({ id }: { id: string }) {
           }
         />
       </section>
+
+      <InspectView
+        open={inspecting}
+        onClose={() => setInspecting(false)}
+        src={src}
+        alt={alt}
+        regions={regions}
+        activeId={activeId}
+        onActive={setHoverId}
+        sessionId={session.id}
+        page={page}
+        pageCount={pageCount}
+        onPage={goPage}
+      />
 
       <Dialog
         open={confirmDelete}

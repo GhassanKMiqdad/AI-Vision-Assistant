@@ -5,6 +5,40 @@
  */
 
 export interface paths {
+    "/api/v1/auth/email/verify/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm an e-mail address with a verification token */
+        post: operations["confirm_verify_api_v1_auth_email_verify_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email/verify/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send an e-mail verification link to the signed-in user */
+        post: operations["request_verify_api_v1_auth_email_verify_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -33,6 +67,43 @@ export interface paths {
         put?: never;
         /** Revoke the refresh token (family) and clear cookies */
         post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set a new password with a reset token (signs out every device) */
+        post: operations["confirm_reset_api_v1_auth_password_reset_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-reset/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a password-reset link (same response whether or not the account exists)
+         * @description `delivery: outbox` means development mode: the message was written to the server's local outbox, NOT delivered to an inbox. 503 when e-mail is not configured.
+         */
+        post: operations["request_reset_api_v1_auth_password_reset_request_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -310,10 +381,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sessions/{session_id}/pages/{page}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Image of one document page (1-based; page 1 is the session preview)
+         * @description For PDFs: every rendered page. `thumb` is ≤ 320 px (created on first request). Text-block boxes with `page = n` are relative to this image. Images have 1 page.
+         */
+        get: operations["get_page_image_api_v1_sessions__session_id__pages__page__image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountCapabilities */
+        AccountCapabilities: {
+            /**
+             * Email Delivery
+             * @enum {string}
+             */
+            email_delivery: "disabled" | "outbox" | "smtp";
+        };
         /** AgentRun */
         AgentRun: {
             /** Answer */
@@ -506,6 +605,10 @@ export interface components {
             tags?: string[];
             /** Text Blocks */
             text_blocks?: components["schemas"]["TextBlock"][];
+            /** Text Pages */
+            text_pages?: number[];
+            /** Visual Pages */
+            visual_pages?: number[];
             /** Warnings */
             warnings?: string[];
         };
@@ -547,6 +650,7 @@ export interface components {
         };
         /** Capabilities */
         Capabilities: {
+            account: components["schemas"]["AccountCapabilities"];
             agent: components["schemas"]["ProviderStatus"];
             detection: components["schemas"]["ProviderStatus"];
             limits: components["schemas"]["Limits"];
@@ -661,6 +765,11 @@ export interface components {
             hex: string;
             /** Ratio */
             ratio: number;
+        };
+        /** EmailVerifyConfirm */
+        EmailVerifyConfirm: {
+            /** Token */
+            token: string;
         };
         /**
          * ErrorBody
@@ -807,6 +916,8 @@ export interface components {
              */
             created_at: string;
             error: components["schemas"]["ErrorBody"] | null;
+            /** Grounding Analysis Id */
+            grounding_analysis_id?: string | null;
             /**
              * Id
              * Format: uuid
@@ -834,6 +945,18 @@ export interface components {
             assistant_message: components["schemas"]["Message"];
             user_message: components["schemas"]["Message"];
         };
+        /** PasswordResetConfirm */
+        PasswordResetConfirm: {
+            /** Password */
+            password: string;
+            /** Token */
+            token: string;
+        };
+        /** PasswordResetRequest */
+        PasswordResetRequest: {
+            /** Email */
+            email: string;
+        };
         /**
          * ProviderRef
          * @description Provenance stamped on every analysis and assistant message.
@@ -851,6 +974,8 @@ export interface components {
         };
         /** ProviderStatus */
         ProviderStatus: {
+            /** Checked At */
+            checked_at?: string | null;
             /** Languages */
             languages?: ("ar" | "en")[];
             /**
@@ -864,6 +989,8 @@ export interface components {
             note?: string | null;
             /** Provider */
             provider: string;
+            /** Verified */
+            verified?: boolean | null;
         };
         /** QualityReport */
         QualityReport: {
@@ -901,6 +1028,20 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "not_ready";
+        };
+        /** RecoveryAccepted */
+        RecoveryAccepted: {
+            /**
+             * Delivery
+             * @enum {string}
+             */
+            delivery: "outbox" | "smtp";
+            /**
+             * Status
+             * @default accepted
+             * @constant
+             */
+            status?: "accepted";
         };
         /** RefreshRequest */
         RefreshRequest: {
@@ -1047,6 +1188,11 @@ export interface components {
             language?: ("ar" | "en" | "mixed") | null;
             /** Line Index */
             line_index: number;
+            /**
+             * Page
+             * @default 1
+             */
+            page?: number;
             /** Text */
             text: string;
         };
@@ -1096,6 +1242,8 @@ export interface components {
             display_name: string | null;
             /** Email */
             email: string;
+            /** Email Verified At */
+            email_verified_at?: string | null;
             /**
              * Id
              * Format: uuid
@@ -1116,6 +1264,111 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    confirm_verify_api_v1_auth_email_verify_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailVerifyConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `validation_error` (details: [{loc, msg}]) or `invalid_image` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limited (see Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_verify_api_v1_auth_email_verify_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryAccepted"];
+                };
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF header missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limited (see Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI capability unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;
@@ -1207,6 +1460,106 @@ export interface operations {
             };
             /** @description Rate limited (see Retry-After) */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_reset_api_v1_auth_password_reset_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `validation_error` (details: [{loc, msg}]) or `invalid_image` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limited (see Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_reset_api_v1_auth_password_reset_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryAccepted"];
+                };
+            };
+            /** @description `validation_error` (details: [{loc, msg}]) or `invalid_image` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limited (see Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AI capability unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2308,6 +2661,83 @@ export interface operations {
             };
             /** @description Rate limited (see Retry-After) */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_page_image_api_v1_sessions__session_id__pages__page__image_get: {
+        parameters: {
+            query?: {
+                variant?: "preview" | "thumb";
+            };
+            header?: never;
+            path: {
+                page: number;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page image */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                };
+            };
+            /** @description Not modified (ETag) */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid or expired credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CSRF header missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource missing or not owned by the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `validation_error` (details: [{loc, msg}]) or `invalid_image` */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description incomplete_media: stored pages of the document are missing (or an unexpected error) */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -8,6 +8,35 @@ export interface Region {
   n: number;
   label: string;
   box: Box;
+  /** 1-based page the box is relative to. */
+  page: number;
+}
+
+/**
+ * The page detected objects belong to. Objects carry no page of their own, so their
+ * boxes are drawn only when exactly one page image was seen by the model (or, for
+ * results stored before v1.2 with no page lists, on page 1). Otherwise: not drawn.
+ */
+export function objectsPage(analysis: Analysis | null | undefined): number | null {
+  const r = analysis?.result;
+  if (!r) return null;
+  const seen = r.visual_pages ?? [];
+  if (seen.length === 1) return seen[0];
+  if (seen.length === 0) return 1;
+  return null;
+}
+
+/** "1–3", "1, 3, 5": compact, Western digits (technical metadata). */
+export function pageRanges(pages: number[]): string {
+  const sorted = Array.from(new Set(pages)).sort((a, b) => a - b);
+  const out: string[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const start = sorted[i];
+    let end = start;
+    while (i + 1 < sorted.length && sorted[i + 1] === end + 1) end = sorted[++i];
+    out.push(end > start ? `${start}–${end}` : String(start));
+  }
+  return out.join(", ");
 }
 
 function validBox(b: Box | null | undefined): b is Box {
@@ -27,17 +56,38 @@ function validBox(b: Box | null | undefined): b is Box {
  * Regions to draw, strictly from boxes the model returned. Findings without a
  * box keep their number on the plate but are never drawn (no invented boxes).
  */
-export function regionsFor(analysis: Analysis | null | undefined): Region[] {
+export function regionsFor(analysis: Analysis | null | undefined, page?: number): Region[] {
   const r = analysis?.result;
   if (!r) return [];
   const out: Region[] = [];
-  r.objects.forEach((o, i) => {
-    if (validBox(o.box)) out.push({ id: `o${i}`, layer: "perception", n: i + 1, label: o.label, box: o.box });
-  });
+  const op = objectsPage(analysis);
+  if (op !== null && (page === undefined || page === op)) {
+    r.objects.forEach((o, i) => {
+      if (validBox(o.box)) out.push({ id: `o${i}`, layer: "perception", n: i + 1, label: o.label, box: o.box, page: op });
+    });
+  }
   r.text_blocks.forEach((tb, i) => {
-    if (validBox(tb.box)) out.push({ id: `t${i}`, layer: "text", n: i + 1, label: tb.text, box: tb.box });
+    const p = tb.page ?? 1;
+    if (page !== undefined && p !== page) return;
+    if (validBox(tb.box)) out.push({ id: `t${i}`, layer: "text", n: i + 1, label: tb.text, box: tb.box, page: p });
   });
   return out;
+}
+
+/** Extracted text only, in reading order, with page markers when there are several pages. */
+export function extractedText(analysis: Analysis, pageLabel?: (n: number) => string): string {
+  const r = analysis.result;
+  if (!r) return "";
+  if (r.text_blocks.length) {
+    const pages = Array.from(new Set(r.text_blocks.map((b) => b.page ?? 1)));
+    if (pages.length > 1 && pageLabel) {
+      return pages
+        .map((p) => `${pageLabel(p)}\n${r.text_blocks.filter((b) => (b.page ?? 1) === p).map((b) => b.text).join("\n")}`)
+        .join("\n\n");
+    }
+    return r.text_blocks.map((b) => b.text).join("\n");
+  }
+  return r.full_text ?? "";
 }
 
 /** Plain text for copy / speech, in reading order. */

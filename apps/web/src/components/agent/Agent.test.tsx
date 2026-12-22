@@ -33,6 +33,7 @@ const answer: Message = {
   role: "assistant",
   content: "x",
   provider: { provider: "agent", model: "qwen2.5:7b", mode: "live" },
+  grounding_analysis_id: null,
   status: "completed",
   error: null,
   created_at: run.created_at,

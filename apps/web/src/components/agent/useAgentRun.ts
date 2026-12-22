@@ -1,5 +1,6 @@
 "use client";
 
+import type { Language } from "@/lib/api/types";
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { fmt, techPlural } from "@/i18n/format";
@@ -68,7 +69,7 @@ export function useAgentRun(sessionId: string) {
   );
 
   const start = useCallback(
-    async (task: string, allowWrite: boolean): Promise<AgentOutcome> => {
+    async (task: string, allowWrite: boolean, language?: Language): Promise<AgentOutcome> => {
       ctrl.current?.abort();
       const controller = new AbortController();
       ctrl.current = controller;
@@ -82,7 +83,7 @@ export function useAgentRun(sessionId: string) {
       try {
         for await (const event of streamAgentRun(
           sessionId,
-          { task, language: locale, allow_write: allowWrite },
+          { task, language: language ?? locale, allow_write: allowWrite },
           { signal: controller.signal },
         )) {
           apply({ type: "event", event });

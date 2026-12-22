@@ -31,6 +31,20 @@ export interface MockOptions {
   seed?: number;
   /** Make POST /sessions/{id}/messages fail once with 502. */
   failNextMessage?: boolean;
+  /** capabilities.vision.verified when the vision mode is live (default true). */
+  visionVerified?: boolean | null;
+  /** capabilities.account.email_delivery (default "outbox", as on a dev server). */
+  emailDelivery?: "disabled" | "outbox" | "smtp";
+  /** The signed-in user's e-mail is already verified. */
+  emailVerified?: boolean;
+  /** POST /auth/logout fails (500) or the connection drops; the server session stays valid. */
+  failLogout?: "server" | "network";
+  /** Hold POST /sessions for this long (ms), to observe upload progress / cancel. */
+  uploadDelayMs?: number;
+  /** Seed one PDF session with this many pages (first in the list). */
+  seedPdf?: number;
+  /** Long titles/snippets for layout stress tests. */
+  longContent?: boolean;
   /** capabilities.agent.mode — "unavailable" by default, as in a fresh dev setup. */
   agentMode?: "live" | "unavailable";
   /** Agent runs to script, consumed in order; then "tools". */
@@ -52,6 +66,7 @@ export interface MockState {
   violations: string[];
   failNextMessage: boolean;
   agentRequests: { task: string; language?: string | null; allow_write?: boolean }[];
+  messageRequests: { content: string; language?: string | null }[];
   runs: AgentRunDetail[];
 }
 
@@ -127,7 +142,7 @@ const TEXT = [
 function makeAnalysis(sessionId: string, kind: AnalysisKind, lang: Language, mode: Mode): Analysis {
   const c = COPY[lang];
   const live = mode !== "basic";
-  const text_blocks = TEXT.map((t, i) => ({ ...t, line_index: i }));
+  const text_blocks = TEXT.map((t, i) => ({ ...t, line_index: i, page: 1 }));
   const provider =
     kind === "ocr"
       ? { provider: "tesseract", model: "tesseract 5.3 ara+eng", mode: "live" as Mode }
@@ -164,6 +179,8 @@ function makeAnalysis(sessionId: string, kind: AnalysisKind, lang: Language, mod
       measurements: measurements(),
       quality: { ocr_mean_confidence: kind === "describe" && live ? null : 0.9, low_light: true, blurry: false, low_resolution: false, notes: [] },
       warnings: live && kind === "describe" ? [c.warning] : [],
+      visual_pages: kind === "ocr" || !live ? [] : [1],
+      text_pages: kind === "describe" && live ? [] : [1],
     },
     error: null,
     created_at: now(),
@@ -215,31 +232,154 @@ const SEED_TITLES = {
   ar: ["إيصال غداء الخميس", "لافتة قرب المحطة", "سبّورة المحاضرة", "ملصق الدواء", "قائمة المخبز", "جدول القطارات"],
 };
 
+const LONG = {
+  en: {
+    title: "Minutes of the quarterly residents’ association meeting, including the revised maintenance schedule and the full budget appendix",
+    snippet:
+      "Item 4 — The committee approved the revised schedule for lift maintenance, façade cleaning and the replacement of the entrance intercom, subject to the contractor confirming the dates in writing before the end of the month.",
+  },
+  ar: {
+    title: "محضر الاجتماع الفصلي لجمعية السكان، بما في ذلك جدول الصيانة المعدّل وملحق الميزانية الكامل",
+    snippet:
+      "البند الرابع — وافقت اللجنة على الجدول المعدّل لصيانة المصاعد وتنظيف الواجهة واستبدال جهاز الاتصال الداخلي عند المدخل، على أن يؤكد المقاول المواعيد كتابيًا قبل نهاية الشهر.",
+  },
+};
+
+const visionModeOf = (opts: MockOptions): Mode => (opts.visionMode === "live" || opts.visionMode === undefined ? "live" : opts.visionMode === "demo" ? "demo" : "basic");
+
+const PDF_COPY = {
+  en: {
+    title: "Electricity bill, March",
+    lines: [
+      ["NORTHGRID ENERGY", "Invoice no. 2026-0315", "Billing period: 1–31 March 2026"],
+      ["Consumption: 412 kWh", "Rate: 0.21 per kWh", "Subtotal: 86.52"],
+      ["VAT 15%: 12.98", "Total due: 99.50", "Due date: 15 April 2026"],
+    ],
+    summary: "A three-page electricity invoice. The first page shows the supplier, invoice number and billing period.",
+  },
+  ar: {
+    title: "فاتورة الكهرباء، مارس",
+    lines: [
+      ["شركة الشبكة الشمالية للطاقة", "رقم الفاتورة 2026-0315", "فترة الفوترة: 1–31 مارس 2026"],
+      ["الاستهلاك: 412 كيلوواط ساعة", "السعر: 0.21 لكل كيلوواط ساعة", "المجموع الفرعي: 86.52"],
+      ["ضريبة القيمة المضافة 15%: 12.98", "المبلغ المستحق: 99.50", "تاريخ الاستحقاق: 15 أبريل 2026"],
+    ],
+    summary: "فاتورة كهرباء من ثلاث صفحات. تعرض الصفحة الأولى اسم المورد ورقم الفاتورة وفترة الفوترة.",
+  },
+};
+
+/** A document page as SVG (800×1100): three text lines at known boxes. */
+function pageSvg(lang: Language, n: number): string {
+  const lines = PDF_COPY[lang].lines[(n - 1) % 3];
+  const rtl = lang === "ar";
+  const rows = lines
+    .map(
+      (l, i) =>
+        `<text x="${rtl ? 720 : 80}" y="${200 + i * 120}" font-size="34" font-family="Noto Naskh Arabic, IBM Plex Sans, sans-serif" text-anchor="${rtl ? "end" : "start"}" fill="#1a1a1a">${l}</text>`,
+    )
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100" viewBox="0 0 800 1100"><rect width="800" height="1100" fill="#fbfaf7"/><rect x="40" y="40" width="720" height="1020" fill="none" stroke="#d8d3c8" stroke-width="2"/>${rows}<rect x="80" y="620" width="640" height="2" fill="#d8d3c8"/><rect x="80" y="680" width="420" height="18" fill="#e9e5dc"/><rect x="80" y="720" width="520" height="18" fill="#e9e5dc"/><rect x="80" y="760" width="360" height="18" fill="#e9e5dc"/><text x="400" y="1030" font-size="22" font-family="IBM Plex Mono, monospace" text-anchor="middle" fill="#8f887b">${n}</text></svg>`;
+}
+
+function newPdfSession(lang: Language, pages: number, mode: Mode): SessionDetail {
+  const s = newSession(PDF_COPY[lang].title, lang, {
+    source_kind: "pdf",
+    snippet: PDF_COPY[lang].lines[0][0],
+    analysis_count: 1,
+  });
+  s.image = { ...s.image, mime_type: "image/jpeg", original_mime_type: "application/pdf", width: 800, height: 1100, page_count: pages };
+  s.analyses.push(makePdfAnalysis(s.id, "document", lang, mode, pages));
+  return s;
+}
+
+function makePdfAnalysis(sessionId: string, kind: AnalysisKind, lang: Language, mode: Mode, pages: number): Analysis {
+  const c = PDF_COPY[lang];
+  const rtl = lang === "ar";
+  const text_blocks = Array.from({ length: pages }, (_, p) =>
+    c.lines[p % 3].map((text, i) => ({
+      text,
+      page: p + 1,
+      line_index: p * 3 + i,
+      language: lang as Language,
+      confidence: [0.96, 0.91, p === 2 && i === 2 ? 0.54 : 0.88][i],
+      box: { x: rtl ? 0.35 : 0.1, y: (200 + i * 120 - 34) / 1100, w: 0.55, h: 44 / 1100 },
+    })),
+  ).flat();
+  const live = mode !== "basic";
+  return {
+    id: uuid(),
+    session_id: sessionId,
+    kind,
+    status: "completed",
+    language: lang,
+    provider: kind === "ocr" ? { provider: "tesseract", model: "tesseract 5.3 ara+eng", mode: "live" } : live ? { provider: "ollama", model: "qwen2.5vl:7b", mode } : { provider: "basic", model: null, mode: "basic" },
+    result: {
+      summary: kind === "ocr" ? null : live ? c.summary : null,
+      objects: [],
+      text_blocks,
+      full_text: text_blocks.map((b) => b.text).join("\n"),
+      document:
+        kind === "document"
+          ? {
+              doc_type: "invoice",
+              pages,
+              fields: [
+                { key: lang === "ar" ? "رقم الفاتورة" : "Invoice number", value: "2026-0315", kind: "number", confidence: 0.95 },
+                { key: lang === "ar" ? "المبلغ المستحق" : "Total due", value: "99.50", kind: "amount", confidence: 0.9 },
+                { key: lang === "ar" ? "تاريخ الاستحقاق" : "Due date", value: "2026-04-15", kind: "date", confidence: 0.58 },
+              ],
+            }
+          : null,
+      tags: [],
+      measurements: { ...measurements(), width: 800, height: 1100, aspect_ratio: 800 / 1100, orientation: "portrait", dominant_colors: [{ hex: "#fbfaf7", ratio: 0.9 }] },
+      quality: { ocr_mean_confidence: 0.87, low_light: false, blurry: false, low_resolution: false, notes: [] },
+      warnings: [],
+      visual_pages: live && kind !== "ocr" ? [1] : [],
+      text_pages: Array.from({ length: pages }, (_, i) => i + 1),
+    },
+    error: null,
+    created_at: now(),
+    completed_at: now(),
+    duration_ms: 3120,
+  };
+}
+
 export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}): Promise<MockState> {
+  // Ids and timestamps restart per page, so screenshots don't depend on test order.
+  seq = 0;
   const visionMode = opts.visionMode ?? "live";
   const state: MockState = {
     authed: opts.authed ?? false,
-    user: { id: uuid(), email: "rana@example.com", display_name: lang === "ar" ? "رنا" : "Rana", locale: lang, created_at: "2026-09-14T08:00:00Z" },
+    user: {
+      id: uuid(),
+      email: "rana@example.com",
+      display_name: lang === "ar" ? "رنا" : "Rana",
+      locale: lang,
+      created_at: "2026-09-14T08:00:00Z",
+      email_verified_at: opts.emailVerified ? "2026-09-14T08:05:00Z" : null,
+    },
     sessions: [],
     calls: [],
     violations: [],
     failNextMessage: opts.failNextMessage ?? false,
     agentRequests: [],
+    messageRequests: [],
     runs: [],
   };
   const scenarios = [...(opts.agentScenarios ?? [])];
   const agentMode = opts.agentMode ?? "unavailable";
   if (opts.paceAgent) await paceAgentStream(page, opts.paceAgent);
   for (let i = 0; i < (opts.seed ?? 0); i++) {
-    const s = newSession(SEED_TITLES[lang][i % 6], lang, {
+    const s = newSession(opts.longContent && i === 1 ? LONG[lang].title : SEED_TITLES[lang][i % 6], lang, {
       tags: i % 2 ? [lang === "ar" ? "مستندات" : "documents"] : [lang === "ar" ? "شارع" : "street"],
       pinned: i === 0,
-      snippet: lang === "ar" ? "نص مستخرج من الصورة، السطر الأول." : "Extracted text, first line of the reading.",
+      snippet: opts.longContent && i === 1 ? LONG[lang].snippet : lang === "ar" ? "نص مستخرج من الصورة، السطر الأول." : "Extracted text, first line of the reading.",
       analysis_count: 1 + (i % 3),
       message_count: 2 * (i % 2),
     });
     state.sessions.unshift(s);
   }
+  if (opts.seedPdf) state.sessions.unshift(newPdfSession(lang, opts.seedPdf, visionModeOf(opts)));
 
   const caps: Capabilities = {
     vision: {
@@ -247,15 +387,18 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
       model: visionMode === "live" ? "qwen2.5vl:7b" : null,
       mode: visionMode,
       languages: ["ar", "en"],
-      note: null,
+      note: visionMode === "live" && opts.visionVerified === false ? "Connection refused: http://localhost:11434" : null,
+      verified: visionMode === "live" ? (opts.visionVerified === undefined ? true : opts.visionVerified) : null,
+      checked_at: visionMode === "live" && opts.visionVerified !== null ? "2026-11-28T09:29:00Z" : null,
     },
-    ocr: { provider: "tesseract", model: "tesseract 5.3 ara+eng", mode: "live", languages: ["ar", "en"], note: null },
-    detection: { provider: "none", model: null, mode: "unavailable", languages: [], note: null },
+    ocr: { provider: "tesseract", model: "tesseract 5.3 ara+eng", mode: "live", languages: ["ar", "en"], note: null, verified: true, checked_at: "2026-11-28T09:29:00Z" },
+    detection: { provider: "none", model: null, mode: "unavailable", languages: [], note: null, verified: null, checked_at: null },
     agent:
       agentMode === "live"
-        ? { provider: "ollama", model: AGENT_MODEL, mode: "live", languages: ["ar", "en"], note: null }
-        : { provider: "none", model: null, mode: "unavailable", languages: [], note: "No agent model is configured." },
+        ? { provider: "ollama", model: AGENT_MODEL, mode: "live", languages: ["ar", "en"], note: null, verified: true, checked_at: "2026-11-28T09:29:00Z" }
+        : { provider: "none", model: null, mode: "unavailable", languages: [], note: "No agent model is configured.", verified: null, checked_at: null },
     limits: { max_upload_bytes: 15 * 1024 * 1024, accepted_mime_types: ["image/jpeg", "image/png", "image/webp", "application/pdf"], max_pdf_pages: 10, max_question_chars: 2000 },
+    account: { email_delivery: opts.emailDelivery ?? "outbox" },
   };
 
   const json = (route: Route, status: number, body: unknown) =>
@@ -296,11 +439,33 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
     }
     if (path === "/auth/refresh") return state.authed ? json(route, 200, { user: state.user, access_token: "x", refresh_token: null, token_type: "bearer", expires_in: 900 }) : err(route, 401, "unauthorized");
     if (path === "/auth/logout") {
+      if (opts.failLogout === "network") return route.abort("connectionreset");
+      if (opts.failLogout === "server") return err(route, 500, "internal_error");
       state.authed = false;
+      return route.fulfill({ status: 204 });
+    }
+    const delivery = caps.account.email_delivery;
+    if (path === "/auth/password-reset/request") {
+      if (delivery === "disabled") return err(route, 503, "provider_unavailable");
+      return json(route, 202, { status: "accepted", delivery });
+    }
+    if (path === "/auth/password-reset/confirm") {
+      const body = req.postDataJSON() as { token: string };
+      return body.token === "good-token" ? route.fulfill({ status: 204 }) : err(route, 400, "bad_request", "Invalid or expired token");
+    }
+    if (path === "/auth/email/verify/confirm") {
+      const body = req.postDataJSON() as { token: string };
+      if (body.token !== "good-token") return err(route, 400, "bad_request", "Invalid or expired token");
+      state.user = { ...state.user, email_verified_at: "2026-11-28T10:00:00Z" };
       return route.fulfill({ status: 204 });
     }
 
     if (!state.authed) return err(route, 401, "unauthorized");
+
+    if (path === "/auth/email/verify/request") {
+      if (delivery === "disabled") return err(route, 503, "provider_unavailable");
+      return json(route, 202, { status: "accepted", delivery });
+    }
 
     if (path === "/me") {
       if (method === "GET") return json(route, 200, state.user);
@@ -329,7 +494,9 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
       return json(route, 200, { items: page, next_cursor: cursor + limit < items.length ? String(cursor + limit) : null });
     }
     if (path === "/sessions" && method === "POST") {
-      const s = newSession(COPY[lang].title, lang);
+      if (opts.uploadDelayMs) await new Promise((r) => setTimeout(r, opts.uploadDelayMs));
+      const isPdf = /filename="[^"]*\.pdf"/i.test(req.postDataBuffer()?.toString("latin1") ?? "");
+      const s = isPdf ? newPdfSession(lang, 3, visionModeOf(opts)) : newSession(COPY[lang].title, lang);
       state.sessions.unshift(s);
       return json(route, 201, s);
     }
@@ -363,6 +530,14 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
       }
     }
 
+    const pg = /^\/sessions\/([^/]+)\/pages\/(\d+)\/image$/.exec(path);
+    if (pg) {
+      const s = state.sessions.find((x) => x.id === pg[1]);
+      const n = Number(pg[2]);
+      if (!s || !s.image.page_count || n < 1 || n > s.image.page_count) return err(route, 404, "not_found");
+      return route.fulfill({ status: 200, contentType: "image/svg+xml", body: pageSvg(lang, n) });
+    }
+
     const m = /^\/sessions\/([^/]+)(\/[a-z]+)?$/.exec(path);
     if (m) {
       const s = state.sessions.find((x) => x.id === m[1]);
@@ -379,34 +554,42 @@ export async function mockApi(page: Page, lang: Language, opts: MockOptions = {}
           return route.fulfill({ status: 204 });
         }
       }
-      if (sub === "/image") return route.fulfill({ status: 200, contentType: "image/jpeg", body: FIXTURE_JPEG });
+      if (sub === "/image") {
+        if (s.source_kind === "pdf") return route.fulfill({ status: 200, contentType: "image/svg+xml", body: pageSvg(lang, 1) });
+        return route.fulfill({ status: 200, contentType: "image/jpeg", body: FIXTURE_JPEG });
+      }
       if (sub === "/analyses" && method === "POST") {
         const body = req.postDataJSON() as { kind: AnalysisKind; language?: Language };
         await new Promise((r) => setTimeout(r, 450));
-        const a = makeAnalysis(s.id, body.kind, body.language ?? lang, visionMode === "live" ? "live" : visionMode === "demo" ? "demo" : "basic");
+        const mode = visionMode === "live" ? "live" : visionMode === "demo" ? "demo" : "basic";
+        const a = s.source_kind === "pdf" ? makePdfAnalysis(s.id, body.kind, body.language ?? lang, mode, s.image.page_count ?? 1) : makeAnalysis(s.id, body.kind, body.language ?? lang, mode);
         s.analyses.push(a);
         s.analysis_count += 1;
         s.snippet = a.result?.summary?.split(".")[0] ?? a.result?.full_text?.split("\n")[0] ?? null;
         return json(route, 201, a);
       }
       if (sub === "/messages" && method === "POST") {
-        const body = req.postDataJSON() as { content: string };
+        const body = req.postDataJSON() as { content: string; language?: Language | null };
+        state.messageRequests.push(body);
         await new Promise((r) => setTimeout(r, 350));
         if (state.failNextMessage) {
           state.failNextMessage = false;
           return err(route, 502, "provider_error");
         }
-        const user: Message = { id: uuid(), session_id: s.id, role: "user", content: body.content, provider: null, status: "completed", error: null, created_at: now() };
+        const user: Message = { id: uuid(), session_id: s.id, role: "user", content: body.content, provider: null, status: "completed", error: null, created_at: now(), grounding_analysis_id: null };
         const live = visionMode === "live";
+        const answerLang = (body.language ?? lang) as Language;
+        const grounding = [...s.analyses].reverse().find((a) => a.status === "completed")?.id ?? null;
         const assistant: Message = {
           id: uuid(),
           session_id: s.id,
           role: "assistant",
-          content: live ? COPY[lang].answer : COPY[lang].basicAnswer,
+          content: live ? COPY[answerLang].answer : COPY[answerLang].basicAnswer,
           provider: live ? { provider: "ollama", model: "qwen2.5vl:7b", mode: "live" } : { provider: "basic", model: null, mode: "basic" },
           status: "completed",
           error: null,
           created_at: now(),
+          grounding_analysis_id: grounding,
         };
         s.messages.push(user, assistant);
         s.message_count += 2;
@@ -462,7 +645,7 @@ function runAgentScenario(
   const language = (body.language ?? lang) as Language;
   const c = AGENT_COPY[language];
   const created = now();
-  const user: Message = { id: uuid(), session_id: s.id, role: "user", content: body.task, provider: null, status: "completed", error: null, created_at: created };
+  const user: Message = { id: uuid(), session_id: s.id, role: "user", content: body.task, provider: null, status: "completed", error: null, created_at: created, grounding_analysis_id: null };
   const permissions = body.allow_write ? ["analyze", "read", "write"] : ["analyze", "read"];
   const run: AgentRun = {
     id: uuid(),
@@ -562,6 +745,7 @@ function runAgentScenario(
       status: "failed",
       error: { ...error, details: null, request_id: null },
       created_at: now(),
+      grounding_analysis_id: null,
     };
     Object.assign(run, { status: "failed", error, assistant_message_id: assistant.id });
     log(step, "error", null, error, 30000);
@@ -576,6 +760,7 @@ function runAgentScenario(
       status: "completed",
       error: null,
       created_at: now(),
+      grounding_analysis_id: null,
     };
     Object.assign(run, { status: "completed", answer: c.answer, assistant_message_id: assistant.id });
     frames.push(sse("model_reply", { step, tool_calls: [], content: c.answer.slice(0, 500) }));

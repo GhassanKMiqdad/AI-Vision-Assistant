@@ -2,44 +2,75 @@
   display: grid;
   gap: var(--space-3);
 }
+.heading {
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-text-secondary);
+}
 .list {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-2);
+}
+.status[data-detailed] .list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
   border-block-start: var(--hairline) solid var(--c-hairline);
 }
 .row {
   display: grid;
-  grid-template-columns: 6.5rem 1fr auto;
-  align-items: baseline;
-  gap: var(--space-3);
-  padding-block: var(--space-2);
-  border-block-end: var(--hairline) solid var(--c-hairline);
+  gap: 2px;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--c-surface);
+  border: var(--hairline) solid var(--c-hairline);
   font-size: var(--type-small-size);
+}
+.status[data-detailed] .row {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  column-gap: var(--space-3);
+  border: 0;
+  border-block-end: var(--hairline) solid var(--c-hairline);
+  border-radius: 0;
+  background: none;
+  padding-inline: 0;
 }
 .row dt {
   color: var(--c-text-secondary);
+  font-size: var(--type-label-size);
 }
 .source {
-  font-size: var(--type-micro-size);
+  grid-column: 2;
+  font-size: var(--type-label-size);
+  color: var(--c-text-secondary);
+  overflow-wrap: anywhere;
+}
+.checked {
   color: var(--c-text-tertiary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .mode {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: var(--type-label-size);
   font-weight: 500;
+  color: var(--c-text-primary);
 }
 .dot {
-  inline-size: 6px;
-  block-size: 6px;
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
   border-radius: 50%;
   background: var(--c-text-tertiary);
 }
 .row[data-mode="live"] .dot {
-  background: var(--c-lumen);
+  background: var(--c-success);
+}
+.row[data-mode="unverified"] .dot {
+  background: transparent;
+  border: 1.5px solid var(--c-warning);
+}
+.row[data-mode="unreachable"] .dot {
+  background: var(--c-danger);
 }
 .row[data-mode="basic"] .dot {
   background: var(--c-warning);

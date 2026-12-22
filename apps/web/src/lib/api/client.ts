@@ -118,7 +118,7 @@ export interface RequestOptions {
 export const API_BASE = "/api/v1";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 /** These endpoints must never trigger a refresh loop. */
-const NO_REFRESH_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout"];
+const NO_REFRESH_PATHS = ["/auth/login", "/auth/register", "/auth/refresh", "/auth/logout", "/auth/password-reset"];
 
 type Listener = () => void;
 const unauthenticatedListeners = new Set<Listener>();

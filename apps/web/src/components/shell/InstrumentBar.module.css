@@ -1,42 +1,32 @@
+/* Solid surfaces only: no backdrop blur. */
 .bar {
   position: sticky;
   inset-block-start: 0;
   z-index: 30;
-  background: color-mix(in oklab, var(--c-canvas) 94%, transparent);
+  background: var(--c-canvas);
   border-block-end: var(--hairline) solid var(--c-hairline);
-}
-@supports (backdrop-filter: blur(1px)) {
-  .bar {
-    background: color-mix(in oklab, var(--c-canvas) 86%, transparent);
-    backdrop-filter: saturate(1.1) blur(10px);
-  }
 }
 
 .row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: "brand . tools" "nav nav nav";
+  display: flex;
+  /* Enlarged text wraps the tools to a second line instead of widening the page. */
+  flex-wrap: wrap;
   align-items: center;
-  column-gap: var(--space-5);
+  gap: 0 var(--space-5);
+  min-block-size: var(--bar-h);
   max-inline-size: var(--page-max);
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
-@media (min-width: 900px) {
-  .row {
-    grid-template-areas: "brand nav tools";
-    min-block-size: var(--bar-h);
-  }
-}
 
 .brand {
-  grid-area: brand;
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  min-block-size: 48px;
+  min-block-size: var(--touch-min-target);
   text-decoration: none;
   color: var(--c-text-primary);
+  border-radius: var(--radius-control);
 }
 .mark {
   display: inline-grid;
@@ -52,93 +42,123 @@
   font-size: 1.15rem;
   font-weight: 600;
 }
-.serial {
-  color: var(--c-text-tertiary);
-  padding-inline-start: var(--space-3);
-  border-inline-start: var(--hairline) solid var(--c-hairline);
-  display: none;
-}
-@media (min-width: 1080px) {
-  .serial {
-    display: inline;
-  }
-}
 
 .nav {
-  grid-area: nav;
-  margin-inline: calc(-1 * var(--gutter));
-  padding-inline: var(--gutter);
-  border-block-start: var(--hairline) solid var(--c-hairline);
+  display: none;
+  margin-inline-start: auto;
 }
-@media (min-width: 900px) {
+@media (min-width: 720px) {
   .nav {
-    margin-inline: 0;
-    padding-inline: 0;
-    border-block-start: 0;
-    justify-self: center;
+    display: block;
   }
 }
 .nav ol {
   display: flex;
-  gap: var(--space-5);
-  /* Large text settings: scroll the nav rather than the page. */
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-@media (min-width: 900px) {
-  .nav ol {
-    gap: var(--space-6);
-  }
+  gap: var(--space-1);
 }
 .link {
-  position: relative;
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-2);
-  min-block-size: 44px;
-  padding-block: var(--space-3);
+  min-block-size: var(--touch-min-target-dense);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
   font-size: var(--type-label-size);
   font-weight: 500;
   color: var(--c-text-secondary);
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--dur-quick) var(--ease-standard);
+  transition:
+    color var(--dur-quick) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard);
 }
 .link:hover {
   color: var(--c-text-primary);
+  background: var(--c-raised);
 }
 .link[aria-current="page"] {
   color: var(--c-text-primary);
+  background: var(--c-ion-subtle);
+  box-shadow: inset 0 0 0 var(--hairline) color-mix(in oklab, var(--c-ion) 45%, transparent);
 }
-.link::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: -1px;
-  block-size: 1px;
-  background: var(--c-ion);
-  transform: scaleX(0);
-  transition: transform var(--dur-base) var(--ease-settle);
-}
-.link[aria-current="page"]::after {
-  transform: scaleX(1);
-}
-@media (min-width: 900px) {
-  .link::after {
-    inset-block-end: calc((var(--bar-h) - 44px) / -2 - 1px);
-  }
-}
-.n {
-  font-size: var(--type-micro-size);
-  color: var(--c-text-tertiary);
-}
-.link[aria-current="page"] .n {
+.link[aria-current="page"] svg {
   color: var(--c-ion);
 }
 
 .tools {
-  grid-area: tools;
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  margin-inline-start: auto;
+}
+@media (min-width: 720px) {
+  .tools {
+    margin-inline-start: 0;
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--hairline) solid var(--c-hairline);
+  }
+}
+
+/* ---------------------------------------------------------------- bottom nav */
+.bottom {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 40;
+  background: var(--c-surface);
+  border-block-start: var(--hairline) solid var(--c-hairline);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 720px) {
+  .bottom {
+    display: none;
+  }
+}
+/* While typing on a phone the keyboard owns the bottom edge: the nav steps aside. */
+:global(html[data-typing]) .bottom {
+  display: none;
+}
+.bottom ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  min-block-size: var(--layout-bottom-nav-height);
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  block-size: 100%;
+  min-block-size: var(--layout-bottom-nav-height);
+  padding-block: var(--space-2);
+  color: var(--c-text-secondary);
+  text-decoration: none;
+  font-size: var(--type-micro-size);
+  font-weight: 500;
+  line-height: 1.2;
+}
+:lang(ar) .tab {
+  font-size: var(--type-label-size);
+}
+.tabIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 28px;
+  border-radius: var(--radius-round);
+  transition: background-color var(--dur-quick) var(--ease-standard);
+}
+.tab[aria-current="page"] {
+  color: var(--c-text-primary);
+}
+.tab[aria-current="page"] .tabIcon {
+  background: var(--c-ion-subtle);
+  color: var(--c-ion);
+}
+.tab:focus-visible {
+  outline-offset: -4px;
+}
+.tabLabel {
+  font-size: 0.8125rem;
 }

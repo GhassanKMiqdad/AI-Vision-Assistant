@@ -19,4 +19,14 @@
 .main {
   display: block;
   outline: none;
+  /* Phones: content never hides behind the bottom navigation. */
+  padding-block-end: calc(var(--layout-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 720px) {
+  .main {
+    padding-block-end: 0;
+  }
+}
+:global(html[data-typing]) .main {
+  padding-block-end: 0;
 }

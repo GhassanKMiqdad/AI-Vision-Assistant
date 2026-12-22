@@ -33,6 +33,7 @@ const msg = (over: Partial<Message> = {}): Message => ({
   provider: null,
   status: "completed",
   error: null,
+  grounding_analysis_id: null,
   created_at: "2026-11-30T10:00:00Z",
   ...over,
 });

@@ -1,31 +1,39 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { LOCALE_COOKIE, swapLocaleInPath, type Locale } from "@/i18n/config";
 import { fmt, proseDate } from "@/i18n/format";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
+import type { Health } from "@/lib/api/types";
 import { usePrefs, type MotionPref, type ThemePref } from "@/lib/prefs";
 import { pickVoice, speechSupported, useVoices } from "@/lib/hooks/useSpeech";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useCapabilities } from "@/components/providers/CapabilitiesProvider";
 import { useNotifier } from "@/components/providers/Notifier";
+import { EmailVerification } from "@/components/auth/Recovery";
+import { InstrumentStatus } from "@/components/workspace/InstrumentStatus";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import styles from "./Settings.module.css";
 
-function Section({ n, id, title, children }: { n: string; id: string; title: string; children: ReactNode }) {
+function Section({ id, icon, title, lede, children }: { id: string; icon: IconName; title: string; lede?: string; children: ReactNode }) {
   return (
     <section className={styles.section} aria-labelledby={id}>
-      <div className={styles.margin}>
-        <span className={`${styles.n} t-mono`} dir="ltr">
-          §{n}
+      <header className={styles.sectionHead}>
+        <span className={styles.sectionIcon} aria-hidden="true">
+          <Icon name={icon} size={20} />
         </span>
-        <h2 id={id} className={`${styles.sectionTitle}`}>
-          {title}
-        </h2>
-      </div>
+        <div>
+          <h2 id={id} className={styles.sectionTitle}>
+            {title}
+          </h2>
+          {lede && <p className={styles.sectionLede}>{lede}</p>}
+        </div>
+      </header>
       <div className={styles.body}>{children}</div>
     </section>
   );
@@ -38,7 +46,6 @@ function Choice<T extends string>({
   options,
   onChange,
   description,
-  hideLegend,
 }: {
   legend: string;
   name: string;
@@ -46,21 +53,21 @@ function Choice<T extends string>({
   options: { value: T; label: string; desc?: string; lang?: string }[];
   onChange: (v: T) => void;
   description?: string;
-  /** Visually hide the legend when the section title already says it. */
-  hideLegend?: boolean;
 }) {
   return (
     <fieldset className={styles.fieldset}>
-      <legend className={hideLegend ? "sr-only" : styles.legend}>{legend}</legend>
-      {description && <p className={`${styles.desc} t-small`}>{description}</p>}
+      <legend className={styles.legend}>{legend}</legend>
+      {description && <p className={styles.desc}>{description}</p>}
       <div className={styles.options}>
         {options.map((o) => (
           <label key={o.value} className={styles.option} data-checked={value === o.value || undefined}>
             <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
-            <span className={styles.optionLabel} lang={o.lang}>
-              {o.label}
+            <span className={styles.optionText}>
+              <span className={styles.optionLabel} lang={o.lang}>
+                {o.label}
+              </span>
+              {o.desc && <span className={styles.optionDesc}>{o.desc}</span>}
             </span>
-            {o.desc && <span className={`${styles.optionDesc} t-small`}>{o.desc}</span>}
           </label>
         ))}
       </div>
@@ -75,13 +82,27 @@ export function Settings() {
   const [prefs, setPrefs] = usePrefs();
   const auth = useAuth();
   const { notify } = useNotifier();
+  const { capabilities } = useCapabilities();
   const voices = useVoices();
   const [name, setName] = useState(auth.user?.display_name ?? "");
   const [savingName, setSavingName] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [health, setHealth] = useState<Health | null | "error">(null);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    api
+      .health(ctrl.signal)
+      .then(setHealth)
+      .catch(() => {
+        if (!ctrl.signal.aborted) setHealth("error");
+      });
+    return () => ctrl.abort();
+  }, []);
 
   const changeLocale = (next: Locale) => {
     if (next === locale) return;
@@ -104,10 +125,17 @@ export function Settings() {
     }
   };
 
+  /** R04: a sign-out the server didn't confirm is reported as such, never as success. */
   const signOut = async () => {
     setSigningOut(true);
-    await auth.signOut().catch(() => {});
-    router.replace(`/${locale}/sign-in`);
+    setSignOutError(null);
+    const res = await auth.signOut();
+    if (res.revoked) {
+      router.replace(`/${locale}/sign-in`);
+      return;
+    }
+    setSignOutError(errorMessage(t, res.error));
+    setSigningOut(false);
   };
 
   const deleteAccount = async () => {
@@ -143,30 +171,11 @@ export function Settings() {
   return (
     <div className={styles.page}>
       <header className={styles.head}>
-        <p className={`${styles.eyebrow} t-micro`}>
-          <span aria-hidden="true" className={styles.rule} />
-          {t.settings.eyebrow}
-        </p>
         <h1 className="t-display-l">{t.settings.title}</h1>
-        <p className={`${styles.lede} t-body-l`}>{t.settings.lede}</p>
+        <p className={styles.lede}>{t.settings.lede}</p>
       </header>
 
-      <Section n="1" id="s-language" title={t.settings.sections.language}>
-        <Choice<Locale>
-          legend={t.settings.sections.language}
-          name="locale"
-          hideLegend
-          value={locale}
-          description={t.settings.languageDesc}
-          onChange={changeLocale}
-          options={[
-            { value: "ar", label: "العربية", lang: "ar" },
-            { value: "en", label: "English", lang: "en" },
-          ]}
-        />
-      </Section>
-
-      <Section n="2" id="s-appearance" title={t.settings.sections.appearance}>
+      <Section id="s-appearance" icon="theme" title={t.settings.sections.appearance}>
         <Choice<ThemePref>
           legend={t.settings.theme}
           name="theme"
@@ -180,7 +189,7 @@ export function Settings() {
         <label className={styles.switchRow}>
           <span className={styles.switchText}>
             <span className={styles.legend}>{t.settings.highContrast}</span>
-            <span className={`${styles.desc} t-small`}>{t.settings.highContrastDesc}</span>
+            <span className={styles.desc}>{t.settings.highContrastDesc}</span>
           </span>
           <input
             type="checkbox"
@@ -192,7 +201,21 @@ export function Settings() {
         </label>
       </Section>
 
-      <Section n="3" id="s-motion" title={t.settings.sections.motion}>
+      <Section id="s-language" icon="globe" title={t.settings.sections.language}>
+        <Choice<Locale>
+          legend={t.settings.interfaceLanguage}
+          name="locale"
+          value={locale}
+          description={t.settings.languageDesc}
+          onChange={changeLocale}
+          options={[
+            { value: "ar", label: "العربية", lang: "ar" },
+            { value: "en", label: "English", lang: "en" },
+          ]}
+        />
+      </Section>
+
+      <Section id="s-accessibility" icon="eye" title={t.settings.sections.accessibility}>
         <Choice<MotionPref>
           legend={t.settings.motion}
           name="motion"
@@ -205,9 +228,6 @@ export function Settings() {
             { value: "full", label: t.settings.motionOff },
           ]}
         />
-      </Section>
-
-      <Section n="4" id="s-speech" title={t.settings.sections.speech}>
         <div className={styles.field}>
           <label htmlFor="speech-rate" className={styles.legend}>
             {t.settings.rate}
@@ -233,7 +253,7 @@ export function Settings() {
             {t.settings.voice}
           </label>
           {voices.length === 0 ? (
-            <p className={`${styles.desc} t-small`}>{t.settings.noVoices}</p>
+            <p className={styles.desc}>{t.settings.noVoices}</p>
           ) : (
             <select
               id="speech-voice"
@@ -249,15 +269,15 @@ export function Settings() {
               ))}
             </select>
           )}
-        </div>
-        <div>
-          <Button variant="quiet" icon="speaker" size="s" onClick={testVoice} disabled={voices.length === 0}>
-            {t.settings.testVoice}
-          </Button>
+          <div>
+            <Button variant="quiet" icon="speaker" onClick={testVoice} disabled={voices.length === 0}>
+              {t.settings.testVoice}
+            </Button>
+          </div>
         </div>
       </Section>
 
-      <Section n="5" id="s-account" title={t.settings.sections.account}>
+      <Section id="s-account" icon="mail" title={t.settings.sections.account}>
         <dl className={styles.facts}>
           <div>
             <dt>{t.settings.email}</dt>
@@ -272,6 +292,7 @@ export function Settings() {
             </div>
           )}
         </dl>
+        <EmailVerification />
         <form className={styles.nameForm} onSubmit={saveName}>
           <label htmlFor="display-name" className={styles.legend}>
             {t.settings.displayName}
@@ -291,20 +312,72 @@ export function Settings() {
             </Button>
           </div>
         </form>
-        <div>
-          <Button variant="quiet" onClick={() => void signOut()} busy={signingOut} disabled={signingOut}>
+        <div className={styles.signOut}>
+          <Button variant="quiet" icon="signOut" onClick={() => void signOut()} busy={signingOut} disabled={signingOut} data-testid="sign-out">
             {signingOut ? t.settings.signingOut : t.settings.signOut}
           </Button>
+          {signOutError && (
+            <div className={styles.alert} role="alert" data-testid="sign-out-failed">
+              <Icon name="warn" />
+              <div>
+                <p className={styles.alertTitle}>{t.settings.signOutFailedTitle}</p>
+                <p>{t.settings.signOutFailedBody}</p>
+                <p className={styles.alertDetail}>{signOutError}</p>
+                <Button variant="quiet" icon="retry" onClick={() => void signOut()} disabled={signingOut}>
+                  {t.common.retry}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
         <div className={styles.danger}>
           <h3 className={styles.legend}>{t.settings.dangerTitle}</h3>
-          <p className={`${styles.desc} t-small`}>{t.settings.dangerBody}</p>
+          <p className={styles.desc}>{t.settings.dangerBody}</p>
           <div>
             <Button variant="danger" icon="trash" onClick={() => setDeleteOpen(true)}>
               {t.settings.deleteAccount}
             </Button>
           </div>
         </div>
+      </Section>
+
+      <Section id="s-about" icon="info" title={t.settings.sections.about}>
+        <p className={styles.desc}>{t.settings.aboutBody}</p>
+        <dl className={styles.facts}>
+          <div>
+            <dt>{t.settings.version}</dt>
+            <dd className="t-mono" dir="ltr">
+              {health === null ? "…" : health === "error" ? t.settings.versionUnknown : health.version}
+            </dd>
+          </div>
+          <div>
+            <dt>{t.settings.privacyTitle}</dt>
+            <dd>{t.auth.privacy}</dd>
+          </div>
+        </dl>
+        <details className={styles.details} data-testid="diagnostics">
+          <summary>
+            <Icon name="chevronDown" className={styles.summaryIcon} />
+            {t.settings.diagnostics}
+          </summary>
+          <div className={styles.detailsBody}>
+            <InstrumentStatus detailed headingLevel={3} />
+            <dl className={styles.facts}>
+              <div>
+                <dt>{t.settings.database}</dt>
+                <dd className="t-mono" dir="ltr">
+                  {health && health !== "error" ? health.database : "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>{t.settings.emailDelivery}</dt>
+                <dd>
+                  {capabilities?.account ? t.settings.delivery[capabilities.account.email_delivery] : "—"}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </details>
       </Section>
 
       <Dialog

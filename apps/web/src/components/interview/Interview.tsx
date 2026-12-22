@@ -2,11 +2,13 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
-import { fmt, techDate } from "@/i18n/format";
+import { fmt, pad2, techDate } from "@/i18n/format";
 import { api } from "@/lib/api/endpoints";
 import { ApiError, isApiError, type AnyErrorCode } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import type { AgentRun, CapabilityMode, Message } from "@/lib/api/types";
+import type { AgentRun, Analysis, CapabilityMode, Language, Message } from "@/lib/api/types";
+import { readDraft, writeDraft } from "@/lib/drafts";
+import { ContentActions } from "@/components/ui/ContentActions";
 import { useNotifier } from "@/components/providers/Notifier";
 import { ModeStamp } from "@/components/ui/Stamp";
 import { Button } from "@/components/ui/Button";
@@ -49,6 +51,13 @@ function toTurns(messages: Message[], locals: LocalTurn[]): Turn[] {
   return turns;
 }
 
+/** Voice selection only: the answer's script decides which installed voice can read it. */
+function scriptLang(text: string, fallback: Language): Language {
+  if (/[\u0600-\u06FF]/.test(text)) return "ar";
+  if (/[A-Za-z]/.test(text)) return "en";
+  return fallback;
+}
+
 /** Agent failures carry codes beyond the HTTP error set (empty_answer, cancelled, …). */
 function failureText(t: Dictionary, code: string | null | undefined, fallback: unknown): string {
   const own = code ? (t.agent.errors as Record<string, string>)[code] : undefined;
@@ -60,6 +69,8 @@ function failureText(t: Dictionary, code: string | null | undefined, fallback: u
 export function Interview({
   sessionId,
   messages,
+  analyses = [],
+  onShowPlate,
   onExchange,
   maxChars,
   onPendingChange,
@@ -69,6 +80,9 @@ export function Interview({
 }: {
   sessionId: string;
   messages: Message[];
+  /** For the grounding link: the analysis an answer was based on, when the server recorded it. */
+  analyses?: Analysis[];
+  onShowPlate?: (analysisId: string) => void;
   onExchange: (user: Message, assistant: Message) => void;
   maxChars: number;
   onPendingChange?: (pending: boolean) => void;
@@ -81,7 +95,13 @@ export function Interview({
 }) {
   const { t, locale } = useI18n();
   const { announce, notify } = useNotifier();
-  const [draft, setDraft] = useState("");
+  const [draft, setDraftState] = useState(() => (typeof window === "undefined" ? "" : readDraft(sessionId)));
+  const setDraft = (v: string) => {
+    setDraftState(v);
+    writeDraft(sessionId, v);
+  };
+  const [answerLang, setAnswerLang] = useState<Language>(locale);
+  const langId = useId();
   const [locals, setLocals] = useState<LocalTurn[]>([]);
   const [mode, setMode] = useState<AnswerMode>("ask");
   const [allowWrite, setAllowWrite] = useState(false);
@@ -130,7 +150,7 @@ export function Interview({
     onPendingChange?.(true);
     announce(t.interview.pending);
     try {
-      const ex = await api.sendMessage(sessionId, text, locale);
+      const ex = await api.sendMessage(sessionId, text, answerLang);
       setLocals((ls) => ls.filter((l) => l.key !== key));
       onExchange(ex.user_message, ex.assistant_message);
       announce(
@@ -152,7 +172,7 @@ export function Interview({
     if (replaceKey) setLocals((ls) => ls.filter((l) => l.key !== replaceKey));
     onPendingChange?.(true);
     onAgentBusy?.(true);
-    const { state, error } = await agent.start(task, allowWrite);
+    const { state, error } = await agent.start(task, allowWrite, answerLang);
     onPendingChange?.(false);
     onAgentBusy?.(false);
     const focusWasInTrace = !!traceRef.current?.contains(document.activeElement) || document.activeElement === document.body;
@@ -264,6 +284,19 @@ export function Interview({
                         <p className={styles.answer} dir="auto">
                           {a.content}
                         </p>
+                        {(() => {
+                          const gid = a.grounding_analysis_id;
+                          const gi = gid ? analyses.findIndex((x) => x.id === gid) : -1;
+                          if (!gid) return null;
+                          return gi >= 0 && onShowPlate ? (
+                            <button type="button" className={styles.grounding} onClick={() => onShowPlate(gid)} data-testid="grounding-link">
+                              <Icon name="file" size={14} />
+                              {fmt(t.interview.groundedIn, { plate: `PL. ${pad2(gi + 1)}`, kind: t.session.actions[analyses[gi].kind] })}
+                            </button>
+                          ) : (
+                            <p className={styles.groundingMissing}>{t.interview.groundedMissing}</p>
+                          );
+                        })()}
                         {agentAnswer ? (
                           <>
                             {run?.status === "step_limit" && <p className={styles.note}>{t.agent.stepLimit}</p>}
@@ -291,6 +324,14 @@ export function Interview({
                       </div>
                     ) : (
                       <p className={styles.pending}>{t.interview.noAnswer}</p>
+                    )}
+                    {a && !failed && a.content && (
+                      <ContentActions
+                        text={a.content}
+                        lang={scriptLang(a.content, locale)}
+                        label={fmt(t.interview.answerN, { n: q })}
+                        testId="answer-actions"
+                      />
                     )}
                     {a && kind === "agent" && agentAnswer && <AgentLog sessionId={sessionId} messageId={a.id} runId={run?.id ?? null} />}
                   </div>
@@ -323,6 +364,26 @@ export function Interview({
 
       {/* Mode controls sit above the sticky composer so the pinned part stays one field tall on phones. */}
       <div className={styles.tools}>
+        <div className={styles.langRow}>
+          <label htmlFor={langId} className={styles.langLabel}>
+            {t.interview.answerLanguage}
+          </label>
+          <select
+            id={langId}
+            className={styles.langSelect}
+            value={answerLang}
+            onChange={(e) => setAnswerLang(e.target.value as Language)}
+            disabled={pending}
+            data-testid="answer-language"
+          >
+            <option value="ar" lang="ar">
+              العربية
+            </option>
+            <option value="en" lang="en">
+              English
+            </option>
+          </select>
+        </div>
         <AgentControls
           mode={effectiveMode}
           onMode={setMode}
@@ -336,31 +397,22 @@ export function Interview({
         <label htmlFor="interview-field" className="sr-only">
           {effectiveMode === "agent" ? t.agent.placeholder : t.interview.label}
         </label>
-        <span className={`${styles.nextQ} t-mono`} aria-hidden="true" dir="ltr">
-          Q{q + (live ? 2 : 1)}
-        </span>
-        <textarea
-          id="interview-field"
-          ref={field}
-          className={styles.field}
-          dir="auto"
-          rows={1}
-          value={draft}
-          placeholder={effectiveMode === "agent" ? t.agent.placeholder : t.interview.placeholder}
-          aria-describedby={hintId}
-          aria-invalid={tooLong || undefined}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKeyDown}
-        />
-        <div className={styles.row}>
-          <p id={hintId} className={`${styles.hint} t-micro`} data-over={tooLong || undefined}>
-            {tooLong ? fmt(t.interview.tooLong, { max: maxChars }) : effectiveMode === "agent" ? t.agent.hint : t.interview.hint}
-          </p>
-          {draft.length > maxChars * 0.8 && (
-            <span className={`${styles.count} t-mono t-micro`} data-over={tooLong || undefined} dir="ltr">
-              {draft.length}/{maxChars}
-            </span>
-          )}
+        <div className={styles.fieldWrap} data-invalid={tooLong || undefined}>
+          <textarea
+            id="interview-field"
+            ref={field}
+            className={styles.field}
+            // `auto` resolves an empty field to LTR; the placeholder follows the interface instead.
+            dir={draft ? "auto" : undefined}
+            rows={1}
+            value={draft}
+            placeholder={effectiveMode === "agent" ? t.agent.placeholder : t.interview.placeholder}
+            aria-describedby={hintId}
+            aria-invalid={tooLong || undefined}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={onKeyDown}
+            enterKeyHint="send"
+          />
           <Button
             type="submit"
             variant="primary"
@@ -377,6 +429,16 @@ export function Interview({
                 ? t.interview.sending
                 : t.interview.send}
           </Button>
+        </div>
+        <div className={styles.row}>
+          <p id={hintId} className={styles.hint} data-over={tooLong || undefined}>
+            {tooLong ? fmt(t.interview.tooLong, { max: maxChars }) : effectiveMode === "agent" ? t.agent.hint : t.interview.hint}
+          </p>
+          {draft.length > maxChars * 0.8 && (
+            <span className={`${styles.count} t-mono`} data-over={tooLong || undefined} dir="ltr">
+              {draft.length}/{maxChars}
+            </span>
+          )}
         </div>
       </form>
     </section>

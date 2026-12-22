@@ -7,12 +7,15 @@ import type {
   AuthResponse,
   Capabilities,
   ExportFormat,
+  Health,
   ImageVariant,
   Language,
   ListSessionsQuery,
   LoginRequest,
   MessageExchange,
   Page,
+  PageImageVariant,
+  RecoveryAccepted,
   RegisterRequest,
   SessionDetail,
   SessionSummary,
@@ -30,8 +33,18 @@ export const api = {
   updateMe: (body: UpdateUserRequest) => request<User>("/me", { method: "PATCH", body }),
   deleteMe: () => request<void>("/me", { method: "DELETE" }),
 
+  // account recovery (v1.2). 202 bodies say how the mail was handled; never claim more.
+  requestPasswordReset: (email: string) =>
+    request<RecoveryAccepted>("/auth/password-reset/request", { method: "POST", body: { email } }),
+  confirmPasswordReset: (token: string, password: string) =>
+    request<void>("/auth/password-reset/confirm", { method: "POST", body: { token, password } }),
+  requestEmailVerification: () => request<RecoveryAccepted>("/auth/email/verify/request", { method: "POST" }),
+  confirmEmailVerification: (token: string) =>
+    request<void>("/auth/email/verify/confirm", { method: "POST", body: { token } }),
+
   // system
   capabilities: (signal?: AbortSignal) => request<Capabilities>("/capabilities", { signal, retryOn401: false }),
+  health: (signal?: AbortSignal) => request<Health>("/health", { signal, retryOn401: false }),
 
   // sessions
   createSession: (file: File | Blob, opts: { title?: string; language?: Language; filename?: string } = {}) => {
@@ -60,6 +73,7 @@ export const api = {
   deleteSession: (id: string) => request<void>(`/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
   createAnalysis: (id: string, kind: AnalysisKind, language?: Language) =>
     request<Analysis>(`/sessions/${encodeURIComponent(id)}/analyses`, { method: "POST", body: { kind, language } }),
+  /** `language` is the answer language, chosen independently of the interface. */
   sendMessage: (id: string, content: string, language?: Language) =>
     request<MessageExchange>(`/sessions/${encodeURIComponent(id)}/messages`, {
       method: "POST",
@@ -82,6 +96,11 @@ export const api = {
     return { blob, filename };
   },
 };
+
+/** One page of a document (1-based). `thumb` for page strips, `preview` for the stage. */
+export function pageImageUrl(id: string, page: number, variant: PageImageVariant = "preview"): string {
+  return buildUrl(`/sessions/${encodeURIComponent(id)}/pages/${page}/image`, { variant });
+}
 
 export function imageUrl(id: string, variant: ImageVariant = "preview"): string {
   return buildUrl(`/sessions/${encodeURIComponent(id)}/image`, variant === "preview" ? undefined : { variant });

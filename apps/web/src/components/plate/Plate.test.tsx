@@ -53,6 +53,22 @@ describe("Plate", () => {
     expect(onActive).not.toHaveBeenCalled();
   });
 
+  it("keeps the focused region when a pointer merely leaves, and a press selects instead of toggling off", () => {
+    const onActive = vi.fn();
+    const onHover = vi.fn();
+    renderWithLocale(<Plate analysis={analysis()} number={1} onActive={onActive} onHover={onHover} />);
+    const [located] = screen.getByTestId("annotations").querySelectorAll("button");
+    fireEvent.focus(located);
+    fireEvent.pointerLeave(located);
+    expect(onActive).toHaveBeenCalledTimes(1);
+    expect(onHover).toHaveBeenLastCalledWith(null);
+    // A press focuses first, then clicks: the net result must be "selected".
+    fireEvent.pointerDown(located);
+    fireEvent.focus(located);
+    fireEvent.click(located);
+    expect(onActive).toHaveBeenLastCalledWith("o0");
+  });
+
   it("shows a failure with a re-run action", () => {
     const onRerun = vi.fn();
     const failed = analysis({
@@ -71,7 +87,7 @@ describe("regions", () => {
   it("draws nothing when the model returned no boxes", () => {
     const a = analysis({}, {
       objects: [{ label: "Cat", confidence: 0.9, box: null, source: "vlm" }],
-      text_blocks: [{ text: "Hi", confidence: 0.9, box: null, language: "en", line_index: 0 }],
+      text_blocks: [{ text: "Hi", confidence: 0.9, box: null, language: "en", line_index: 0, page: 1 }],
     });
     expect(regionsFor(a)).toEqual([]);
   });
@@ -83,9 +99,56 @@ describe("regions", () => {
         { label: "B", confidence: 1, box: { x: 0.9, y: 0.9, w: 0.5, h: 0.5 }, source: "vlm" },
         { label: "C", confidence: 1, box: null, source: "vlm" },
       ],
-      text_blocks: [{ text: "T", confidence: 1, box: { x: 0, y: 0, w: 1, h: 0.1 }, language: "en", line_index: 0 }],
+      text_blocks: [{ text: "T", confidence: 1, box: { x: 0, y: 0, w: 1, h: 0.1 }, language: "en", line_index: 0, page: 1 }],
     });
     expect(regionsFor(a).map((r) => r.id)).toEqual(["o0", "t0"]);
     expect(regionsFor(analysis({ status: "failed", result: null }))).toEqual([]);
+  });
+});
+
+describe("page-aware documents", () => {
+  const doc = () =>
+    analysis(
+      { kind: "document" },
+      {
+        summary: null,
+        objects: [],
+        visual_pages: [1],
+        text_pages: [1, 2, 3],
+        text_blocks: [
+          { text: "Page one", confidence: 0.9, box: { x: 0.1, y: 0.1, w: 0.5, h: 0.05 }, language: "en", line_index: 0, page: 1 },
+          { text: "Page two", confidence: 0.4, box: { x: 0.1, y: 0.1, w: 0.5, h: 0.05 }, language: "en", line_index: 1, page: 2 },
+          { text: "Page three", confidence: 0.9, box: null, language: "en", line_index: 2, page: 3 },
+        ],
+        document: { doc_type: "invoice", pages: 3, fields: [] },
+      },
+    );
+
+  it("draws only the boxes of the page on the stage", () => {
+    expect(regionsFor(doc(), 1).map((r) => r.id)).toEqual(["t0"]);
+    expect(regionsFor(doc(), 2).map((r) => r.id)).toEqual(["t1"]);
+    expect(regionsFor(doc(), 3)).toEqual([]);
+  });
+
+  it("states the scope: what the model saw and which pages were read", () => {
+    renderWithLocale(<Plate analysis={doc()} number={1} sourceKind="pdf" pageCount={3} currentPage={1} onPage={() => {}} />);
+    expect(screen.getByTestId("plate-scope")).toHaveTextContent("The vision model saw page 1. Text was read from pages 1–3.");
+  });
+
+  it("makes no visual claim in basic mode", () => {
+    const basic = { ...doc(), provider: { provider: "basic", model: null, mode: "basic" as const } };
+    renderWithLocale(<Plate analysis={basic} number={1} sourceKind="pdf" pageCount={3} />);
+    const scope = screen.getByTestId("plate-scope");
+    expect(scope).not.toHaveTextContent("saw page");
+    expect(scope).toHaveTextContent("No vision model is configured");
+  });
+
+  it("groups text by page and switches the stage to a line's page", () => {
+    const onPage = vi.fn();
+    renderWithLocale(<Plate analysis={doc()} number={1} sourceKind="pdf" pageCount={3} currentPage={1} onPage={onPage} />);
+    const pages = screen.getAllByTestId("text-page");
+    expect(pages.map((p) => p.getAttribute("data-page"))).toEqual(["1", "2", "3"]);
+    fireEvent.click(screen.getByText("Page two"));
+    expect(onPage).toHaveBeenCalledWith(2);
   });
 });

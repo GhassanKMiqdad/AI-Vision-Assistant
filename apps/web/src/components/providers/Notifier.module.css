@@ -1,6 +1,7 @@
 .dock {
   position: fixed;
-  inset-block-end: var(--space-5);
+  /* Above the phone's bottom navigation, never over it. */
+  inset-block-end: calc(var(--bottom-safe) + var(--space-4));
   inset-inline-start: var(--gutter);
   z-index: 50;
   pointer-events: none;

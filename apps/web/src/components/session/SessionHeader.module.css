@@ -1,25 +1,33 @@
 .header {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 .meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
-  color: var(--c-text-tertiary);
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--type-label-size);
+  color: var(--c-text-secondary);
 }
-.rule {
-  inline-size: var(--space-5);
-  block-size: 1px;
-  background: var(--c-line-strong);
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  min-block-size: 28px;
+  border-radius: var(--radius-round);
+  background: var(--c-surface);
+  border: var(--hairline) solid var(--c-hairline);
+  color: var(--c-text-primary);
+  font-weight: 500;
 }
 .pinnedMark {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: var(--c-ion);
-  font-family: var(--font-text);
+  font-weight: 500;
 }
 .title {
   overflow-wrap: anywhere;
@@ -30,14 +38,11 @@
 }
 .titleInput {
   inline-size: 100%;
-  padding: 0;
-  border: 0;
-  border-block-end: 1px solid var(--c-ion);
-  background: transparent;
+  padding: var(--space-1) var(--space-2);
+  border: var(--hairline) solid var(--c-ion);
+  border-radius: var(--radius-control);
+  background: var(--c-surface);
   color: var(--c-text-primary);
-}
-.titleInput:focus {
-  outline: none;
 }
 .renameActions {
   display: flex;
@@ -57,18 +62,21 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding-inline-start: var(--space-2);
+  padding-inline-start: var(--space-3);
+  min-block-size: 36px;
   border: var(--hairline) solid var(--c-hairline);
-  border-radius: var(--radius-instrument);
+  border-radius: var(--radius-round);
+  background: var(--c-surface);
   font-size: var(--type-label-size);
-  color: var(--c-text-secondary);
+  color: var(--c-text-primary);
 }
 .tagRemove {
   display: grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  color: var(--c-text-tertiary);
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: var(--radius-round);
+  color: var(--c-text-secondary);
 }
 .tagRemove:hover {
   color: var(--c-danger);
@@ -77,19 +85,22 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding-inline: var(--space-2);
-  border-block-end: 1px dashed var(--c-line-strong);
-  color: var(--c-text-tertiary);
+  min-block-size: 36px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-round);
+  border: var(--hairline) dashed var(--c-line-strong);
+  color: var(--c-text-secondary);
 }
 .addTag:focus-within {
-  border-block-end: 1px solid var(--c-ion);
+  border-style: solid;
+  border-color: var(--c-ion);
 }
 .tagIcon {
   flex: none;
 }
 .tagInput {
-  inline-size: 9rem;
-  min-block-size: 32px;
+  inline-size: 8rem;
+  min-block-size: 34px;
   border: 0;
   background: transparent;
   font-size: var(--type-label-size);
@@ -99,7 +110,7 @@
   outline: none;
 }
 .tagInput::placeholder {
-  color: var(--c-text-tertiary);
+  color: var(--c-text-secondary);
 }
 
 .toolbar {
@@ -108,6 +119,6 @@
   gap: var(--space-1);
   margin-inline-start: calc(-1 * var(--space-2));
 }
-.delete:hover {
+.delete:hover:not(:disabled) {
   color: var(--c-danger) !important;
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { ViewTransition, type CSSProperties } from "react";
+import { useState, ViewTransition, type CSSProperties } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
 import { fmt, formatBytes } from "@/i18n/format";
 import type { ImageAsset } from "@/lib/api/types";
+import { pageImageUrl } from "@/lib/api/endpoints";
 import type { Region } from "@/lib/regions";
 import { useReducedMotion } from "@/lib/prefs";
 import { MetaStrip, Viewfinder } from "@/components/stage/Viewfinder";
@@ -14,9 +15,11 @@ export type StageView = "flat" | "exploded";
 export type StageLayer = "all" | "source" | "perception" | "text";
 
 interface Props {
+  sessionId: string;
   src: string;
   title: string;
   image: ImageAsset;
+  /** Regions of the page being shown. */
   regions: Region[];
   activeId: string | null;
   onActive: (id: string | null) => void;
@@ -26,13 +29,21 @@ interface Props {
   layer: StageLayer;
   onLayer: (l: StageLayer) => void;
   onImageError?: () => void;
+  /** Documents: 1-based page on the stage, and how many there are. */
+  page: number;
+  pageCount: number;
+  onPage: (page: number) => void;
+  onInspect: () => void;
+  /** Phones: the source preview can be folded away to give the reading room. */
+  collapsed: boolean;
+  onCollapsed: (c: boolean) => void;
 }
 
 /*
  * Image space never mirrors: overlay geometry uses physical left/top on purpose,
  * because boxes are normalised to the image's own top-left origin.
  */
-function boxStyle(r: Region): CSSProperties {
+export function boxStyle(r: Region): CSSProperties {
   return {
     left: `${r.box.x * 100}%`,
     top: `${r.box.y * 100}%`,
@@ -41,23 +52,25 @@ function boxStyle(r: Region): CSSProperties {
   };
 }
 
-function Overlays({
+export function Overlays({
   regions,
   activeId,
   onActive,
   only,
   showText,
+  className,
 }: {
   regions: Region[];
   activeId: string | null;
-  onActive: (id: string | null) => void;
+  onActive?: (id: string | null) => void;
   only?: Region["layer"];
   showText?: boolean;
+  className?: string;
 }) {
   const shown = only ? regions.filter((r) => r.layer === only) : regions;
   if (!shown.length) return null;
   return (
-    <div className={styles.overlays} aria-hidden="true" data-testid="region-overlays">
+    <div className={[styles.overlays, className].filter(Boolean).join(" ")} aria-hidden="true" data-testid="region-overlays">
       {shown.map((r) => (
         <div
           key={r.id}
@@ -66,11 +79,15 @@ function Overlays({
           data-active={activeId === r.id || undefined}
           data-region={r.id}
           style={boxStyle(r)}
-          onPointerEnter={() => onActive(r.id)}
-          onPointerLeave={() => onActive(null)}
+          onPointerMove={onActive ? () => onActive(r.id) : undefined}
+          onPointerLeave={onActive ? () => onActive(null) : undefined}
         >
           <span className={`${styles.tag} t-mono`}>{r.layer === "text" ? `T${r.n}` : r.n}</span>
-          {showText && r.layer === "text" && <span className={styles.regionText} dir="auto">{r.label}</span>}
+          {showText && r.layer === "text" && (
+            <span className={styles.regionText} dir="auto">
+              {r.label}
+            </span>
+          )}
         </div>
       ))}
     </div>
@@ -93,11 +110,80 @@ function Leader({ region }: { region: Region | undefined }) {
   );
 }
 
+export function PagePager({
+  sessionId,
+  page,
+  pageCount,
+  onPage,
+  thumbs = true,
+}: {
+  sessionId: string;
+  page: number;
+  pageCount: number;
+  onPage: (p: number) => void;
+  thumbs?: boolean;
+}) {
+  const { t } = useI18n();
+  if (pageCount <= 1) return null;
+  const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
+  return (
+    <nav className={styles.pager} aria-label={t.pages.navLabel} data-testid="page-nav">
+      <div className={styles.pagerRow}>
+        <button
+          type="button"
+          className={styles.pagerBtn}
+          onClick={() => onPage(page - 1)}
+          disabled={page <= 1}
+          aria-label={t.pages.previous}
+        >
+          <Icon name="chevron" className={styles.prev} />
+        </button>
+        <p className={styles.pagerLabel} aria-live="polite" data-testid="page-label">
+          {fmt(t.pages.of, { n: page, total: pageCount })}
+        </p>
+        <button
+          type="button"
+          className={styles.pagerBtn}
+          onClick={() => onPage(page + 1)}
+          disabled={page >= pageCount}
+          aria-label={t.pages.next}
+        >
+          <Icon name="chevron" />
+        </button>
+      </div>
+      {thumbs && (
+        <ol className={styles.thumbs}>
+          {pages.map((p) => (
+            <li key={p}>
+              <button
+                type="button"
+                className={styles.thumb}
+                aria-current={p === page ? "page" : undefined}
+                aria-label={fmt(t.pages.page, { n: p })}
+                onClick={() => onPage(p)}
+                data-testid="page-thumb"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={pageImageUrl(sessionId, p, "thumb")} alt="" loading="lazy" draggable={false} />
+                <span className={`${styles.thumbN} t-mono`} dir="ltr" aria-hidden="true">
+                  {p}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </nav>
+  );
+}
+
 export function SessionStage(p: Props) {
   const { t } = useI18n();
   const reduced = useReducedMotion();
+  const [natural, setNatural] = useState<{ src: string; w: number; h: number } | null>(null);
   const { width, height } = p.image;
-  const ar = width > 0 && height > 0 ? width / height : 4 / 3;
+  // Other pages may have their own proportions: use the loaded image's own size.
+  const ar = natural && natural.src === p.src ? natural.w / natural.h : width > 0 && height > 0 ? width / height : 4 / 3;
   const active = p.regions.find((r) => r.id === p.activeId);
   const perception = p.regions.filter((r) => r.layer === "perception").length;
   const text = p.regions.filter((r) => r.layer === "text").length;
@@ -107,100 +193,127 @@ export function SessionStage(p: Props) {
     { key: "perception", label: t.stage.layers.perception, count: perception },
     { key: "text", label: t.stage.layers.text, count: text },
   ];
+  const isPdf = p.pageCount > 1 || p.image.original_mime_type === "application/pdf";
+  const alt =
+    p.pageCount > 1
+      ? fmt(t.stage.pageAlt, { title: p.title, n: p.page, total: p.pageCount })
+      : fmt(t.stage.imageAlt, { title: p.title });
 
   const img = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      key={p.src}
       src={p.src}
-      alt={fmt(t.stage.imageAlt, { title: p.title })}
+      alt={alt}
       className={styles.img}
       draggable={false}
       onError={p.onImageError}
+      onLoad={(e) => {
+        const el = e.currentTarget;
+        if (el.naturalWidth && el.naturalHeight) setNatural({ src: p.src, w: el.naturalWidth, h: el.naturalHeight });
+      }}
     />
   );
 
   return (
-    <div className={styles.stage}>
-      <Viewfinder className={styles.frame} active={p.analysing}>
-        {!exploded ? (
-          <div className={styles.imgBox} style={{ ["--ar" as string]: ar }} data-analysing={p.analysing || undefined}>
-            <ViewTransition name="stage-image" share="stage-morph" default="none">
-              {img}
-            </ViewTransition>
-            <Overlays regions={p.regions} activeId={p.activeId} onActive={p.onActive} />
-            <Leader region={active} />
-            {p.analysing && (
-              <span className={styles.scanTrack} aria-hidden="true">
-                <span className={styles.scan} />
-              </span>
-            )}
-          </div>
-        ) : (
-          <div
-            className={styles.scene}
-            data-flat={reduced || undefined}
-            data-layer={p.layer}
-            data-testid="exploded-view"
-          >
-            <div className={styles.stack} style={{ ["--ar" as string]: ar }}>
-              <div className={styles.layer} data-layer="source" data-dim={p.layer !== "all" && p.layer !== "source" ? "" : undefined}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.src} alt="" className={styles.img} draggable={false} />
-                <span className={`${styles.layerTag} t-mono t-micro`}>01 · SOURCE</span>
-              </div>
-              <div className={styles.layer} data-layer="perception" data-dim={p.layer !== "all" && p.layer !== "perception" ? "" : undefined}>
-                <Overlays regions={p.regions} activeId={p.activeId} onActive={p.onActive} only="perception" />
-                <span className={`${styles.layerTag} t-mono t-micro`}>02 · PERCEPTION · {perception}</span>
-              </div>
-              <div className={styles.layer} data-layer="text" data-dim={p.layer !== "all" && p.layer !== "text" ? "" : undefined}>
-                <Overlays regions={p.regions} activeId={p.activeId} onActive={p.onActive} only="text" showText />
-                <span className={`${styles.layerTag} t-mono t-micro`}>03 · TEXT · {text}</span>
+    <div className={styles.stage} data-collapsed={p.collapsed || undefined}>
+      <div className={styles.sourceBar}>
+        <p className={styles.sourceLabel}>
+          <Icon name={isPdf ? "file" : "image"} />
+          <span>{isPdf ? t.stage.sourcePdf : t.stage.sourceImage}</span>
+          {p.pageCount > 1 && (
+            <span className={styles.sourcePage}>{fmt(t.pages.of, { n: p.page, total: p.pageCount })}</span>
+          )}
+        </p>
+        <button
+          type="button"
+          className={styles.collapse}
+          aria-expanded={!p.collapsed}
+          aria-controls="stage-body"
+          onClick={() => p.onCollapsed(!p.collapsed)}
+          data-testid="stage-toggle"
+        >
+          {p.collapsed ? t.stage.show : t.stage.hide}
+          <Icon name="chevronDown" className={styles.collapseIcon} />
+        </button>
+      </div>
+
+      <div id="stage-body" className={styles.body} hidden={p.collapsed}>
+        <Viewfinder className={styles.frame} active={p.analysing}>
+          {!exploded ? (
+            <div className={styles.imgBox} style={{ ["--ar" as string]: ar }} data-analysing={p.analysing || undefined}>
+              <ViewTransition name="stage-image" share="stage-morph" default="none">
+                {img}
+              </ViewTransition>
+              <Overlays regions={p.regions} activeId={p.activeId} onActive={p.onActive} />
+              <Leader region={active} />
+              {p.analysing && (
+                <span className={styles.scanTrack} aria-hidden="true">
+                  <span className={styles.scan} />
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className={styles.scene} data-flat={reduced || undefined} data-layer={p.layer} data-testid="exploded-view">
+              <div className={styles.stack} style={{ ["--ar" as string]: ar }}>
+                <div className={styles.layer} data-layer="source" data-dim={p.layer !== "all" && p.layer !== "source" ? "" : undefined}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.src} alt="" className={styles.img} draggable={false} />
+                  <span className={`${styles.layerTag} t-mono t-micro`}>01 · SOURCE</span>
+                </div>
+                <div className={styles.layer} data-layer="perception" data-dim={p.layer !== "all" && p.layer !== "perception" ? "" : undefined}>
+                  <Overlays regions={p.regions} activeId={p.activeId} onActive={p.onActive} only="perception" />
+                  <span className={`${styles.layerTag} t-mono t-micro`}>02 · PERCEPTION · {perception}</span>
+                </div>
+                <div className={styles.layer} data-layer="text" data-dim={p.layer !== "all" && p.layer !== "text" ? "" : undefined}>
+                  <Overlays regions={p.regions} activeId={p.activeId} onActive={p.onActive} only="text" showText />
+                  <span className={`${styles.layerTag} t-mono t-micro`}>03 · TEXT · {text}</span>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </Viewfinder>
+          )}
+        </Viewfinder>
 
-      <div className={styles.under}>
-        <MetaStrip
-          items={[
-            `${width}×${height}`,
-            formatBytes(p.image.size_bytes),
-            (p.image.original_mime_type.split("/")[1] ?? "").toUpperCase(),
-            p.image.page_count ? `${p.image.page_count} PP` : null,
-            ar > 1.05 ? "LANDSCAPE" : ar < 0.95 ? "PORTRAIT" : "SQUARE",
-            p.image.exif_stripped ? "NO EXIF" : null,
-            p.regions.length ? `${p.regions.length} REGIONS` : "NO REGIONS",
-          ]}
-        />
-        <div className={styles.controls}>
-          <div className={styles.segmented} role="group" aria-label={t.stage.view}>
-            <button type="button" aria-pressed={!exploded} onClick={() => p.onView("flat")}>
-              {t.stage.flat}
+        <div className={styles.under}>
+          <PagePager sessionId={p.sessionId} page={p.page} pageCount={p.pageCount} onPage={p.onPage} />
+          <div className={styles.controls}>
+            <button type="button" className={styles.inspect} onClick={p.onInspect} data-testid="inspect">
+              <Icon name="zoomIn" />
+              {t.inspect.open}
             </button>
-            <button type="button" aria-pressed={exploded} onClick={() => p.onView("exploded")} data-testid="explode">
-              <Icon name="layers" size={14} />
-              {t.stage.exploded}
-            </button>
+            <div className={styles.segmented} role="group" aria-label={t.stage.view}>
+              <button type="button" aria-pressed={!exploded} onClick={() => p.onView("flat")}>
+                {t.stage.flat}
+              </button>
+              <button type="button" aria-pressed={exploded} onClick={() => p.onView("exploded")} data-testid="explode">
+                <Icon name="layers" size={14} />
+                {t.stage.exploded}
+              </button>
+            </div>
           </div>
           {exploded && (
             <div className={styles.layerPicker} role="group" aria-label={t.stage.layersLabel}>
               {[{ key: "all" as const, label: t.stage.layers.all, count: null }, ...layers].map((l) => (
-                <button
-                  key={l.key}
-                  type="button"
-                  aria-pressed={p.layer === l.key}
-                  onClick={() => p.onLayer(l.key)}
-                  className={styles.layerBtn}
-                >
+                <button key={l.key} type="button" aria-pressed={p.layer === l.key} onClick={() => p.onLayer(l.key)} className={styles.layerBtn}>
                   {l.label}
                   {l.count !== null && <span className="t-mono"> {l.count}</span>}
                 </button>
               ))}
             </div>
           )}
+          {exploded && <p className={styles.hint}>{t.stage.explodedHint}</p>}
+          <MetaStrip
+            className={styles.meta}
+            items={[
+              `${width}×${height}`,
+              formatBytes(p.image.size_bytes),
+              (p.image.original_mime_type.split("/")[1] ?? "").toUpperCase(),
+              p.image.page_count ? `${p.image.page_count} PP` : null,
+              p.image.exif_stripped ? "NO EXIF" : null,
+              p.regions.length ? `${p.regions.length} REGIONS` : "NO REGIONS",
+            ]}
+          />
         </div>
-        {exploded && <p className={`${styles.hint} t-small`}>{t.stage.explodedHint}</p>}
       </div>
     </div>
   );

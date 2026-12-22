@@ -15,30 +15,30 @@
   }
 }
 
-/* Layout constants derived from the token scale. */
+/* Layout constants derived from the token scale (tokens 1.1 → layout.*). */
 :root {
   --bar-h: 56px;
-  /* Full instrument-bar height: two rows (brand, nav) on compact screens. */
-  --bar-total: 94px;
-  --gutter: var(--space-4);
+  --bar-total: 57px;
+  --gutter: var(--layout-gutter-compact);
   --page-max: 1440px;
   --col-gap: var(--space-6);
-  --measure: 62ch;
+  --measure: 66ch;
+  /* Phones: what the fixed bottom navigation occupies. */
+  --bottom-safe: calc(var(--layout-bottom-nav-height) + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 720px) {
   :root {
-    --gutter: var(--space-6);
+    --gutter: var(--layout-gutter-medium);
+    --bottom-safe: 0px;
   }
 }
-@media (min-width: 900px) {
-  :root {
-    --bar-total: 57px;
-  }
+html[data-typing] {
+  --bottom-safe: 0px;
 }
 @media (min-width: 1080px) {
   :root {
-    --gutter: var(--space-7);
-    --col-gap: var(--space-8);
+    --gutter: var(--layout-gutter-expanded);
+    --col-gap: var(--space-7);
   }
 }
 
@@ -128,8 +128,7 @@ a {
 /* Focus: always visible, always Ion (human action). */
 :focus-visible {
   outline: 2px solid var(--c-focus-ring);
-  outline-offset: 3px;
-  border-radius: var(--radius-instrument);
+  outline-offset: 2px;
 }
 :focus:not(:focus-visible) {
   outline: none;
@@ -179,6 +178,14 @@ a {
   font-size: var(--type-small-size);
   line-height: var(--type-small-lh);
 }
+/* Arabic body copy: a more generous line height for comfortable reading. */
+:lang(ar) body,
+:lang(ar) .t-body-l {
+  line-height: 1.75;
+}
+:lang(ar) .t-small {
+  line-height: 1.65;
+}
 .t-label {
   font-size: var(--type-label-size);
   line-height: var(--type-label-lh);
@@ -220,6 +227,8 @@ a {
 
 .sr-only {
   position: absolute !important;
+  /* Pin to the start edge: in RTL the static position can land past the viewport edge. */
+  inset-inline-start: 0;
   inline-size: 1px;
   block-size: 1px;
   padding: 0;

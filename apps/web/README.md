@@ -36,15 +36,25 @@ at build time and self-hosted.
 | `pnpm lint`      | ESLint (`next/core-web-vitals` + TypeScript), zero warnings allowed          |
 | `pnpm typecheck` | `next typegen && tsc --noEmit` (strict)                                      |
 | `pnpm test`      | Vitest + Testing Library unit tests (`src/**/*.test.ts(x)`)                  |
-| `pnpm e2e`       | Playwright: builds, starts on :3100, runs flow + axe + screenshot specs      |
+| `pnpm e2e`       | Playwright: builds, starts on :3100, runs all specs below                    |
 | `pnpm tokens`    | Regenerates `src/styles/tokens.css` from `packages/design-tokens/tokens.json` |
 | `pnpm gen:api`   | Regenerates `src/lib/api/schema.gen.ts` from `packages/shared-contracts/openapi.json` (openapi-typescript) |
 | `pnpm check:api` | Regenerates into a temp file and fails if `schema.gen.ts` is stale (run in CI) |
 
 `pnpm e2e` builds first; set `E2E_SKIP_BUILD=1` to reuse an existing build. It uses the
 preinstalled Chromium at `/opt/pw-browsers/chromium` (override with `PW_CHROMIUM`).
-Screenshots (1440×900 and 390×844, both locales, `deviceScaleFactor: 1`) are written to
-`e2e/screenshots/`. The test image is generated from `e2e/fixtures/storefront.svg` with
+Specs:
+
+- `flow`, `agent`, `a11y`: the user journeys, the agent, and axe (no serious/critical violations).
+- `layout`: contracts pixels don't prove. Upload actions on screen at 360×800 and 390×844, 200% text
+  without sideways scroll, the composer above an open keyboard, page-specific boxes, boxes glued to
+  the image while zooming, honest failed sign-out, honest recovery, theme surviving hydration.
+- `visual`: `toHaveScreenshot` baselines in `e2e/visual.spec.ts-snapshots/` (360, 390, 820, 1440 px;
+  ar + en; both themes; high contrast; offline). Look at a change before accepting it. Differences
+  under 1% are tolerated and *not* rewritten by `--update-snapshots`; delete the file to force one.
+- `screens`: review images only (1440×900 and 390×844), written to `e2e/screenshots/`.
+
+Everything they show is fixture data from `e2e/mock-api.ts`, not model output. The test image is generated from `e2e/fixtures/storefront.svg` with
 `node e2e/fixtures/make-fixture.mjs`.
 
 ## Structure
@@ -53,7 +63,7 @@ Screenshots (1440×900 and 390×844, both locales, `deviceScaleFactor: 1`) are w
 src/
   proxy.ts                    locale redirect (`/` → saved choice or /ar); skips /api
   app/[locale]/               root layout: <html lang dir>, fonts, pre-paint prefs script
-    (auth)/sign-in, sign-up   editorial split screen
+    (auth)/                   sign-in, sign-up, forgot-password, reset-password, verify-email
     (app)/                    instrument bar + auth gate + capability notice
       page.tsx                workspace (empty stage)
       s/[id]/                 session: stage + reading (plates, interview)
@@ -63,7 +73,7 @@ src/
     iris/        SVG iris (first paint, header mark, fallback) + lazy three.js hero
     stage/       viewfinder frame + mono meta strip
     workspace/   drop / paste / choose / camera, upload → session hand-off
-    session/     stage (regions, ink leader, exploded view), header, action bar
+    session/     stage (regions, pages, exploded view), InspectView (zoom/pan), header, action bar
     plate/       the Plate and its tools (copy, export, speak)
     interview/   Q&A thread and composer (Ask / Agent)
     agent/       agent run state, detent trace, provenance stamp, execution log

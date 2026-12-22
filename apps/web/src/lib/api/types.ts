@@ -31,6 +31,8 @@ export interface User {
   display_name: string | null;
   locale: Language;
   created_at: string;
+  /** v1.2: null until the address is confirmed. */
+  email_verified_at: string | null;
 }
 export interface AuthResponse {
   user: User;
@@ -45,6 +47,24 @@ export interface UpdateUserRequest {
   locale?: Language | null;
 }
 
+// ---------- Account recovery (v1.2) ----------
+export interface PasswordResetRequest {
+  email: string;
+}
+export interface PasswordResetConfirm {
+  token: string;
+  password: string;
+}
+export interface EmailVerifyConfirm {
+  token: string;
+}
+/** 202 body. `outbox` = development server: written to the server outbox, NOT delivered. */
+export interface RecoveryAccepted {
+  status: "accepted";
+  delivery: "outbox" | "smtp";
+}
+export type EmailDelivery = "disabled" | "outbox" | "smtp";
+
 // ---------- System ----------
 export interface Health {
   status: "ok";
@@ -57,6 +77,13 @@ export interface ProviderStatus {
   mode: CapabilityMode;
   languages: Language[];
   note: string | null;
+  /**
+   * null = configured but not yet verified; true = the latest request/probe succeeded;
+   * false = it failed. A `live` mode without `verified === true` is not a proven model.
+   */
+  verified: boolean | null;
+  /** When `verified` was last established. */
+  checked_at: string | null;
 }
 export interface CapabilityLimits {
   max_upload_bytes: number;
@@ -71,6 +98,11 @@ export interface Capabilities {
   /** Tool-using agent (v1.1); mode "unavailable" until a local model is configured. */
   agent: ProviderStatus;
   limits: CapabilityLimits;
+  /** v1.2: how account e-mails (reset/verify) are delivered. */
+  account: AccountCapabilities;
+}
+export interface AccountCapabilities {
+  email_delivery: EmailDelivery;
 }
 
 // ---------- Sessions ----------
@@ -154,6 +186,8 @@ export interface TextBlock {
   box: Box | null;
   language: Language | "mixed" | null;
   line_index: number;
+  /** v1.2: 1-based page; `box` is relative to that page's image. */
+  page: number;
 }
 export type DocumentFieldKind = "date" | "amount" | "email" | "phone" | "url" | "number" | "text";
 export interface DocumentField {
@@ -198,6 +232,10 @@ export interface AnalysisResult {
   measurements: ImageMeasurements;
   quality: QualityReport;
   warnings: string[];
+  /** v1.2: pages whose image a model actually saw (empty in basic/OCR-only). */
+  visual_pages: number[];
+  /** v1.2: pages whose text was read. */
+  text_pages: number[];
 }
 
 export interface CreateMessageRequest {
@@ -213,6 +251,8 @@ export interface Message {
   status: "completed" | "failed";
   error: ErrorBody | null;
   created_at: string;
+  /** v1.2: analysis whose summary/text grounded this answer; null = unknown (never inferred). */
+  grounding_analysis_id: string | null;
 }
 export interface MessageExchange {
   user_message: Message;
@@ -230,6 +270,8 @@ export interface ListSessionsQuery {
 export type ExportFormat = "txt" | "md" | "json";
 /** GET /sessions/{id}/image?variant= — `thumb` (≤320 px) is for lists, `preview` for the stage. */
 export type ImageVariant = "preview" | "original" | "thumb";
+/** GET /sessions/{id}/pages/{n}/image?variant= */
+export type PageImageVariant = "preview" | "thumb";
 
 // ---------- Agent (v1.1) ----------
 export type AgentRunStatus = "running" | "completed" | "step_limit" | "failed";

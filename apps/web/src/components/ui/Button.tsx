@@ -2,7 +2,7 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 import styles from "./Button.module.css";
 
-export type ButtonVariant = "primary" | "quiet" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "tonal" | "quiet" | "ghost" | "danger";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;

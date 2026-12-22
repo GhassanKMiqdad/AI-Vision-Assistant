@@ -39,11 +39,14 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   if (!isLocale(locale)) notFound();
   return (
     <html lang={locale} dir={dirFor(locale)} data-theme="obsidian" className={fontVariables} suppressHydrationWarning>
-      <head>
-        {/* Apply stored theme / contrast / motion before first paint (no flash). */}
-        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
-      </head>
       <body>
+        {/*
+          Applies the stored theme / contrast / motion before first paint (no flash). It sits first in
+          <body>, not in an explicit <head>: when a <head> child arrives late from the stream, React
+          re-enters <head>, loses its place, reports a mismatch (#418) and rebuilds <html>, which
+          drops these attributes. e2e: "stored theme survives hydration".
+        */}
+        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
         <Providers locale={locale}>{children}</Providers>
       </body>
     </html>

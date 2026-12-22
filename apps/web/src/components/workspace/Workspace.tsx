@@ -4,32 +4,33 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useId, useRef, useState, ViewTransition } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
-import { fmt, formatBytes, techDate, catalogueCode } from "@/i18n/format";
+import { fmt, formatBytes, techDate } from "@/i18n/format";
 import { api, imageUrl } from "@/lib/api/endpoints";
+import { isApiError } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
+import { uploadSession, type UploadProgress } from "@/lib/api/uploadSession";
 import type { SessionSummary } from "@/lib/api/types";
 import { acceptAttribute, effectiveMime, typesLabel, validateUpload, type UploadIssue } from "@/lib/upload";
 import { primeSession } from "@/lib/sessionCache";
-import { APERTURE, fNumber, type IrisState } from "@/lib/iris";
+import { emitSessionEvent, onSessionEvent } from "@/lib/sessionEvents";
+import type { IrisState } from "@/lib/iris";
 import { useCapabilities } from "@/components/providers/CapabilitiesProvider";
 import { useNotifier } from "@/components/providers/Notifier";
 import { useIrisContext, useReportIris } from "@/components/shell/IrisStateContext";
 import { IrisHero } from "@/components/iris/IrisHero";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { MetaStrip, Viewfinder } from "@/components/stage/Viewfinder";
+import { Viewfinder } from "@/components/stage/Viewfinder";
 import { InstrumentStatus } from "./InstrumentStatus";
 import { CameraModal } from "./CameraModal";
 import styles from "./Workspace.module.css";
 
 type Phase = "idle" | "armed" | "uploading" | "error";
 interface Placed {
+  file: File;
   url: string | null;
-  name: string;
   mime: string;
-  size: number;
-  width?: number;
-  height?: number;
+  progress: UploadProgress;
 }
 
 function isTouchDevice(): boolean {
@@ -44,19 +45,27 @@ export function Workspace() {
   const { setHeroReceded } = useIrisContext();
   const [phase, setPhase] = useState<Phase>("idle");
   const [placed, setPlaced] = useState<Placed | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; file: File | null } | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const pdfInput = useRef<HTMLInputElement>(null);
   const captureInput = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const busy = useRef(false);
+  const upload = useRef<AbortController | null>(null);
   const limitsId = useId();
   const errorId = useId();
+  const progressId = useId();
 
   const irisState: IrisState =
     phase === "armed" ? "armed" : phase === "uploading" ? "ingest" : phase === "error" ? "error" : "idle";
   useReportIris(irisState);
   useEffect(() => () => setHeroReceded(false), [setHeroReceded]);
+  // Leaving the page cancels an upload in flight.
+  useEffect(() => () => upload.current?.abort(), []);
+
+  const acceptsPdf = limits.accepted_mime_types.includes("application/pdf");
+  const imageTypes = limits.accepted_mime_types.filter((m) => m.startsWith("image/"));
 
   const issueText = useCallback(
     (issue: UploadIssue) => {
@@ -74,7 +83,7 @@ export function Workspace() {
       const issue = validateUpload(file, limits);
       if (issue) {
         const msg = issueText(issue);
-        setError(msg);
+        setError({ message: msg, file: null });
         setPhase("error");
         announce(msg);
         return;
@@ -83,27 +92,40 @@ export function Workspace() {
       setError(null);
       const mime = effectiveMime(file);
       const url = mime.startsWith("image/") ? URL.createObjectURL(file) : null;
+      const ctrl = new AbortController();
+      upload.current = ctrl;
       // Shutter: the image takes the stage and the hero recedes into the header mark.
       startTransition(() => {
-        setPlaced({ url, name: file.name, mime, size: file.size });
+        setPlaced({ file, url, mime, progress: { loaded: 0, total: file.size, sent: false } });
         setPhase("uploading");
         setHeroReceded(true);
       });
       announce(t.workspace.uploading);
       try {
-        const detail = await api.createSession(file, { language: locale });
-        primeSession(detail, url);
+        const detail = await uploadSession(file, {
+          language: locale,
+          signal: ctrl.signal,
+          onProgress: (progress) => setPlaced((p) => (p ? { ...p, progress } : p)),
+        });
+        primeSession(detail, url, file.size);
+        const { image: _i, analyses: _a, messages: _m, ...summary } = detail;
+        void _i;
+        void _a;
+        void _m;
+        emitSessionEvent({ type: "created", summary });
         announce(t.workspace.uploaded);
         router.push(`/${locale}/s/${detail.id}`);
       } catch (e) {
         busy.current = false;
+        upload.current = null;
         if (url) URL.revokeObjectURL(url);
-        const msg = `${t.workspace.uploadFailed} ${errorMessage(t, e)}`;
+        const cancelled = isApiError(e) && e.code === "aborted";
+        const msg = cancelled ? t.workspace.cancelled : `${t.workspace.uploadFailed} ${errorMessage(t, e)}`;
         startTransition(() => {
           setPlaced(null);
           setHeroReceded(false);
-          setPhase("error");
-          setError(msg);
+          setPhase(cancelled ? "idle" : "error");
+          setError(cancelled ? null : { message: msg, file });
         });
         announce(msg);
       }
@@ -115,9 +137,10 @@ export function Workspace() {
     (files: FileList | File[] | null | undefined) => {
       const list = files ? Array.from(files) : [];
       if (!list.length) return;
+      if (list.length > 1) announce(t.validation.multiple);
       void accept(list[0]);
     },
-    [accept],
+    [accept, announce, t.validation.multiple],
   );
 
   // Drag anywhere on the page arms the iris; drop anywhere places the image.
@@ -175,10 +198,123 @@ export function Workspace() {
     else setCameraOpen(true);
   };
 
+  const uploading = phase === "uploading";
   const types = typesLabel(limits.accepted_mime_types);
+  const p = placed?.progress;
+  const pct = p && p.total ? Math.min(100, Math.round((p.loaded / p.total) * 100)) : null;
 
   return (
     <div className={styles.page} data-phase={phase}>
+      <section className={styles.intro} aria-labelledby="workspace-title">
+        <h1 id="workspace-title" className={`${styles.title} t-display-l`}>
+          {t.workspace.title}
+        </h1>
+        <p className={styles.lede}>{t.workspace.lede}</p>
+      </section>
+
+      <section className={styles.panel} aria-label={t.workspace.actionsLabel} data-testid="upload-panel">
+        {!uploading ? (
+          <>
+            <div className={styles.actions}>
+              <Button
+                variant="primary"
+                size="l"
+                icon="image"
+                className={styles.primary}
+                onClick={() => fileInput.current?.click()}
+                aria-describedby={limitsId}
+                data-testid="action-choose"
+              >
+                {t.workspace.choose}
+              </Button>
+              <Button variant="tonal" size="l" icon="camera" onClick={openCamera} data-testid="action-capture">
+                {t.workspace.camera}
+              </Button>
+              {acceptsPdf && (
+                <Button variant="tonal" size="l" icon="file" onClick={() => pdfInput.current?.click()} data-testid="action-pdf">
+                  {t.workspace.pdf}
+                </Button>
+              )}
+            </div>
+            <p id={limitsId} className={styles.limits}>
+              <span>
+                {t.workspace.limitsLead}{" "}
+                <bdi dir="ltr" className={styles.limitsValue}>
+                  {types}
+                </bdi>
+              </span>
+              <span>
+                {t.workspace.maxSize}{" "}
+                <bdi dir="ltr" className={styles.limitsValue}>
+                  {formatBytes(limits.max_upload_bytes)}
+                </bdi>
+              </span>
+              {acceptsPdf && <span>{fmt(t.workspace.maxPages, { n: limits.max_pdf_pages })}</span>}
+            </p>
+            <p className={styles.pasteHint}>{t.workspace.pasteHint}</p>
+          </>
+        ) : (
+          <div className={styles.progress} data-testid="upload-progress">
+            <div className={styles.progressHead}>
+              {placed?.url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={placed.url} alt="" className={styles.progressThumb} />
+              ) : (
+                <span className={styles.progressThumb} data-doc aria-hidden="true">
+                  <Icon name="file" size={20} />
+                </span>
+              )}
+              <div className={styles.progressText}>
+                <p className={styles.progressName} dir="auto">
+                  {placed?.file.name}
+                </p>
+                <p className={styles.progressStatus} role="status" id={progressId}>
+                  {p?.sent
+                    ? t.workspace.processing
+                    : p?.total
+                      ? fmt(t.workspace.progress, { loaded: formatBytes(p.loaded), total: formatBytes(p.total) })
+                      : t.workspace.uploading}
+                </p>
+              </div>
+              <span className={`${styles.pct} t-mono`} dir="ltr" aria-hidden="true">
+                {pct !== null && !p?.sent ? `${pct}%` : ""}
+              </span>
+            </div>
+            {/* Real bytes only: indeterminate when the browser can't report a total, and while the server works. */}
+            <progress
+              className={styles.bar}
+              aria-labelledby={progressId}
+              {...(p?.total && !p.sent ? { value: p.loaded, max: p.total } : {})}
+              data-testid="upload-bar"
+            />
+            <div>
+              <Button
+                variant="quiet"
+                icon="close"
+                onClick={() => upload.current?.abort()}
+                disabled={!!p?.sent}
+                data-testid="upload-cancel"
+              >
+                {t.workspace.cancel}
+              </Button>
+            </div>
+          </div>
+        )}
+        {error && (
+          <div id={errorId} className={styles.error} role="alert">
+            <p>
+              <Icon name="warn" />
+              <span>{error.message}</span>
+            </p>
+            {error.file && (
+              <Button variant="quiet" icon="retry" onClick={() => error.file && void accept(error.file)} data-testid="upload-retry">
+                {t.common.retry}
+              </Button>
+            )}
+          </div>
+        )}
+      </section>
+
       <section className={styles.stage} aria-label={t.workspace.stageLabel}>
         <Viewfinder className={styles.frame} active={phase === "armed"} tone={phase === "error" ? "danger" : "neutral"}>
           {placed ? (
@@ -186,25 +322,13 @@ export function Workspace() {
               {placed.url ? (
                 <ViewTransition name="stage-image" share="stage-morph" default="none">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={placed.url}
-                    alt=""
-                    className={styles.placedImage}
-                    onLoad={(e) => {
-                      const img = e.currentTarget;
-                      setPlaced((p) => (p ? { ...p, width: img.naturalWidth, height: img.naturalHeight } : p));
-                    }}
-                  />
+                  <img src={placed.url} alt="" className={styles.placedImage} />
                 </ViewTransition>
               ) : (
                 <div className={styles.docGlyph} aria-hidden="true">
                   <span className="t-mono t-micro">PDF</span>
                 </div>
               )}
-              <p className={styles.placing} role="status">
-                <span className={styles.scanline} aria-hidden="true" />
-                {t.workspace.uploading}
-              </p>
             </div>
           ) : (
             <button
@@ -212,88 +336,24 @@ export function Workspace() {
               className={styles.drop}
               aria-describedby={error ? `${limitsId} ${errorId}` : limitsId}
               onClick={() => fileInput.current?.click()}
+              tabIndex={-1}
             >
               <ViewTransition name="iris-mark" share="iris-recede" default="none">
                 <span className={styles.irisWrap}>
                   <IrisHero state={irisState} className={styles.iris} />
                 </span>
               </ViewTransition>
-              <span className={`${styles.cue} t-micro`}>
-                {phase === "armed" ? t.workspace.dropArmed : t.workspace.dropCue}
-              </span>
+              <span className={styles.cue}>{phase === "armed" ? t.workspace.dropArmed : t.workspace.dropCue}</span>
               <span className="sr-only">{t.workspace.dropLabel}</span>
             </button>
           )}
         </Viewfinder>
-        <MetaStrip
-          className={styles.meta}
-          items={
-            placed
-              ? [
-                  placed.width && placed.height ? `${placed.width}×${placed.height}` : null,
-                  formatBytes(placed.size),
-                  placed.mime.split("/")[1]?.toUpperCase(),
-                  "UPLOADING",
-                ]
-              : [
-                  `APERTURE ${fNumber(APERTURE[irisState])}`,
-                  `STATE ${irisState.toUpperCase()}`,
-                  `MAX ${formatBytes(limits.max_upload_bytes)}`,
-                  types.replace(/, /g, " "),
-                ]
-          }
-        />
       </section>
 
-      <section className={styles.reading} aria-labelledby="workspace-title">
-        <p className={`${styles.eyebrow} t-micro`}>
-          <span className="t-mono" dir="ltr">
-            PL. 000
-          </span>
-          <span aria-hidden="true" className={styles.rule} />
-          {t.workspace.eyebrow}
-        </p>
-        <h1 id="workspace-title" className={`t-display-xl ${styles.title}`}>
-          {t.workspace.title}
-        </h1>
-        <p className={`t-body-l ${styles.lede}`}>{t.workspace.lede}</p>
-
-        <ol className={styles.verbs}>
-          {t.workspace.verbs.map((v, i) => (
-            <li key={v.name}>
-              <span className={`${styles.verbN} t-mono`} dir="ltr">
-                0{i + 1}
-              </span>
-              <span className={styles.verbName}>{v.name}</span>
-              <span className={styles.verbDesc}>{v.desc}</span>
-            </li>
-          ))}
-        </ol>
-
-        <div className={styles.actions}>
-          <Button variant="primary" size="l" icon="upload" onClick={() => fileInput.current?.click()} disabled={phase === "uploading"}>
-            {t.workspace.choose}
-          </Button>
-          <Button variant="quiet" size="l" icon="camera" onClick={openCamera} disabled={phase === "uploading"}>
-            {t.workspace.camera}
-          </Button>
-        </div>
-        <p id={limitsId} className={`${styles.hint} t-small`}>
-          {t.workspace.pasteHint} {t.workspace.limitsLead}{" "}
-          <bdi dir="ltr" className="t-mono" style={{ whiteSpace: "nowrap" }}>
-            {formatBytes(limits.max_upload_bytes)} · {types}
-          </bdi>
-        </p>
-        {error && (
-          <p id={errorId} className={styles.error} role="alert">
-            <Icon name="warn" />
-            {error}
-          </p>
-        )}
-
-        <InstrumentStatus />
+      <div className={styles.side}>
         <RecentPlates />
-      </section>
+        <InstrumentStatus />
+      </div>
 
       <input
         ref={fileInput}
@@ -309,9 +369,22 @@ export function Workspace() {
         }}
       />
       <input
+        ref={pdfInput}
+        type="file"
+        accept="application/pdf"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        data-testid="pdf-input"
+        onChange={(e) => {
+          takeFiles(e.currentTarget.files);
+          e.currentTarget.value = "";
+        }}
+      />
+      <input
         ref={captureInput}
         type="file"
-        accept="image/*"
+        accept={imageTypes.length ? imageTypes.join(",") : "image/*"}
         capture="environment"
         className="sr-only"
         tabIndex={-1}
@@ -343,18 +416,28 @@ function RecentPlates() {
     const ctrl = new AbortController();
     api
       .listSessions({ limit: 3 }, ctrl.signal)
-      .then((p) => setState({ status: "ready", items: p.items }))
+      .then((p) => {
+        if (!ctrl.signal.aborted) setState({ status: "ready", items: p.items });
+      })
       .catch(() => {
         if (!ctrl.signal.aborted) setState({ status: "error", items: [] });
       });
-    return () => ctrl.abort();
+    const off = onSessionEvent((e) => {
+      if (e.type === "deleted") setState((s) => ({ ...s, items: s.items.filter((x) => x.id !== e.id) }));
+      if (e.type === "updated")
+        setState((s) => ({ ...s, items: s.items.map((x) => (x.id === e.summary.id ? { ...x, ...e.summary } : x)) }));
+    });
+    return () => {
+      ctrl.abort();
+      off();
+    };
   }, []);
 
   if (state.status !== "ready" || state.items.length === 0) return null;
   return (
     <section className={styles.recent} aria-labelledby="recent-title">
       <div className={styles.recentHead}>
-        <h2 id="recent-title" className="t-micro c-tertiary">
+        <h2 id="recent-title" className={styles.sideTitle}>
           {t.workspace.recent}
         </h2>
         <Link href={`/${locale}/history`} className={styles.recentAll}>
@@ -368,15 +451,16 @@ function RecentPlates() {
             <Link href={`/${locale}/s/${s.id}`} className={styles.recentRow}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={imageUrl(s.id, "thumb")} alt="" className={styles.recentThumb} loading="lazy" />
-              <span className={`${styles.recentNo} t-mono t-micro`} dir="ltr">
-                № {catalogueCode(s.id)}
+              <span className={styles.recentText}>
+                <span className={styles.recentTitle} dir="auto">
+                  {s.title || t.common.untitled}
+                </span>
+                <span className={styles.recentMeta}>
+                  {s.source_kind === "pdf" ? t.archive.kindPdf : t.archive.kindImage} ·{" "}
+                  <bdi dir="ltr">{techDate(s.updated_at, false)}</bdi>
+                </span>
               </span>
-              <span className={styles.recentTitle} dir="auto">
-                {s.title || t.common.untitled}
-              </span>
-              <span className={`${styles.recentDate} t-mono t-micro`} dir="ltr">
-                {techDate(s.updated_at, false)}
-              </span>
+              <Icon name="chevron" size={16} className={styles.recentChevron} />
             </Link>
           </li>
         ))}

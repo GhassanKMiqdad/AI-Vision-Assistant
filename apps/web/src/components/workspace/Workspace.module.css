@@ -1,75 +1,268 @@
-/* Stage (start) / Reading (end): an asymmetric light table, ≈7/5 on desktop. */
+/*
+ * Phones: heading → actions (visible without scrolling at 360×800) → stage → recent.
+ * Wide: the stage holds the start column (the one hero moment), actions lead the end column.
+ */
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
+  grid-template-areas: "intro" "panel" "stage" "side";
+  gap: var(--space-5);
   max-inline-size: var(--page-max);
   margin-inline: auto;
   padding-inline: var(--gutter);
-  padding-block: var(--space-5) var(--space-9);
+  padding-block: var(--space-5) var(--space-8);
 }
 @media (min-width: 900px) {
   .page {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-areas: "stage intro" "stage panel" "stage side";
+    grid-template-rows: auto auto 1fr;
     column-gap: var(--col-gap);
+    row-gap: var(--space-5);
     padding-block-start: var(--space-6);
   }
 }
 
-/* ---------- Stage ---------- */
-.stage {
+/* ---------- Intro ---------- */
+.intro {
+  grid-area: intro;
+  display: grid;
+  gap: var(--space-3);
+  align-content: end;
+}
+@media (min-width: 900px) {
+  .intro {
+    padding-block-start: var(--space-6);
+  }
+}
+.title {
+  max-inline-size: 16ch;
+}
+@media (max-width: 719px) {
+  .title {
+    font-size: clamp(1.875rem, 1.4rem + 2.2vw, 2.25rem);
+  }
+}
+.lede {
+  max-inline-size: 46ch;
+  color: var(--c-text-secondary);
+  font-size: var(--type-body-size);
+}
+@media (min-width: 900px) {
+  .lede {
+    font-size: var(--type-body-l-size);
+    line-height: var(--type-body-l-lh);
+  }
+}
+
+/* ---------- Actions panel ---------- */
+.panel {
+  grid-area: panel;
   display: grid;
   gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  background: var(--c-surface);
+  border: var(--hairline) solid var(--c-hairline);
+}
+@media (min-width: 720px) {
+  .panel {
+    padding: var(--space-5);
+  }
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.actions > * {
+  inline-size: 100%;
+}
+/* Narrow phones: whole words fit (“Document” at 360px). */
+.actions > button[data-size] {
+  padding-inline: var(--space-2);
+}
+.primary {
+  grid-column: 1 / -1;
+}
+.limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--type-small-size);
+  color: var(--c-text-secondary);
+}
+.limitsValue {
+  color: var(--c-text-primary);
+  font-weight: 500;
+}
+.pasteHint {
+  display: none;
+  font-size: var(--type-small-size);
+  color: var(--c-text-tertiary);
+}
+@media (pointer: fine) {
+  .pasteHint {
+    display: block;
+  }
+}
+
+.progress {
+  display: grid;
+  gap: var(--space-3);
+}
+.progressHead {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.progressThumb {
+  inline-size: 48px;
+  block-size: 48px;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+  background: var(--c-sunken);
+}
+.progressThumb[data-doc] {
+  display: grid;
+  place-items: center;
+  color: var(--c-text-secondary);
+}
+.progressText {
+  display: grid;
+  min-inline-size: 0;
+}
+.progressName {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.progressStatus {
+  font-size: var(--type-small-size);
+  color: var(--c-text-secondary);
+}
+.pct {
+  font-size: var(--type-label-size);
+  color: var(--c-text-primary);
+}
+.bar {
+  appearance: none;
+  inline-size: 100%;
+  block-size: 6px;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--c-sunken);
+  overflow: hidden;
+  color: var(--c-ion);
+}
+.bar::-webkit-progress-bar {
+  background: var(--c-sunken);
+}
+.bar::-webkit-progress-value {
+  background: var(--c-ion);
+  border-radius: var(--radius-round);
+  transition: inline-size var(--dur-quick) linear;
+}
+.bar::-moz-progress-bar {
+  background: var(--c-ion);
+}
+/* Indeterminate: no number is implied, just activity. */
+.bar:indeterminate {
+  background: linear-gradient(90deg, var(--c-sunken) 0 35%, var(--c-ion) 35% 55%, var(--c-sunken) 55%) 0 0 / 300% 100%;
+  animation: indeterminate 1.4s linear infinite;
+}
+.bar:indeterminate::-webkit-progress-bar {
+  background: transparent;
+}
+@keyframes indeterminate {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .bar:indeterminate {
+    animation: none;
+    background: color-mix(in oklab, var(--c-ion) 45%, var(--c-sunken));
+  }
+}
+:root[data-motion="reduced"] .bar:indeterminate {
+  animation: none;
+  background: color-mix(in oklab, var(--c-ion) 45%, var(--c-sunken));
+}
+
+.error {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--c-danger-subtle);
+  color: var(--c-text-primary);
+  font-size: var(--type-small-size);
+}
+.error p {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.error svg {
+  flex: none;
+  color: var(--c-danger);
+  transform: translateY(2px);
+}
+
+/* ---------- Stage ---------- */
+.stage {
+  grid-area: stage;
   align-self: start;
   min-inline-size: 0;
 }
 @media (min-width: 900px) {
   .stage {
     position: sticky;
-    inset-block-start: calc(var(--bar-h) + var(--space-6));
+    inset-block-start: calc(var(--bar-total) + var(--space-5));
   }
 }
-
 .frame {
   display: grid;
   place-items: center;
-  aspect-ratio: 1 / 1;
-  inline-size: 100%;
-  max-block-size: 74vh;
+  aspect-ratio: 4 / 3;
+  max-block-size: 44vh;
   margin: 14px;
   inline-size: calc(100% - 28px);
 }
 @media (min-width: 900px) {
   .frame {
     aspect-ratio: 6 / 5;
-    max-block-size: calc(100dvh - var(--bar-h) - 160px);
-    min-block-size: 440px;
+    max-block-size: calc(100dvh - var(--bar-h) - 120px);
+    min-block-size: 420px;
   }
 }
-
 .drop {
   position: relative;
   display: grid;
   place-items: center;
   align-content: center;
-  gap: var(--space-5);
+  gap: var(--space-4);
   inline-size: 100%;
   block-size: 100%;
-  padding: var(--space-6);
-  border-radius: var(--radius-instrument);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
   color: var(--c-text-tertiary);
-}
-.drop:focus-visible {
-  outline-offset: -6px;
 }
 .irisWrap {
   display: block;
-  inline-size: min(80%, 46vh, 460px);
+  inline-size: min(56%, 26vh, 460px);
   transition: transform var(--dur-deliberate) var(--ease-settle);
 }
 @media (min-width: 900px) {
   .irisWrap {
-    inline-size: min(64%, 52vh, 500px);
+    inline-size: min(60%, 50vh, 480px);
   }
 }
 .drop:hover .irisWrap {
@@ -82,30 +275,29 @@
   inline-size: 100%;
 }
 .cue {
-  color: var(--c-text-tertiary);
+  font-size: var(--type-label-size);
+  color: var(--c-text-secondary);
   transition: color var(--dur-quick) var(--ease-standard);
 }
 .drop:hover .cue,
 .page[data-phase="armed"] .cue {
   color: var(--c-ion);
 }
-
 .placed {
   position: relative;
   display: grid;
   place-items: center;
   inline-size: 100%;
   block-size: 100%;
-  padding: var(--space-6);
+  padding: var(--space-5);
 }
 .placedImage {
   max-inline-size: 100%;
   max-block-size: 100%;
   object-fit: contain;
-  /* Shutter: revealed through a widening aperture, then the focus pull resolves it. */
   animation:
     aperture-reveal var(--dur-deliberate) var(--ease-shutter) both,
-    focus-pull var(--dur-cinematic) var(--ease-focus) both;
+    fade-in var(--dur-base) var(--ease-focus) both;
 }
 @keyframes aperture-reveal {
   from {
@@ -130,132 +322,19 @@
   aspect-ratio: 1 / 1.414;
   padding: var(--space-3);
   border: var(--hairline) solid var(--c-line-strong);
+  border-radius: var(--radius-control);
   background: var(--c-raised);
   color: var(--c-text-secondary);
 }
-.placing {
-  position: absolute;
-  inset-block-end: var(--space-4);
-  inset-inline-start: var(--space-5);
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--type-small-size);
-  color: var(--c-text-secondary);
-}
-.scanline {
-  inline-size: 28px;
-  block-size: 1px;
-  background: var(--c-lumen);
-  animation: pulse 1.4s var(--ease-standard) infinite;
-}
-@keyframes pulse {
-  50% {
-    opacity: 0.25;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .scanline {
-    animation: none;
-  }
-}
-:root[data-motion="reduced"] .scanline {
-  animation: none;
-}
 
-.meta {
-  padding-inline: 14px;
-}
-
-/* ---------- Reading ---------- */
-.reading {
+/* ---------- Side: recent + status ---------- */
+.side {
+  grid-area: side;
   display: grid;
   align-content: start;
-  gap: var(--space-5);
+  gap: var(--space-6);
   min-inline-size: 0;
 }
-@media (min-width: 900px) {
-  .reading {
-    padding-block-start: var(--space-7);
-    gap: var(--space-6);
-  }
-}
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--c-text-tertiary);
-}
-.rule {
-  inline-size: var(--space-6);
-  block-size: 1px;
-  background: var(--c-line-strong);
-}
-.title {
-  max-inline-size: 12ch;
-}
-:lang(ar) .title {
-  max-inline-size: 11ch;
-}
-.lede {
-  max-inline-size: 44ch;
-  color: var(--c-text-secondary);
-}
-
-.verbs {
-  display: grid;
-  border-block-start: var(--hairline) solid var(--c-hairline);
-}
-.verbs li {
-  display: grid;
-  grid-template-columns: 2.5rem 6.5rem 1fr;
-  align-items: baseline;
-  gap: var(--space-3);
-  padding-block: var(--space-3);
-  border-block-end: var(--hairline) solid var(--c-hairline);
-}
-.verbN {
-  justify-self: start;
-  font-size: var(--type-micro-size);
-  color: var(--c-text-tertiary);
-}
-.verbName {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  line-height: 1.1;
-}
-:lang(ar) .verbName {
-  font-size: 1.35rem;
-  font-weight: 600;
-}
-.verbDesc {
-  font-size: var(--type-small-size);
-  color: var(--c-text-secondary);
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.hint {
-  color: var(--c-text-tertiary);
-  max-inline-size: 48ch;
-  margin-block-start: calc(-1 * var(--space-3));
-}
-.error {
-  display: flex;
-  gap: var(--space-2);
-  align-items: baseline;
-  color: var(--c-danger);
-  font-size: var(--type-small-size);
-  max-inline-size: 52ch;
-}
-.error svg {
-  flex: none;
-  transform: translateY(2px);
-}
-
 .recent {
   display: grid;
   gap: var(--space-3);
@@ -263,14 +342,21 @@
 .recentHead {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-4);
+}
+.sideTitle {
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-text-secondary);
 }
 .recentAll {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-block-size: var(--touch-min-target-dense);
   font-size: var(--type-label-size);
+  font-weight: 500;
   color: var(--c-ion);
   text-decoration: none;
 }
@@ -278,15 +364,17 @@
   text-decoration: underline;
 }
 .recent ol {
-  border-block-start: var(--hairline) solid var(--c-hairline);
+  display: grid;
+  gap: var(--space-1);
 }
 .recentRow {
   display: grid;
-  grid-template-columns: 40px auto 1fr auto;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-3);
-  padding-block: var(--space-2);
-  border-block-end: var(--hairline) solid var(--c-hairline);
+  min-block-size: 64px;
+  padding: var(--space-2);
+  border-radius: var(--radius-card);
   text-decoration: none;
   transition: background-color var(--dur-quick) var(--ease-standard);
 }
@@ -294,36 +382,31 @@
   background: var(--c-surface);
 }
 .recentThumb {
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: 52px;
+  block-size: 52px;
   object-fit: cover;
+  border-radius: var(--radius-control);
   background: var(--c-sunken);
 }
-.recentNo,
-.recentDate {
-  color: var(--c-text-tertiary);
+.recentText {
+  display: grid;
+  min-inline-size: 0;
 }
 .recentTitle {
-  font-size: var(--type-small-size);
+  font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
+.recentMeta {
+  font-size: var(--type-small-size);
+  color: var(--c-text-secondary);
+}
+.recentChevron {
+  color: var(--c-text-tertiary);
+}
 @keyframes fade-in {
   from {
     opacity: 0;
-  }
-}
-@keyframes focus-pull {
-  from {
-    opacity: 0;
-    filter: blur(var(--focus-blur));
-    transform: scale(var(--focus-scale));
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: none;
   }
 }

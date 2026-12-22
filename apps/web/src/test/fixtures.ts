@@ -34,6 +34,8 @@ export function analysis(overrides: Partial<Analysis> = {}, result: Partial<NonN
       },
       quality: { ocr_mean_confidence: null, low_light: false, blurry: false, low_resolution: false, notes: [] },
       warnings: [],
+      visual_pages: [1],
+      text_pages: [],
       ...result,
     },
     ...overrides,

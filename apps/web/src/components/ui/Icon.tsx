@@ -23,10 +23,25 @@ const PATHS = {
   warn: "M8 2.5l6 10.5H2zM8 6.5v3M8 11.2v.3",
   check: "M3 8.5l3 3 7-7",
   tag: "M2.5 2.5h5.5l5.5 5.5-5.5 5.5L2.5 8zM5.5 5.5h.01",
+  home: "M2.5 7.2L8 2.8l5.5 4.4v6.3H10V10H6v3.5H2.5z",
+  history: "M8 5v3.2l2.2 1.4M2.8 8A5.2 5.2 0 108 2.8a5.2 5.2 0 00-4.6 2.8M3.2 2.8v2.8H6",
+  settings: "M2.5 4.5h6.5M12 4.5h1.5M2.5 11.5h1.5M7 11.5h6.5M10.5 3v3M5.5 10v3",
+  file: "M4 2.5h5l3 3v8H4zM9 2.5v3h3M6 9h4M6 11h3",
+  image: "M2.5 3.5h11v9h-11zM2.5 10.5l3-3 3 3 2-2 3 3M10.5 6.2h.01",
+  zoomIn: "M7 11.5a4.5 4.5 0 100-9 4.5 4.5 0 000 9zM10.3 10.3L13.5 13.5M5 7h4M7 5v4",
+  zoomOut: "M7 11.5a4.5 4.5 0 100-9 4.5 4.5 0 000 9zM10.3 10.3L13.5 13.5M5 7h4",
+  expand: "M3 6.5V3h3.5M9.5 3H13v3.5M13 9.5V13H9.5M6.5 13H3V9.5",
+  chevron: "M6 3.5L10.5 8 6 12.5",
+  chevronDown: "M3.5 6L8 10.5 12.5 6",
+  mail: "M2.5 4h11v8.5h-11zM2.5 4.5L8 9l5.5-4.5",
+  info: "M8 13.5a5.5 5.5 0 100-11 5.5 5.5 0 000 11zM8 7.2v3.8M8 5.2v.3",
+  signOut: "M6.5 13.5h-3v-11h3M10 5l3 3-3 3M13 8H6",
+  globe: "M8 13.5a5.5 5.5 0 100-11 5.5 5.5 0 000 11zM2.5 8h11M8 2.5c1.6 1.6 2.2 3.4 2.2 5.5S9.6 11.9 8 13.5M8 2.5C6.4 4.1 5.8 5.9 5.8 8s.6 3.9 2.2 5.5",
+  eye: "M1.8 8S4 3.8 8 3.8 14.2 8 14.2 8 12 12.2 8 12.2 1.8 8 1.8 8zM8 10a2 2 0 100-4 2 2 0 000 4z",
 } as const;
 
 export type IconName = keyof typeof PATHS;
-const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(["arrow"]);
+const DIRECTIONAL: ReadonlySet<IconName> = new Set<IconName>(["arrow", "chevron", "signOut"]);
 
 export function Icon({
   name,

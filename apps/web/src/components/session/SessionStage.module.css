@@ -1,7 +1,162 @@
 .stage {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-inline-size: 0;
+}
+.sourceBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+@media (min-width: 900px) {
+  .sourceBar {
+    display: none;
+  }
+}
+.sourceLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-text-secondary);
+}
+.sourcePage {
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-primary);
+}
+.collapse {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min-target-dense);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-ion);
+}
+.collapse:hover {
+  background: var(--c-surface);
+}
+.collapseIcon {
+  transition: transform var(--dur-quick) var(--ease-standard);
+}
+.collapse[aria-expanded="true"] .collapseIcon {
+  transform: rotate(180deg);
+}
+.body {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+@media (min-width: 900px) {
+  .body[hidden] {
+    display: grid;
+  }
+}
+.meta {
+  font-size: var(--type-label-size);
+}
+.pager {
+  display: grid;
+  gap: var(--space-3);
+}
+.pagerRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pagerBtn {
+  display: grid;
+  place-items: center;
+  inline-size: var(--touch-min-target-dense);
+  block-size: var(--touch-min-target-dense);
+  border-radius: var(--radius-control);
+  border: var(--hairline) solid var(--c-line-strong);
+  color: var(--c-text-primary);
+}
+.pagerBtn:hover:not(:disabled) {
+  background: var(--c-raised);
+}
+.pagerBtn:disabled {
+  color: var(--c-text-disabled);
+  border-color: var(--c-hairline);
+}
+.prev {
+  transform: scaleX(-1);
+}
+:global([dir="rtl"]) .prev {
+  transform: none;
+}
+.pagerLabel {
+  min-inline-size: 7.5em;
+  text-align: center;
+  font-size: var(--type-label-size);
+  font-weight: 500;
+}
+.thumbs {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-block: 2px;
+  scrollbar-width: thin;
+}
+.thumb {
+  position: relative;
+  display: block;
+  inline-size: 56px;
+  block-size: 72px;
+  border-radius: var(--radius-control);
+  border: 2px solid var(--c-hairline);
+  overflow: hidden;
+  background: var(--c-sunken);
+  transition: border-color var(--dur-quick) var(--ease-standard);
+}
+.thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.thumb:hover {
+  border-color: var(--c-line-strong);
+}
+.thumb[aria-current="page"] {
+  border-color: var(--c-ion);
+}
+.thumbN {
+  position: absolute;
+  inset-inline-end: 3px;
+  inset-block-end: 3px;
+  min-inline-size: 18px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  background: var(--c-canvas);
+  color: var(--c-text-primary);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+.thumb[aria-current="page"] .thumbN {
+  background: var(--c-ion);
+  color: var(--c-on-ion);
+}
+.inspect {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min-target-dense);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--c-ion-subtle);
+  border: var(--hairline) solid color-mix(in oklab, var(--c-ion) 35%, transparent);
+  font-size: var(--type-label-size);
+  font-weight: 500;
+}
+.inspect:hover {
+  border-color: var(--c-ion);
 }
 
 .frame {
@@ -9,8 +164,8 @@
   place-items: center;
   margin: 14px;
   min-block-size: 280px;
-  block-size: min(68vh, 760px);
-  padding: var(--space-5);
+  block-size: min(62vh, 700px);
+  padding: var(--space-4);
 }
 @media (max-width: 899px) {
   /* Compact stage: the frame hugs the image so the pinned stage stays short. */
@@ -24,7 +179,7 @@
 
 /* The image box takes the image's own aspect ratio so normalised boxes map exactly. */
 .imgBox {
-  --maxh: calc(min(68vh, 760px) - 2 * var(--space-5));
+  --maxh: calc(min(62vh, 700px) - 2 * var(--space-4));
   position: relative;
   inline-size: min(100%, calc(var(--maxh) * var(--ar)));
   aspect-ratio: var(--ar);
@@ -32,14 +187,7 @@
 }
 @media (max-width: 899px) {
   .imgBox {
-    --maxh: 34vh;
-  }
-  .under {
-    gap: var(--space-2);
-  }
-  .segmented button,
-  .layerBtn {
-    min-block-size: 32px;
+    --maxh: 38vh;
   }
 }
 .img {
@@ -82,7 +230,7 @@
   left: -1px;
   transform: translateY(-100%);
   padding-inline: 5px;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 16px;
   font-weight: 500;
   background: var(--c-lumen);
@@ -155,7 +303,7 @@
   position: relative;
   /* leave room on the left for the layer captions */
   margin-left: 16%;
-  inline-size: min(64%, calc((min(68vh, 760px) - 2 * var(--space-5)) * var(--ar) * 0.64));
+  inline-size: min(64%, calc((min(62vh, 700px) - 2 * var(--space-5)) * var(--ar) * 0.64));
   aspect-ratio: var(--ar);
   transform-style: preserve-3d;
   transform: rotateX(56deg) rotateZ(-34deg);
@@ -206,7 +354,7 @@
 .scene[data-flat] .stack {
   transform: none;
   animation: fade-in var(--dur-reduced-max) linear both;
-  inline-size: min(100%, calc((min(68vh, 760px) - 2 * var(--space-5)) * var(--ar)));
+  inline-size: min(100%, calc((min(62vh, 700px) - 2 * var(--space-5)) * var(--ar)));
 }
 .scene[data-flat] .layer {
   transform: none;
@@ -222,6 +370,11 @@
   display: grid;
   gap: var(--space-3);
   padding-inline: 14px;
+}
+@media (max-width: 899px) {
+  .under {
+    padding-inline: 0;
+  }
 }
 .controls {
   display: flex;
@@ -240,7 +393,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-block-size: 36px;
+  min-block-size: var(--touch-min-target-dense);
   padding-inline: var(--space-3);
   font-size: var(--type-label-size);
   font-weight: 500;
@@ -274,7 +427,8 @@
   color: var(--c-text-primary);
 }
 .hint {
-  color: var(--c-text-tertiary);
+  font-size: var(--type-small-size);
+  color: var(--c-text-secondary);
   max-inline-size: 56ch;
 }
 
@@ -349,12 +503,12 @@
 
 @media (max-width: 899px) {
   .scene {
-    block-size: 34vh;
+    block-size: 38vh;
   }
   .stack {
-    inline-size: min(60%, calc(34vh * var(--ar) * 0.6));
+    inline-size: min(60%, calc(38vh * var(--ar) * 0.6));
   }
   .scene[data-flat] .stack {
-    inline-size: min(100%, calc(34vh * var(--ar)));
+    inline-size: min(100%, calc(38vh * var(--ar)));
   }
 }

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useI18n } from "@/i18n/I18nProvider";
-import { catalogueCode, fmt, techDate } from "@/i18n/format";
+import { catalogueCode, fmt, techDate, techPlural } from "@/i18n/format";
 import type { SessionDetail, UpdateSessionRequest } from "@/lib/api/types";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -17,7 +17,7 @@ export function SessionHeader({
   onUpdate: (patch: UpdateSessionRequest) => Promise<boolean>;
   onDelete: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(session.title);
   const [tag, setTag] = useState("");
@@ -42,13 +42,24 @@ export function SessionHeader({
 
   return (
     <header className={styles.header}>
-      <p className={`${styles.meta} t-mono t-micro`}>
-        <span dir="ltr">№ {catalogueCode(session.id)}</span>
-        <span aria-hidden="true" className={styles.rule} />
-        <span dir="ltr">{techDate(session.created_at)}</span>
+      <p className={styles.meta}>
+        <span className={styles.kind}>
+          <Icon name={session.source_kind === "pdf" ? "file" : "image"} size={16} />
+          {session.source_kind === "pdf"
+            ? session.image.page_count
+              ? techPlural(locale, t.archive.pdfPages, session.image.page_count)
+              : t.archive.kindPdf
+            : t.archive.kindImage}
+        </span>
+        <span className="t-mono" dir="ltr">
+          {techDate(session.created_at)}
+        </span>
+        <span className="t-mono" dir="ltr" aria-hidden="true">
+          № {catalogueCode(session.id)}
+        </span>
         {session.pinned && (
           <span className={styles.pinnedMark}>
-            <Icon name="pin" size={12} /> {t.session.pinned}
+            <Icon name="pin" size={14} /> {t.session.pinned}
           </span>
         )}
       </p>
@@ -60,7 +71,7 @@ export function SessionHeader({
           </label>
           <input
             id="session-title"
-            className={`${styles.titleInput} t-display-l`}
+            className={`${styles.titleInput} t-display-m`}
             value={title}
             maxLength={200}
             dir="auto"
@@ -90,7 +101,7 @@ export function SessionHeader({
           </div>
         </form>
       ) : (
-        <h1 className={`t-display-l ${styles.title}`} dir="auto">
+        <h1 className={`t-display-m ${styles.title}`} dir="auto">
           {session.title || t.common.untitled}
         </h1>
       )}

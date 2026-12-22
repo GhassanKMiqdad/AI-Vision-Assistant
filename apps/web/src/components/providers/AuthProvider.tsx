@@ -4,6 +4,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { api } from "@/lib/api/endpoints";
 import { isApiError, onUnauthenticated } from "@/lib/api/client";
 import type { User } from "@/lib/api/types";
+import { clearPrivateClientState } from "@/lib/privateState";
+import { setCacheOwner } from "@/lib/sessionCache";
+
+/**
+ * Result of a sign-out attempt. `revoked: false` means the server did not confirm
+ * the revocation and still accepts this browser's session: the app stays signed in
+ * and says so, instead of pretending.
+ */
+export type SignOutResult = { revoked: true } | { revoked: false; error: unknown };
 
 export type AuthStatus = "loading" | "authenticated" | "anonymous" | "error";
 
@@ -13,7 +22,7 @@ interface AuthValue {
   error: unknown;
   setUser: (u: User | null) => void;
   reload: () => void;
-  signOut: () => Promise<void>;
+  signOut: () => Promise<SignOutResult>;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -59,11 +68,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAttempt((a) => a + 1);
   }, []);
 
-  const signOut = useCallback(async () => {
+  // The image cache belongs to whoever is signed in.
+  useEffect(() => {
+    if (state.status === "authenticated" || state.status === "anonymous") setCacheOwner(state.user?.id ?? null);
+  }, [state.status, state.user?.id]);
+
+  const signOut = useCallback(async (): Promise<SignOutResult> => {
+    // Private client state goes first, whatever the server says next.
+    clearPrivateClientState();
     try {
       await api.logout();
-    } finally {
       setState({ status: "anonymous", user: null, error: null });
+      return { revoked: true };
+    } catch (error) {
+      // A 401 means the server no longer accepts this session: that *is* signed out.
+      if (isApiError(error) && error.status === 401) {
+        setState({ status: "anonymous", user: null, error: null });
+        return { revoked: true };
+      }
+      // Ask the server whether the session is still alive; show whatever is true.
+      try {
+        const user = await api.me();
+        setState({ status: "authenticated", user, error: null });
+      } catch (e) {
+        if (isApiError(e) && (e.status === 401 || e.status === 403)) {
+          setState({ status: "anonymous", user: null, error: null });
+          return { revoked: true };
+        }
+        /* unreachable server: keep the signed-in state; it was never revoked */
+      }
+      return { revoked: false, error };
     }
   }, []);
 

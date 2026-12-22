@@ -43,6 +43,12 @@ export type ContractChecks = [
   Assert<Req<T.UpdateUserRequest, S["UpdateUserRequest"]>>,
   Assert<Res<T.User, S["User"]>>,
   Assert<Res<T.AuthResponse, S["AuthResponse"]>>,
+  // account recovery (v1.2)
+  Assert<Req<T.PasswordResetRequest, S["PasswordResetRequest"]>>,
+  Assert<Req<T.PasswordResetConfirm, S["PasswordResetConfirm"]>>,
+  Assert<Req<T.EmailVerifyConfirm, S["EmailVerifyConfirm"]>>,
+  Assert<Res<T.RecoveryAccepted, S["RecoveryAccepted"]>>,
+  Assert<Res<T.AccountCapabilities, S["AccountCapabilities"]>>,
   // system
   Assert<Res<T.Health, S["Health"]>>,
   Assert<Res<T.ProviderStatus, S["ProviderStatus"]>>,
@@ -73,6 +79,16 @@ export type ContractChecks = [
     Mutual<
       T.ImageVariant,
       NonNullable<NonNullable<operations["get_image_api_v1_sessions__session_id__image_get"]["parameters"]["query"]>["variant"]>
+    >
+  >,
+  Assert<
+    Mutual<
+      T.PageImageVariant,
+      NonNullable<
+        NonNullable<
+          operations["get_page_image_api_v1_sessions__session_id__pages__page__image_get"]["parameters"]["query"]
+        >["variant"]
+      >
     >
   >,
   // errors

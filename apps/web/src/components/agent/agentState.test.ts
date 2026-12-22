@@ -22,7 +22,7 @@ const run: AgentRun = {
   created_at: "2026-11-30T10:00:00Z",
   completed_at: null,
 };
-const user: Message = { id: "u1", session_id: "s1", role: "user", content: "t", provider: null, status: "completed", error: null, created_at: run.created_at };
+const user: Message = { id: "u1", session_id: "s1", role: "user", content: "t", provider: null, status: "completed", error: null, created_at: run.created_at, grounding_analysis_id: null };
 const assistant: Message = { ...user, id: "a1", role: "assistant", content: "done", provider: { provider: "agent", model: "m", mode: "live" } };
 
 const apply = (events: AgentEvent[], s: RunState = initialRun("t", false)) =>

@@ -58,23 +58,20 @@
   }
 }
 
-/* Poster: the iris is cropped by the edge of the page, like a lens seen up close. */
+/* Poster: wide screens only. Phones get compact branding so the form leads. */
 .poster {
   position: relative;
   overflow: hidden;
-  display: grid;
+  display: none;
   grid-template-rows: auto 1fr auto;
   gap: var(--space-5);
-  padding: var(--space-5) var(--gutter);
-  min-block-size: 220px;
-  border-block-end: var(--hairline) solid var(--c-hairline);
+  padding: var(--space-7) var(--gutter);
+  min-block-size: calc(100dvh - var(--bar-h));
+  border-inline-end: var(--hairline) solid var(--c-hairline);
 }
 @media (min-width: 900px) {
   .poster {
-    min-block-size: calc(100dvh - var(--bar-h));
-    padding-block: var(--space-7);
-    border-block-end: 0;
-    border-inline-end: var(--hairline) solid var(--c-hairline);
+    display: grid;
   }
 }
 .serial {
@@ -90,7 +87,7 @@
   justify-items: end;
   text-align: end;
   font-family: var(--font-display);
-  font-size: clamp(2.75rem, 1.5rem + 5.5vw, 7rem);
+  font-size: clamp(3rem, 1.5rem + 4.5vw, 6.5rem);
   line-height: 0.98;
   letter-spacing: -0.02em;
 }
@@ -98,7 +95,7 @@
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0;
-  font-size: clamp(2.5rem, 1.4rem + 5vw, 6.25rem);
+  font-size: clamp(2.75rem, 1.4rem + 4vw, 5.75rem);
 }
 .tagline span:nth-child(2) {
   color: var(--c-text-secondary);
@@ -106,146 +103,225 @@
 .tagline span:nth-child(3) {
   color: var(--c-text-tertiary);
 }
-/* The lens is cropped by the outer edge of the page; the words sit clear of it. */
 .posterIris {
   position: absolute;
-  inline-size: min(64vw, 280px);
-  inset-block-start: -30%;
-  inset-inline-start: -22%;
-  opacity: 0.55;
+  inline-size: min(44vw, 620px);
+  inset-block-start: 12%;
+  inset-inline-start: -16%;
+  opacity: 0.9;
+}
+.compactTagline {
+  inline-size: 100%;
+  max-inline-size: var(--layout-form-max);
+  margin-inline: auto;
+  margin-block-end: var(--space-2);
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-text-secondary);
 }
 @media (min-width: 900px) {
-  .posterIris {
-    inline-size: min(44vw, 620px);
-    inset-block-start: 12%;
-    inset-inline-start: -16%;
-    opacity: 0.9;
+  .compactTagline {
+    display: none;
   }
 }
 
 .main {
   display: grid;
-  align-content: center;
-  padding: var(--space-6) var(--gutter) var(--space-8);
+  align-content: start;
+  padding: var(--space-5) var(--gutter) var(--space-8);
   outline: none;
+}
+@media (min-width: 900px) {
+  .main {
+    align-content: center;
+  }
 }
 .formCol {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   inline-size: 100%;
-  max-inline-size: 26rem;
+  max-inline-size: var(--layout-form-max);
   margin-inline: auto;
 }
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--c-text-tertiary);
-}
-.rule {
-  inline-size: var(--space-6);
-  block-size: 1px;
-  background: var(--c-line-strong);
-}
 .title {
-  font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
+  font-size: clamp(1.875rem, 1.5rem + 1.4vw, 2.5rem);
 }
 .lede {
   color: var(--c-text-secondary);
 }
 .form {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-4);
   margin-block-start: var(--space-3);
 }
 .field {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
+}
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 .label {
   font-size: var(--type-label-size);
   font-weight: 500;
-  color: var(--c-text-secondary);
+  color: var(--c-text-primary);
 }
 .optional {
-  color: var(--c-text-tertiary);
+  color: var(--c-text-secondary);
   font-weight: 400;
 }
+.forgot {
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-ion);
+  min-block-size: 32px;
+  display: inline-flex;
+  align-items: center;
+}
+.inputWrap {
+  display: flex;
+  align-items: stretch;
+  border-radius: var(--radius-control);
+  border: var(--hairline) solid var(--c-line-strong);
+  background: var(--c-surface);
+  transition:
+    border-color var(--dur-quick) var(--ease-standard),
+    box-shadow var(--dur-quick) var(--ease-standard);
+}
+.inputWrap:focus-within {
+  border-color: var(--c-ion);
+  box-shadow: 0 0 0 1px var(--c-ion);
+}
+.inputWrap[data-invalid] {
+  border-color: var(--c-danger);
+}
 .input {
+  flex: 1;
   inline-size: 100%;
-  min-block-size: 48px;
-  padding-inline: 0;
+  min-inline-size: 0;
+  min-block-size: var(--touch-min-target);
+  padding-inline: var(--space-4);
   border: 0;
-  border-block-end: 1px solid var(--c-line-strong);
+  border-radius: var(--radius-control);
   background: transparent;
-  font-size: var(--type-body-l-size);
+  font-size: var(--type-body-size);
   color: var(--c-text-primary);
-  transition: border-color var(--dur-quick) var(--ease-standard);
 }
 .input:focus {
   outline: none;
-  border-block-end-color: var(--c-ion);
-  box-shadow: 0 1px 0 0 var(--c-ion);
-}
-.input[aria-invalid] {
-  border-block-end-color: var(--c-danger);
 }
 /* Logical text alignment so LTR e-mail fields still sit at the start in Arabic. */
 :global([dir="rtl"]) .input[dir="ltr"] {
   text-align: right;
 }
-.passwordRow {
-  display: flex;
-  align-items: stretch;
-}
 .reveal {
   display: grid;
   place-items: center;
-  min-inline-size: 56px;
-  padding-inline: var(--space-2);
+  min-inline-size: 64px;
+  padding-inline: var(--space-3);
+  border-inline-start: var(--hairline) solid var(--c-hairline);
   font-size: var(--type-label-size);
-  border-block-end: 1px solid var(--c-line-strong);
-  color: var(--c-text-tertiary);
+  font-weight: 500;
+  color: var(--c-text-secondary);
 }
 .reveal:hover {
   color: var(--c-text-primary);
 }
+.reveal:focus-visible {
+  outline-offset: -3px;
+}
 .hint {
   font-size: var(--type-small-size);
-  color: var(--c-text-tertiary);
+  color: var(--c-text-secondary);
 }
 .fieldError {
-  font-size: var(--type-small-size);
-  color: var(--c-danger);
-}
-.formError {
   display: flex;
   gap: var(--space-2);
   align-items: baseline;
-  padding: var(--space-3);
-  border-inline-start: 2px solid var(--c-danger);
-  background: color-mix(in oklab, var(--c-danger) 8%, transparent);
-  color: var(--c-text-primary);
   font-size: var(--type-small-size);
-}
-.formError svg {
+  font-weight: 500;
   color: var(--c-danger);
+}
+.fieldError svg {
   flex: none;
   transform: translateY(2px);
 }
+.formError,
+.formNote,
+.formSuccess {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--c-danger-subtle);
+  color: var(--c-text-primary);
+  font-size: var(--type-small-size);
+}
+.formNote {
+  background: var(--c-warning-subtle);
+}
+.formSuccess {
+  background: var(--c-success-subtle);
+}
+.formError svg,
+.formNote svg,
+.formSuccess svg {
+  flex: none;
+  transform: translateY(2px);
+}
+.formError svg {
+  color: var(--c-danger);
+}
+.formNote svg {
+  color: var(--c-warning);
+}
+.formSuccess svg {
+  color: var(--c-success);
+}
+.formError > div,
+.formNote > div,
+.formSuccess > div {
+  display: grid;
+  gap: var(--space-1);
+}
 .submit {
   justify-self: stretch;
+  margin-block-start: var(--space-2);
 }
 .switch {
   font-size: var(--type-small-size);
   color: var(--c-text-secondary);
 }
-.switch a {
+.switch a,
+.inlineLink {
   color: var(--c-ion);
   font-weight: 500;
 }
 .privacy {
-  color: var(--c-text-tertiary);
+  font-size: var(--type-small-size);
+  color: var(--c-text-secondary);
   padding-block-start: var(--space-4);
   border-block-start: var(--hairline) solid var(--c-hairline);
+}
+.eyebrow {
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-ion);
+}
+.verifyStatus {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+  color: var(--c-text-primary);
+}
+.verifyStatus svg {
+  color: var(--c-warning);
+}
+.verifyStatus[data-verified] svg {
+  color: var(--c-success);
 }
