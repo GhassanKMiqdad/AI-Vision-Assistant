@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from ava_api.storage import LocalStorage, ObjectNotFound, StorageError
@@ -10,7 +12,9 @@ async def test_put_get_delete(tmp_path) -> None:
     await s.put("users/u1/sessions/s1/preview.jpg", b"abc", content_type="image/jpeg")
     assert await s.get("users/u1/sessions/s1/preview.jpg") == b"abc"
     assert await s.exists("users/u1/sessions/s1/preview.jpg")
-    assert (tmp_path / "users/u1/sessions/s1/preview.jpg").stat().st_mode & 0o777 == 0o600
+    if os.name == "posix":  # Windows has no owner/group/other bits; the folder's ACL applies
+        mode = (tmp_path / "users/u1/sessions/s1/preview.jpg").stat().st_mode
+        assert mode & 0o777 == 0o600
     await s.put("users/u1/sessions/s1/pages/0002.jpg", b"p", content_type="image/jpeg")
     await s.put("users/u1/sessions/s2/preview.jpg", b"x", content_type="image/jpeg")
     assert await s.delete_prefix("users/u1/sessions/s1") == 2

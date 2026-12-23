@@ -105,7 +105,7 @@ On Linux, also add `extra_hosts: ["host.docker.internal:host-gateway"]` to the a
 
 ### Windows
 
-Not yet tried on a real Windows machine by the project; CI runs the Python tests on Windows.
+CI runs the Python tests on Windows; the full app has not been tried there yet. Stored images are protected by the folder's Windows permissions, so keep the project inside your user profile.
 
 1. Install the tools in PowerShell, then open a **new** window:
 

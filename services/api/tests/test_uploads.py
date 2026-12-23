@@ -40,7 +40,7 @@ async def test_upload_jpeg_creates_session(client: httpx.AsyncClient, user, stor
     assert img["sha256"] == hashlib.sha256(data).hexdigest()
     names = {p.name for p in _files(storage_dir)}
     assert names == {"preview.jpg", "original.jpg"}
-    assert all(f"users/{user.id}/sessions/{body['id']}" in str(p) for p in _files(storage_dir))
+    assert all(f"users/{user.id}/sessions/{body['id']}" in p.as_posix() for p in _files(storage_dir))
 
 
 async def test_title_and_language_form_fields(client: httpx.AsyncClient, user) -> None:
