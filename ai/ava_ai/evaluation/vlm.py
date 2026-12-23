@@ -23,6 +23,7 @@ import io
 import json
 import re
 import statistics
+import sys
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -302,6 +303,8 @@ def main() -> int:
     p = argparse.ArgumentParser(description="Evaluate the configured vision-language model")
     p.add_argument("--out", default="ai/evaluation/vlm_results")
     args = p.parse_args()
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to a legacy code page
     settings = AISettings.from_env()
     if settings.vision_provider not in ("ollama", "openai_compatible"):
         print("No live vision model configured (AVA_VISION_PROVIDER=ollama|openai_compatible).")
@@ -318,8 +321,10 @@ def main() -> int:
     report = asyncio.run(evaluate(provider, error_probes=probes))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "vlm.json").write_text(json.dumps(asdict(report), ensure_ascii=False, indent=2))
-    (out / "vlm.md").write_text(to_markdown(report))
+    (out / "vlm.json").write_text(
+        json.dumps(asdict(report), ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (out / "vlm.md").write_text(to_markdown(report), encoding="utf-8")
     print(to_markdown(report))
     return 0
 

@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   reactStrictMode: true,
   poweredByHeader: false,
+  // Analyses and answers run inside the request, and a local vision model can take minutes.
+  // Next's proxy gives up after 30 s by default; outlast the longest engine limit (10 min).
+  experimental: { proxyTimeout: 660_000 },
   async rewrites() {
     return {
       // beforeFiles so `/api/...` can never be captured by the `[locale]` segment.

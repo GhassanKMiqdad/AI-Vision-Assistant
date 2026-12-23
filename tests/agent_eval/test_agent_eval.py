@@ -12,13 +12,11 @@ from dataclasses import replace
 import pytest
 
 from ava_ai.agent.testing import ScriptedChatModel, call, reply
-from ava_ai.evaluation.synth import can_render_arabic
 from tests.agent_eval import harness
 from tests.agent_eval.scenarios import SCENARIOS
 
 pytestmark = pytest.mark.skipif(
-    shutil.which("tesseract") is None or not can_render_arabic(),
-    reason="needs tesseract (ara+eng) and Arabic rendering",
+    shutil.which("tesseract") is None, reason="needs tesseract (ara+eng)"
 )
 
 BY_ID = {s.id: s for s in SCENARIOS}

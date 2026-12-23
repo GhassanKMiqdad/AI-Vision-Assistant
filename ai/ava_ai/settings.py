@@ -10,6 +10,7 @@ import os
 from collections.abc import Mapping
 from typing import Literal, Self
 
+from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 
 VisionProviderName = Literal["none", "ollama", "openai_compatible", "demo"]
@@ -25,6 +26,13 @@ DEFAULT_AGENT_OLLAMA_MODEL = "qwen3:8b"
 # LM Studio's default; vLLM users set AVA_AGENT_BASE_URL (port 8000 is the AVA API itself).
 DEFAULT_AGENT_OPENAI_COMPATIBLE_URL = "http://localhost:1234/v1"
 
+# Same window for the vision and the agent model, so one model can serve both without Ollama
+# reloading it. Ollama's own default is 4096 below 24 GB of VRAM, which silently drops the
+# start of an agent run (rules and tools).
+DEFAULT_OLLAMA_NUM_CTX = 8192
+
+_ENV_FILES = (".env", "services/api/.env")
+
 _TRUE = {"1", "true", "yes", "on"}
 _FALSE = {"0", "false", "no", "off", ""}
 
@@ -38,6 +46,18 @@ def _parse_bool(name: str, raw: str) -> bool:
     raise ValueError(f"{name} must be a boolean (true/false), got {raw!r}")
 
 
+def runtime_env() -> dict[str, str]:
+    """Process variables over the project's `.env` file (from `services/api` or the root).
+
+    `AVA_ENV_FILE` names another file; empty means no file.
+    """
+    named = os.environ.get("AVA_ENV_FILE")
+    candidates = _ENV_FILES if named is None else (named,) if named else ()
+    path = next((p for p in candidates if os.path.isfile(p)), None)
+    values = dotenv_values(path, encoding="utf-8-sig") if path else {}
+    return {**{k: v for k, v in values.items() if v is not None}, **os.environ}
+
+
 class AISettings(BaseModel):
     """Validated engine settings. Construct directly in tests, or with `from_env()`."""
 
@@ -48,6 +68,9 @@ class AISettings(BaseModel):
     vision_model: str | None = None
     vision_api_key: SecretStr | None = None
     vision_timeout_s: float = Field(default=60.0, gt=0, le=600)
+
+    # Context window for both Ollama models. Smaller saves VRAM, but long agent runs need room.
+    ollama_num_ctx: int = Field(default=DEFAULT_OLLAMA_NUM_CTX, ge=2048, le=262_144)
 
     ocr_provider: OCRProviderName = "tesseract"
     tesseract_cmd: str | None = None
@@ -119,12 +142,12 @@ class AISettings(BaseModel):
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> AISettings:
-        """Read `AVA_*` variables (from `os.environ` unless `env` is given).
+        """Read `AVA_*` variables (from `runtime_env()` unless `env` is given).
 
         Raises `pydantic.ValidationError` / `ValueError` on invalid values, so a
         misconfigured deployment fails at start-up rather than on the first request.
         """
-        source = os.environ if env is None else env
+        source = runtime_env() if env is None else env
 
         def get(name: str) -> str | None:
             raw = source.get(name)
@@ -143,6 +166,8 @@ class AISettings(BaseModel):
             data["vision_api_key"] = SecretStr(v)
         if (v := get("AVA_VISION_TIMEOUT_S")) is not None:
             data["vision_timeout_s"] = float(v)
+        if (v := get("AVA_OLLAMA_NUM_CTX")) is not None:
+            data["ollama_num_ctx"] = int(v)
         if (v := get("AVA_OCR_PROVIDER")) is not None:
             data["ocr_provider"] = v.lower()
         if (v := get("AVA_TESSERACT_CMD")) is not None:

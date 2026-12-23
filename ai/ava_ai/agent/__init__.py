@@ -39,8 +39,15 @@ def build_chat_model(settings: AISettings) -> ChatModel | None:
     url, model = settings.resolved_agent_base_url, settings.resolved_agent_model
     if settings.agent_provider == "none" or not url or not model:
         return None
-    cls = OllamaChatModel if settings.agent_provider == "ollama" else OpenAICompatibleChatModel
-    return cls(
+    if settings.agent_provider == "ollama":
+        return OllamaChatModel(
+            base_url=url,
+            model=model,
+            timeout_s=settings.agent_timeout_s,
+            api_key=settings.agent_api_key,
+            num_ctx=settings.ollama_num_ctx,
+        )
+    return OpenAICompatibleChatModel(
         base_url=url,
         model=model,
         timeout_s=settings.agent_timeout_s,

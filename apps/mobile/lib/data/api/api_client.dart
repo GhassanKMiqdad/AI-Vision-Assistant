@@ -386,12 +386,16 @@ class ApiClient {
     }
   }
 
+  /// The server answers only when the model is done; a local one can take minutes.
+  static final Options _aiCall = Options(receiveTimeout: const Duration(minutes: 11));
+
   Future<Analysis> createAnalysis(String sessionId, AnalysisKind kind, {AvaLanguage? language}) async =>
       Analysis.fromJson(
         await _json(
           dio.post(
             '/sessions/$sessionId/analyses',
             data: {'kind': kind.wire, if (language != null) 'language': language.wire},
+            options: _aiCall,
           ),
         ),
       );
@@ -402,6 +406,7 @@ class ApiClient {
           dio.post(
             '/sessions/$sessionId/messages',
             data: {'content': content, if (language != null) 'language': language.wire},
+            options: _aiCall,
           ),
         ),
       );

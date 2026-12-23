@@ -8,7 +8,6 @@ given defaults: in ``prod`` a missing ``AVA_JWT_SECRET`` is a startup error; in
 from __future__ import annotations
 
 import logging
-import os
 import secrets
 from functools import cached_property
 from pathlib import Path
@@ -16,6 +15,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+from ava_ai.settings import runtime_env
 
 log = logging.getLogger("ava_api.settings")
 
@@ -155,7 +156,7 @@ class Settings(BaseSettings):
         if (
             self.env == "prod"
             and not self.allow_sync_vision_in_prod
-            and os.environ.get("AVA_VISION_PROVIDER", "none").strip().lower() not in ("", "none")
+            and runtime_env().get("AVA_VISION_PROVIDER", "none").strip().lower() not in ("", "none")
         ):
             raise ValueError(
                 "A live vision provider in production runs analyses synchronously in the request. "

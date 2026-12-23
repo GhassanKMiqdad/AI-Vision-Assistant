@@ -14,6 +14,7 @@ Exit code 0 when every applicable check passes. Never prints secrets.
 from __future__ import annotations
 
 import asyncio
+import io
 import sys
 import time
 from dataclasses import dataclass
@@ -47,17 +48,18 @@ SMOKE_TOOL = ToolSchema(
 )
 
 
-def check_tesseract() -> Check:
+def check_tesseract(settings: AISettings) -> Check:
     from ava_ai.orchestrator import build_ocr_provider
 
-    status = build_ocr_provider(AISettings()).status()
+    status = build_ocr_provider(settings).status()
     if status.mode == "live" and set(status.languages) == {"ar", "en"}:
         return Check("Tesseract OCR", True, status.model or "")
     return Check(
         "Tesseract OCR",
         False,
         (status.note or "not available")
-        + " → install: sudo apt-get install tesseract-ocr tesseract-ocr-ara tesseract-ocr-eng",
+        + " → install Tesseract 5 with Arabic and English data, or set AVA_TESSERACT_CMD "
+        "(see docs/engineering/LOCAL_AI_SETUP.md)",
     )
 
 
@@ -139,12 +141,14 @@ async def check_tool_calling(settings: AISettings) -> Check:
 
 
 def main() -> int:
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to a legacy code page
     try:
         settings = AISettings.from_env()
     except Exception as exc:  # invalid env values
         print(f"✗ configuration invalid: {exc}")
         return 1
-    checks = [check_tesseract()]
+    checks = [check_tesseract(settings)]
     if settings.agent_provider == "none":
         checks.append(
             Check(

@@ -26,14 +26,16 @@ _FONT_CANDIDATES: dict[FontKind, tuple[str, ...]] = {
     "latin": (
         "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "C:/Windows/Fonts/arial.ttf",
     ),
     "arabic": (
         "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
         "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "C:/Windows/Fonts/arial.ttf",
     ),
     # One face covering Arabic *and* Latin (Pillow has no per-glyph font fallback).
-    "both": ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",),
+    "both": ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "C:/Windows/Fonts/arial.ttf"),
 }
 
 ENGLISH_LINES: tuple[str, ...] = (

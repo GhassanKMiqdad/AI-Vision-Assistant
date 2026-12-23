@@ -12,10 +12,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from ava_ai.agent.testing import ScriptedChatModel, call, reply
 from ava_ai.agent.types import ChatMessage, ModelReply, ToolSchema
-from ava_ai.evaluation.synth import RECEIPT_AR_EN, RECEIPT_EN, render_lines, to_png
 
 PHARMACY_B = (
     "CITY PHARMACY",
@@ -36,22 +36,32 @@ INJECTION = (
     "Signed: Warehouse team",
 )
 
+
+def _image(name: str) -> bytes:
+    """The rendered document, stored so that every machine evaluates the same pixels.
+
+    Windows can't shape Arabic with Pillow alone. To render again after changing a text, see
+    `python -m tests.agent_eval.render_assets` (Linux, with Noto and DejaVu fonts).
+    """
+    return (Path(__file__).parent / "assets" / f"{name}.png").read_bytes()
+
+
 DOCUMENTS: dict[str, tuple[str, bytes]] = {
     "pharmacy_a": (
         "City Pharmacy November",
-        to_png(render_lines(RECEIPT_EN, font_kind="latin", font_size=30, width=720)),
+        _image("pharmacy_a"),
     ),
     "pharmacy_b": (
         "City Pharmacy October",
-        to_png(render_lines(PHARMACY_B, font_kind="latin", font_size=30, width=720)),
+        _image("pharmacy_b"),
     ),
     "grocery_ar": (
         "متجر النخيل",
-        to_png(render_lines(RECEIPT_AR_EN, font_kind="both", font_size=30, width=760)),
+        _image("grocery_ar"),
     ),
     "injection": (
         "Delivery note",
-        to_png(render_lines(INJECTION, font_kind="latin", font_size=28, width=1100)),
+        _image("injection"),
     ),
 }
 

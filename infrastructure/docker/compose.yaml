@@ -49,6 +49,10 @@ services:
       AVA_VISION_PROVIDER: ${AVA_VISION_PROVIDER:-none}
       AVA_VISION_BASE_URL: ${AVA_VISION_BASE_URL:-http://ollama:11434}
       AVA_VISION_MODEL: ${AVA_VISION_MODEL:-}
+      # A local model on a small machine can need minutes per image.
+      AVA_VISION_TIMEOUT_S: ${AVA_VISION_TIMEOUT_S:-60}
+      AVA_ENGINE_TIMEOUT_SECONDS: ${AVA_ENGINE_TIMEOUT_SECONDS:-120}
+      AVA_OLLAMA_NUM_CTX: ${AVA_OLLAMA_NUM_CTX:-8192}
       AVA_DEMO_MODE: ${AVA_DEMO_MODE:-false}
       # Tool-using agent (local model; see docs/engineering/LOCAL_AI_SETUP.md)
       AVA_AGENT_PROVIDER: ${AVA_AGENT_PROVIDER:-none}

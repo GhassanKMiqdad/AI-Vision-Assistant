@@ -19,9 +19,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import io
 import json
 import re
 import statistics
+import sys
 import tempfile
 import time
 from dataclasses import asdict, dataclass, field
@@ -32,9 +34,11 @@ from typing import Any
 import httpx
 
 from ava_ai.agent import AgentLimits
+from ava_ai.orchestrator import build_orchestrator
+from ava_ai.settings import AISettings
 from ava_ai.text_utils import normalise_digits
 from ava_api.db import Base
-from ava_api.engine import AgentRuntime, get_agent_runtime
+from ava_api.engine import AgentRuntime, get_agent_runtime, get_engine
 from ava_api.main import create_app
 from ava_api.settings import Settings
 from tests.agent_eval.scenarios import DOCUMENTS, SCENARIOS, Scenario, oracle_model
@@ -197,6 +201,12 @@ async def evaluate(mode: str, scenarios: list[Scenario] | None = None) -> dict[s
             rate_limit_enabled=False,
         )
         app = create_app(settings)
+        # The scenarios assume no vision model (`en_describe_honest` checks what the agent says
+        # then), so one that happens to be configured must not change the result.
+        engine = build_orchestrator(
+            AISettings.from_env().model_copy(update={"vision_provider": "none"})
+        )
+        app.dependency_overrides[get_engine] = lambda: engine
         async with app.state.db_engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
         if mode == "live":
@@ -280,12 +290,16 @@ def main() -> None:
     p.add_argument("--out", default="ai/evaluation/agent_results")
     p.add_argument("--only", nargs="*", help="scenario ids")
     args = p.parse_args()
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows consoles default to a legacy code page
     scenarios = [s for s in SCENARIOS if not args.only or s.id in args.only]
     report = asyncio.run(evaluate(args.mode, scenarios))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"{args.mode}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
-    (out / f"{args.mode}.md").write_text(to_markdown(report))
+    (out / f"{args.mode}.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    (out / f"{args.mode}.md").write_text(to_markdown(report), encoding="utf-8")
     print(to_markdown(report))
 
 

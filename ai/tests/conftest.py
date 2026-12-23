@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import io
+import os
 import shutil
+
+os.environ.setdefault("AVA_ENV_FILE", "")  # a developer's .env must not change test results
 
 import pytest
 from PIL import Image

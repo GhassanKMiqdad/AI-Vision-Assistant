@@ -73,7 +73,7 @@ Current results, and what was not verified, are in [`REMEDIATION_LOG.md`](REMEDI
 | Rate limiting | Implemented & tested (single instance only) |
 | Android / iOS builds | **Blocked** (no SDKs in the environment) |
 | Web Docker image | Implemented & tested (built; full compose stack verified) |
-| CI workflow | Ran on GitHub on 2026-12-22: all jobs passed except Web; its two causes are fixed (X10, X11), and **the X11 fix has not run there yet** |
+| CI workflow | Ran on GitHub on 2026-12-22: all 7 jobs passed on `3855e72` |
 | Production deployment | Not performed (D-05) |
 | E-mail verification, password reset | Implemented & tested; SMTP delivery not tested (D-04) |
 | Readiness check, durable file deletion, trusted proxies | Implemented & tested |

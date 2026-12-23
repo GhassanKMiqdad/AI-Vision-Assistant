@@ -29,6 +29,7 @@ from ava_ai.contracts import (
     ProviderUnavailable,
 )
 from ava_ai.providers.health import ProviderHealth
+from ava_ai.settings import DEFAULT_OLLAMA_NUM_CTX
 
 logger = logging.getLogger(__name__)
 
@@ -200,6 +201,10 @@ def _parse_arguments(raw: Any, provider: str) -> dict[str, Any]:
 class OllamaChatModel(_HTTPChatModel):
     provider_name = "ollama"
 
+    def __init__(self, *, num_ctx: int = DEFAULT_OLLAMA_NUM_CTX, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._num_ctx = num_ctx
+
     def _messages(self, messages: list[ChatMessage]) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
         for m in messages:
@@ -220,7 +225,7 @@ class OllamaChatModel(_HTTPChatModel):
             "stream": False,
             # Qwen3 "thinking" adds latency and tokens; the loop already reasons step-wise.
             "think": False,
-            "options": {"temperature": self._temperature},
+            "options": {"temperature": self._temperature, "num_ctx": self._num_ctx},
         }
         if tools:
             payload["tools"] = _tool_defs(tools)

@@ -102,7 +102,12 @@ def _default_agent() -> tuple[AgentRuntime | None, ProviderStatus]:
         return None, _unconfigured_agent_status("Agent failed to start; see server logs")
     if model is None:
         return None, agent_status(settings)
-    return AgentRuntime(model, AgentLimits(max_steps=settings.agent_max_steps)), model.status()
+    limits = AgentLimits(
+        max_steps=settings.agent_max_steps,
+        # `describe_image` waits for the vision model, which has its own (longer) limit.
+        tool_timeout_s=max(AgentLimits().tool_timeout_s, settings.vision_timeout_s + 10),
+    )
+    return AgentRuntime(model, limits), model.status()
 
 
 def get_agent_runtime() -> AgentRuntime | None:

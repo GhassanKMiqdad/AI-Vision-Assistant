@@ -433,6 +433,7 @@ def build_vision_provider(settings: AISettings) -> VisionLanguageProvider:
             model=settings.resolved_vision_model or "",
             timeout_s=settings.vision_timeout_s,
             api_key=settings.vision_api_key,
+            num_ctx=settings.ollama_num_ctx,
         )
     if settings.vision_provider == "openai_compatible":
         from ava_ai.providers.vision_openai_compatible import OpenAICompatibleVisionProvider

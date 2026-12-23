@@ -68,6 +68,27 @@ jobs:
         if: always()
         run: uv run python services/api/scripts/export_openapi.py --check
 
+  # The founder develops on Windows: paths, encodings and file handling differ there.
+  # Tests that need Tesseract are skipped (the `ocr` job covers them).
+  windows:
+    name: Python on Windows
+    runs-on: windows-latest
+    env:
+      AVA_JWT_SECRET: ci-only-not-a-secret-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - run: uv sync --all-packages --all-extras --frozen
+      - run: uv run pytest ai/tests -q
+      - if: always()
+        run: uv run pytest services/api/tests -q
+      - name: Migrations (SQLite file)
+        if: always()
+        working-directory: services/api
+        run: uv run alembic upgrade head
+
   ocr:
     name: AI engine + OCR (Tesseract)
     runs-on: ubuntu-latest

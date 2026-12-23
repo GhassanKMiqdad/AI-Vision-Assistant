@@ -29,12 +29,17 @@ from ava_ai.providers.vision_common import (
     parse_description,
     recent_history,
 )
+from ava_ai.settings import DEFAULT_OLLAMA_NUM_CTX
 
-OLLAMA_OPTIONS: dict[str, Any] = {"temperature": 0.1, "num_ctx": 8192}
+OLLAMA_OPTIONS: dict[str, Any] = {"temperature": 0.1, "num_ctx": DEFAULT_OLLAMA_NUM_CTX}
 
 
 class OllamaVisionProvider(HTTPVisionProvider):
     provider_name = "ollama"
+
+    def __init__(self, *, num_ctx: int = DEFAULT_OLLAMA_NUM_CTX, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._options = {**OLLAMA_OPTIONS, "num_ctx": num_ctx}
 
     @property
     def chat_url(self) -> str:
@@ -48,8 +53,10 @@ class OllamaVisionProvider(HTTPVisionProvider):
         payload = {
             "model": self._model,
             "stream": False,
+            # Hidden reasoning can take minutes on small machines and isn't shown.
+            "think": False,
             "format": DESCRIPTION_JSON_SCHEMA,
-            "options": OLLAMA_OPTIONS,
+            "options": self._options,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user, "images": [b64]},
@@ -73,7 +80,8 @@ class OllamaVisionProvider(HTTPVisionProvider):
         return {
             "model": self._model,
             "stream": False,
-            "options": OLLAMA_OPTIONS,
+            "think": False,
+            "options": self._options,
             "messages": messages,
         }
 

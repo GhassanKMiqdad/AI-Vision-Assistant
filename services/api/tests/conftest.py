@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 os.environ.setdefault("AVA_ENV", "test")
+os.environ.setdefault("AVA_ENV_FILE", "")  # a developer's .env must not change test results
 os.environ.setdefault("AVA_LOG_LEVEL", "WARNING")
 os.environ.setdefault("AVA_DATABASE_URL", "sqlite+aiosqlite://")
 os.environ.setdefault("AVA_JWT_SECRET", secrets.token_urlsafe(48))  # per run, never stored

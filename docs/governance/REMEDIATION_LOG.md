@@ -53,6 +53,8 @@ Status values: **reproduced** · **confirmed by inspection** · **already fixed*
 | X09 | Docker Compose didn't pass any mail setting, so password reset couldn't be enabled in containers | Inspection | Mail variables and `AVA_PUBLIC_WEB_URL` passed through; examples and the deployment guide updated | `docker compose config` |
 | X10 | Web visual comparisons failed on GitHub (17 tests): the baselines came from another browser build and font stack, which wraps some lines differently | First CI run; the same differences appeared locally in the official Playwright image | Baselines and comparisons moved to the pinned Playwright image (`pnpm e2e:visual`, CI job "Web visual comparisons"); the 1% tolerance is unchanged | 20 passed three times in the image, once with the build made inside it |
 | X11 | **Web, slow devices: an upload succeeded but the session never opened, and no progress was shown.** The animated iris updated React state on every frame, without end; on a slow processor those urgent updates kept React from ever finishing a transition. The iris is in the header of every screen, so page changes were exposed too | One e2e test failed in the second CI run; reproduced with the processor slowed 4×, 8× and 12× | The animation paints the SVG and WebGL directly, outside React state; same look | `Iris.test.tsx` (2), `slow-device.spec.ts` (fails on the old build; 20 of 20 runs pass on the new one at 8×) |
+| X12 | Live models on a small machine could not have worked: the web proxy cut every request at 30 s; model settings in `services/api/.env` were ignored although the guide said to put them there; the agent ran in Ollama's 4096-token default window; hidden reasoning was left on for the vision model | Preparing the first run on the founder's laptop (GTX 1650, 4 GB). Proxy: HTTP 500 at 30.0 s with a 40 s upstream | Proxy limit 11 min (also the mobile client, for analyses and answers); one `.env` for the API, doctor and evaluations; the same 8192-token window for both models; reasoning off | `test_local_model_settings.py` (4), `proxyTimeout.test.ts`; HTTP 200 after 40.0 s |
+| X13 | On Windows the doctor ignored `AVA_TESSERACT_CMD`, reports with Arabic could fail to save, and the Arabic evaluation receipt would render wrongly | Inspection | Configured path used; UTF-8 everywhere; stored images for the evaluation; Windows job in CI | same file; **the Windows job has not run yet** |
 
 ## Phases
 
@@ -83,6 +85,8 @@ Before/after images: [`docs/assets/redesign`](../assets/redesign/README.md) (fix
 
 **First GitHub run** (commit `1c14c4e`, 2026-12-22): design tokens, API, OCR, integration + agent evaluation, mobile and the **Android debug build passed**. Web passed everything except the 17 visual comparisons in X10. 
 
-**Second GitHub run** (commit `32db094`): the visual comparisons passed; one e2e test failed and exposed X11. The X11 fix has not run on GitHub yet.
+**Second GitHub run** (commit `32db094`): the visual comparisons passed; one e2e test failed and exposed X11. 
+
+**Third GitHub run** (commit `3855e72`): all 7 jobs passed, including the slow-processor test for X11.
 
 **Not verified:** the iOS build (skipped on GitHub; runs on demand), the Android app on a device, a real camera, screen readers on devices, a live vision or agent model, and SMTP delivery.
