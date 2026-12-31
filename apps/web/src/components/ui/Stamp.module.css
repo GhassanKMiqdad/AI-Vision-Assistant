@@ -1,0 +1,28 @@
+.stamp {
+  display: inline-flex;
+  padding: 2px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-instrument);
+  color: var(--c-warning);
+  flex: none;
+}
+.stamp[data-mode="demo"] {
+  color: var(--c-iris);
+}
+.inner {
+  display: inline-block;
+  padding-block: 2px;
+  padding-inline: var(--space-2);
+  border: var(--hairline) solid currentColor;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro-size);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+:lang(ar) .inner {
+  letter-spacing: 0;
+  font-family: var(--font-text);
+  font-weight: 700;
+}

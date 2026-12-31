@@ -57,7 +57,8 @@ test-results/
 
 # --- Runtime data (user uploads must never be committed) ---
 var/
-storage/
-uploads/
 *.sqlite3
 *.db
+
+# Flutter golden-test failure output (generated on mismatch; never source)
+**/test/goldens/failures/

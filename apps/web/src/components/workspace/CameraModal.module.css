@@ -1,0 +1,18 @@
+.frame {
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  margin: var(--space-3);
+}
+.video {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  direction: ltr;
+}
+.status {
+  max-inline-size: 40ch;
+  padding: var(--space-5);
+  text-align: center;
+  color: var(--c-text-secondary);
+}

@@ -1,0 +1,124 @@
+.dialog {
+  inline-size: 100vw;
+  block-size: 100dvh;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--c-sunken);
+  color: var(--c-text-primary);
+}
+.dialog::backdrop {
+  background: var(--c-scrim);
+}
+.inner {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  block-size: 100%;
+}
+.bar,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--gutter);
+  padding-block-start: max(var(--space-2), env(safe-area-inset-top, 0px));
+  background: var(--c-surface);
+  border-block-end: var(--hairline) solid var(--c-hairline);
+}
+.foot {
+  padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom, 0px));
+  border-block-end: 0;
+  border-block-start: var(--hairline) solid var(--c-hairline);
+  justify-content: space-between;
+}
+.title {
+  font-size: var(--type-title-size);
+  font-weight: 500;
+  margin-inline-end: auto;
+}
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.zoom button,
+.close {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--touch-min-target);
+  block-size: var(--touch-min-target);
+  border-radius: var(--radius-control);
+  color: var(--c-text-primary);
+}
+.zoom button:hover:not(:disabled),
+.close:hover {
+  background: var(--c-raised);
+}
+.zoom button:disabled {
+  color: var(--c-text-disabled);
+}
+.zoom .text {
+  padding-inline: var(--space-3);
+  font-size: var(--type-label-size);
+  font-weight: 500;
+}
+.pct {
+  min-inline-size: 4.5ch;
+  text-align: center;
+  font-size: var(--type-label-size);
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min-target-dense);
+  font-size: var(--type-label-size);
+}
+.toggle input {
+  inline-size: 18px;
+  block-size: 18px;
+  accent-color: var(--c-ion);
+}
+.viewport {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.viewport:active {
+  cursor: grabbing;
+}
+.viewport:focus-visible {
+  outline-offset: -4px;
+}
+/* One plane for image and boxes: transforms move them together. Never mirrored. */
+.plane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  direction: ltr;
+  will-change: transform;
+}
+.img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+.overlays :global([data-region]) {
+  border-width: calc(1.5px * var(--inv, 1));
+}
+.overlays :global([data-region]) > span:first-child {
+  transform: translateY(-100%) scale(var(--inv, 1));
+  transform-origin: 0 100%;
+}
+.help {
+  font-size: var(--type-small-size);
+  color: var(--c-text-secondary);
+}

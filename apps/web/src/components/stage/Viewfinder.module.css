@@ -1,0 +1,127 @@
+.frame {
+  --bracket: 22px;
+  --bracket-w: 1.5px;
+  --bracket-c: var(--c-line-strong);
+  --inset: 0px;
+  position: relative;
+  isolation: isolate;
+  /* 1-step tonal vignette on the stage (the only gradient besides the iris rim). */
+  background: radial-gradient(closest-side, var(--c-surface), var(--c-canvas));
+}
+.frame[data-active] {
+  --bracket-c: var(--c-ion);
+}
+.frame[data-tone="danger"] {
+  --bracket-c: var(--c-danger);
+}
+
+.corner {
+  position: absolute;
+  z-index: 3;
+  inline-size: var(--bracket);
+  block-size: var(--bracket);
+  pointer-events: none;
+  border: 0 solid var(--bracket-c);
+  transition:
+    border-color var(--dur-base) var(--ease-standard),
+    transform var(--dur-deliberate) var(--ease-settle);
+}
+.corner[data-c="ss"] {
+  inset-block-start: var(--inset);
+  inset-inline-start: var(--inset);
+  border-block-start-width: var(--bracket-w);
+  border-inline-start-width: var(--bracket-w);
+}
+.corner[data-c="se"] {
+  inset-block-start: var(--inset);
+  inset-inline-end: var(--inset);
+  border-block-start-width: var(--bracket-w);
+  border-inline-end-width: var(--bracket-w);
+}
+.corner[data-c="es"] {
+  inset-block-end: var(--inset);
+  inset-inline-start: var(--inset);
+  border-block-end-width: var(--bracket-w);
+  border-inline-start-width: var(--bracket-w);
+}
+.corner[data-c="ee"] {
+  inset-block-end: var(--inset);
+  inset-inline-end: var(--inset);
+  border-block-end-width: var(--bracket-w);
+  border-inline-end-width: var(--bracket-w);
+}
+.frame[data-active] .corner[data-c="ss"] {
+  transform: translate(-4px, -4px);
+}
+.frame[data-active] .corner[data-c="ee"] {
+  transform: translate(4px, 4px);
+}
+.frame[data-active] .corner[data-c="se"] {
+  transform: translate(4px, -4px);
+}
+.frame[data-active] .corner[data-c="es"] {
+  transform: translate(-4px, 4px);
+}
+:global([dir="rtl"]) .frame[data-active] .corner[data-c="ss"] {
+  transform: translate(4px, -4px);
+}
+:global([dir="rtl"]) .frame[data-active] .corner[data-c="ee"] {
+  transform: translate(-4px, 4px);
+}
+:global([dir="rtl"]) .frame[data-active] .corner[data-c="se"] {
+  transform: translate(-4px, -4px);
+}
+:global([dir="rtl"]) .frame[data-active] .corner[data-c="es"] {
+  transform: translate(4px, 4px);
+}
+
+.crop {
+  position: absolute;
+  z-index: 3;
+  background: var(--c-hairline);
+  pointer-events: none;
+}
+.crop[data-e="top"],
+.crop[data-e="bottom"] {
+  inline-size: 1px;
+  block-size: 10px;
+  inset-inline-start: 50%;
+}
+.crop[data-e="top"] {
+  inset-block-start: -14px;
+}
+.crop[data-e="bottom"] {
+  inset-block-end: -14px;
+}
+.crop[data-e="start"],
+.crop[data-e="end"] {
+  block-size: 1px;
+  inline-size: 10px;
+  inset-block-start: 50%;
+}
+.crop[data-e="start"] {
+  inset-inline-start: -14px;
+}
+.crop[data-e="end"] {
+  inset-inline-end: -14px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 0;
+  color: var(--c-text-tertiary);
+}
+/* Each reading is an LTR island (Western digits); the sequence follows the page direction. */
+.metaItem {
+  white-space: nowrap;
+  unicode-bidi: isolate;
+}
+.metaGroup {
+  display: inline-flex;
+  white-space: nowrap;
+}
+.sep {
+  padding-inline: 0.7em;
+  color: var(--c-line-strong);
+}

@@ -1,0 +1,124 @@
+.header {
+  display: grid;
+  gap: var(--space-3);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--type-label-size);
+  color: var(--c-text-secondary);
+}
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  min-block-size: 28px;
+  border-radius: var(--radius-round);
+  background: var(--c-surface);
+  border: var(--hairline) solid var(--c-hairline);
+  color: var(--c-text-primary);
+  font-weight: 500;
+}
+.pinnedMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--c-ion);
+  font-weight: 500;
+}
+.title {
+  overflow-wrap: anywhere;
+}
+.renameForm {
+  display: grid;
+  gap: var(--space-3);
+}
+.titleInput {
+  inline-size: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: var(--hairline) solid var(--c-ion);
+  border-radius: var(--radius-control);
+  background: var(--c-surface);
+  color: var(--c-text-primary);
+}
+.renameActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tagList {
+  display: contents;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline-start: var(--space-3);
+  min-block-size: 36px;
+  border: var(--hairline) solid var(--c-hairline);
+  border-radius: var(--radius-round);
+  background: var(--c-surface);
+  font-size: var(--type-label-size);
+  color: var(--c-text-primary);
+}
+.tagRemove {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: var(--radius-round);
+  color: var(--c-text-secondary);
+}
+.tagRemove:hover {
+  color: var(--c-danger);
+}
+.addTag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 36px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-round);
+  border: var(--hairline) dashed var(--c-line-strong);
+  color: var(--c-text-secondary);
+}
+.addTag:focus-within {
+  border-style: solid;
+  border-color: var(--c-ion);
+}
+.tagIcon {
+  flex: none;
+}
+.tagInput {
+  inline-size: 8rem;
+  min-block-size: 34px;
+  border: 0;
+  background: transparent;
+  font-size: var(--type-label-size);
+  color: var(--c-text-primary);
+}
+.tagInput:focus {
+  outline: none;
+}
+.tagInput::placeholder {
+  color: var(--c-text-secondary);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+.delete:hover:not(:disabled) {
+  color: var(--c-danger) !important;
+}

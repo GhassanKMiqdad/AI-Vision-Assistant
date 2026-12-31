@@ -1,0 +1,639 @@
+/*
+ * Agent: Lumen = machine perception (tool detents), Iris = machine voice (stamp).
+ * Hairlines, no cards. Tool names and arguments are LTR mono islands.
+ */
+
+/* ------------------------------------------------------------ composer controls */
+.controls {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+.modes {
+  display: inline-flex;
+  border: var(--hairline) solid var(--c-line-strong);
+  border-radius: var(--radius-control);
+  padding: 2px;
+  margin: 0;
+  min-inline-size: 0;
+}
+.modes:disabled {
+  opacity: 0.5;
+}
+.write:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.modes legend {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.mode {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  grid-template-areas: "tick name" "tick hint";
+  align-items: baseline;
+  justify-items: start;
+  gap: 0 var(--space-2);
+  min-block-size: 40px;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  border-radius: calc(var(--radius-control) - 2px);
+  cursor: pointer;
+  color: var(--c-text-secondary);
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    color var(--dur-quick) var(--ease-standard);
+}
+.mode input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: inherit;
+}
+.mode:has(input:checked) {
+  background: var(--c-surface);
+  color: var(--c-text-primary);
+  box-shadow: inset 0 0 0 var(--hairline) var(--c-line-strong);
+}
+.mode:has(input:focus-visible) {
+  outline: 2px solid var(--c-focus-ring);
+  outline-offset: 2px;
+}
+.mode:has(input:disabled) {
+  cursor: not-allowed;
+  color: var(--c-text-tertiary);
+}
+.modeName {
+  grid-area: name;
+  font-size: var(--type-label-size);
+  font-weight: 500;
+}
+.modeHint {
+  grid-area: hint;
+  font-size: 0.75rem;
+  color: var(--c-text-tertiary);
+}
+.mode:has(input:checked) .modeHint {
+  color: var(--c-text-secondary);
+}
+.modeTick {
+  grid-area: tick;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  align-self: center;
+  background: currentColor;
+  opacity: 0.35;
+}
+.mode:has(input:checked) .modeTick {
+  opacity: 1;
+  background: var(--c-ion);
+}
+.mode[data-mode="agent"]:has(input:checked) .modeTick {
+  background: var(--c-lumen);
+}
+@media (max-width: 520px) {
+  .mode {
+    grid-template-columns: auto;
+    grid-template-areas: "name";
+  }
+  .modeHint {
+    display: none;
+  }
+  .modeTick {
+    display: none;
+  }
+}
+
+/* Write permission: a hairline switch. */
+.write {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 40px;
+  cursor: pointer;
+  font-size: var(--type-label-size);
+  color: var(--c-text-secondary);
+  position: relative;
+}
+.write input {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  inline-size: 34px;
+  block-size: 20px;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.switch {
+  flex: none;
+  position: relative;
+  inline-size: 34px;
+  block-size: 20px;
+  border: var(--hairline) solid var(--c-line-strong);
+  border-radius: 10px;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--c-text-tertiary);
+  transition:
+    transform var(--dur-base) var(--ease-settle),
+    background-color var(--dur-quick) var(--ease-standard);
+}
+.write input:checked + .switch {
+  border-color: var(--c-warning);
+  background: color-mix(in oklab, var(--c-warning) 16%, transparent);
+}
+.write input:checked + .switch::after {
+  background: var(--c-warning);
+  transform: translateX(14px);
+}
+:global([dir="rtl"]) .write input:checked + .switch::after {
+  transform: translateX(-14px);
+}
+.write input:focus-visible + .switch {
+  outline: 2px solid var(--c-focus-ring);
+  outline-offset: 2px;
+}
+.write input:checked ~ .writeLabel {
+  color: var(--c-text-primary);
+}
+.controlNote {
+  grid-column: 2;
+  max-inline-size: 60ch;
+  font-size: var(--type-small-size);
+  line-height: var(--type-small-lh);
+  color: var(--c-text-tertiary);
+}
+.controlNote[data-tone="off"] {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  color: var(--c-text-secondary);
+}
+.controlNote[data-tone="off"] svg {
+  flex: none;
+  transform: translateY(2px);
+  color: var(--c-warning);
+}
+.controlNote[data-tone="write"] {
+  color: var(--c-warning);
+}
+.envVar {
+  font-size: 0.8125rem;
+  padding-inline: 4px;
+  border: var(--hairline) solid var(--c-hairline);
+  border-radius: var(--radius-instrument);
+  color: var(--c-text-primary);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------ live trace */
+.trace {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-1) var(--space-2);
+}
+.traceHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 36px;
+}
+.phase {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro-size);
+  letter-spacing: var(--type-micro-tracking);
+  text-transform: uppercase;
+  color: var(--c-lumen);
+}
+:lang(ar) .phase {
+  font-family: var(--font-text);
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+  font-size: calc(var(--type-micro-size) * 1.15);
+}
+.trace[data-phase="failed"] .phase {
+  color: var(--c-danger);
+}
+.trace[data-phase="cancelled"] .phase {
+  color: var(--c-text-tertiary);
+}
+.elapsed {
+  font-size: var(--type-micro-size);
+  color: var(--c-text-tertiary);
+  margin-inline-end: auto;
+}
+
+/* The rail: a hairline barrel the detents click along. */
+.detents,
+.logCalls {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+}
+.detents::before,
+.logCalls::before {
+  content: "";
+  position: absolute;
+  inset-block: 10px;
+  inset-inline-start: 9.5px;
+  inline-size: var(--hairline);
+  background: color-mix(in oklab, var(--c-lumen) 40%, var(--c-hairline));
+}
+.detent,
+.logCall {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding-block: 6px;
+  animation: detent-in var(--dur-base) var(--ease-settle) both;
+}
+.detentBody {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.detentHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  min-block-size: 20px;
+  line-height: 1.35;
+}
+.detentN {
+  font-size: var(--type-micro-size);
+  color: var(--c-text-tertiary);
+}
+.detentLabel {
+  font-size: var(--type-label-size);
+  color: var(--c-text-primary);
+}
+.detent[data-status="running"] .detentLabel {
+  color: var(--c-lumen);
+}
+.toolId {
+  font-size: 0.75rem;
+  color: var(--c-text-tertiary);
+}
+.args {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--c-text-secondary);
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+.args :global(.t-mono) {
+  font-size: 0.75rem;
+}
+.detentStatus {
+  margin-inline-start: auto;
+  font-size: var(--type-micro-size);
+  color: var(--c-text-tertiary);
+}
+.detent[data-status="done"] .detentStatus,
+.logCall[data-status="done"] .detentStatus {
+  color: var(--c-lumen);
+}
+.detent[data-status="error"] .detentStatus,
+.logCall[data-status="error"] .detentStatus {
+  color: var(--c-danger);
+}
+.detentNote {
+  font-size: 0.75rem;
+  color: var(--c-text-tertiary);
+}
+.detentError {
+  font-size: var(--type-small-size);
+  color: var(--c-danger);
+  overflow-wrap: anywhere;
+}
+.detentError :global(.t-mono) {
+  font-size: 0.75rem;
+}
+.thinking {
+  font-size: var(--type-label-size);
+  color: var(--c-text-tertiary);
+}
+
+/* The detent mark. */
+.mark {
+  display: block;
+  overflow: visible;
+  direction: ltr; /* optical: never mirrors */
+}
+.markBed {
+  fill: var(--c-canvas);
+  stroke: none;
+}
+.markRing {
+  fill: none;
+  stroke: var(--c-line-strong);
+  stroke-width: 1;
+}
+.markNotch {
+  stroke: var(--c-line-strong);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.markNotch[data-index="0"] {
+  stroke: var(--c-text-secondary);
+}
+.markRotor {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mark[data-status="running"] .markRing,
+.mark[data-status="thinking"] .markRing {
+  stroke: var(--c-lumen);
+}
+.mark[data-status="running"] .markNotch,
+.mark[data-status="thinking"] .markNotch {
+  stroke: color-mix(in oklab, var(--c-lumen) 55%, transparent);
+}
+.mark[data-status="running"] .markNotch[data-index="0"],
+.mark[data-status="thinking"] .markNotch[data-index="0"] {
+  stroke: var(--c-lumen);
+}
+/* Detent rotation: 1/7 turn per click, never a smooth spinner. */
+.mark[data-status="running"] .markRotor {
+  animation: detent-turn 1.4s steps(7, end) infinite;
+}
+.mark[data-status="thinking"] .markRotor {
+  animation: detent-turn 2.8s steps(7, end) infinite;
+}
+.mark[data-status="done"] .markRing {
+  fill: var(--c-lumen);
+  stroke: var(--c-lumen);
+}
+.mark[data-status="done"] .markNotch {
+  stroke: color-mix(in oklab, var(--c-lumen) 60%, transparent);
+}
+.mark[data-status="error"] .markRing {
+  fill: var(--c-danger);
+  stroke: var(--c-danger);
+}
+.mark[data-status="error"] .markNotch {
+  stroke: color-mix(in oklab, var(--c-danger) 50%, transparent);
+}
+.markGlyph {
+  fill: none;
+  stroke: var(--c-canvas);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes detent-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes detent-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Reduced motion: no rotation, plain list. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .markRotor {
+    animation: none !important;
+  }
+  :root:not([data-motion="full"]) .detent,
+  :root:not([data-motion="full"]) .logCall {
+    animation: fade-in var(--dur-reduced-max) linear both;
+  }
+}
+:root[data-motion="reduced"] .markRotor {
+  animation: none !important;
+}
+:root[data-motion="reduced"] .detent,
+:root[data-motion="reduced"] .logCall {
+  animation: fade-in var(--dur-reduced-max) linear both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------ provenance stamp */
+.stampLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--c-iris);
+}
+.stamp {
+  display: inline-flex;
+  padding: 2px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-instrument);
+  flex: none;
+}
+.stampInner {
+  display: inline-block;
+  padding-block: 1px;
+  padding-inline: var(--space-2);
+  border: var(--hairline) solid currentColor;
+  font-family: var(--font-mono);
+  font-size: var(--type-micro-size);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+:lang(ar) .stampInner {
+  letter-spacing: 0;
+  font-family: var(--font-text);
+  font-weight: 700;
+}
+.count {
+  font-family: var(--font-mono-latin), var(--font-text);
+}
+:lang(ar) .count {
+  font-family: var(--font-text);
+}
+.stampPart {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.sep {
+  opacity: 0.6;
+}
+.stampDate {
+  color: color-mix(in oklab, var(--c-iris) 70%, var(--c-text-tertiary));
+}
+
+/* ------------------------------------------------------------ execution log */
+.log {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+.logToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 32px;
+  font-size: var(--type-small-size);
+  color: var(--c-ion);
+  border-block-end: 1px solid transparent;
+}
+.logToggle:hover {
+  border-block-end-color: currentColor;
+}
+.logToggle[aria-expanded="true"] svg {
+  color: var(--c-lumen);
+}
+.logPanel {
+  justify-self: stretch;
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-3) var(--space-2);
+  border-block-start: var(--hairline) solid var(--c-hairline);
+  animation: fade-in var(--dur-base) var(--ease-standard) both;
+}
+.logPanel[hidden] {
+  display: none;
+}
+.logStatus {
+  font-size: var(--type-small-size);
+  color: var(--c-text-tertiary);
+}
+.logError {
+  font-size: var(--type-small-size);
+  color: var(--c-danger);
+}
+.inlineAction {
+  color: var(--c-ion);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.logMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  font-size: var(--type-small-size);
+}
+.logMeta div {
+  display: grid;
+  gap: 2px;
+}
+.logMeta dt,
+.logKey,
+.logStep {
+  font-family: var(--font-mono);
+  font-size: var(--type-micro-size);
+  letter-spacing: var(--type-micro-tracking);
+  text-transform: uppercase;
+  color: var(--c-text-tertiary);
+}
+:lang(ar) .logMeta dt,
+:lang(ar) .logKey,
+:lang(ar) .logStep {
+  font-family: var(--font-text);
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+}
+.logMeta dd {
+  margin: 0;
+  color: var(--c-text-secondary);
+}
+.logMeta dd :global(.t-mono) {
+  font-size: 0.8125rem;
+}
+.logTurns {
+  display: grid;
+  gap: var(--space-4);
+}
+.logTurn {
+  display: grid;
+  gap: var(--space-2);
+}
+.logStep {
+  font-weight: 500;
+}
+.logReply {
+  font-size: var(--type-small-size);
+  color: var(--c-text-secondary);
+  font-style: italic;
+  max-inline-size: var(--measure);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:lang(ar) .logReply {
+  font-style: normal;
+}
+.logArgs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--c-text-secondary);
+}
+.logResult {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.logResult pre {
+  margin: 0;
+  max-block-size: 8.5rem;
+  overflow: auto;
+  padding: var(--space-2) var(--space-3);
+  background: var(--c-sunken);
+  border: var(--hairline) solid var(--c-hairline);
+  border-radius: var(--radius-instrument);
+  font-family: var(--font-mono-latin), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--c-text-secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.logOutcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--type-small-size);
+  color: var(--c-text-secondary);
+}
+.logOutcome[data-type="error"] {
+  color: var(--c-danger);
+}

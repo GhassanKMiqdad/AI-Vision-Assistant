@@ -1,0 +1,164 @@
+/* Solid surfaces only: no backdrop blur. */
+.bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 30;
+  background: var(--c-canvas);
+  border-block-end: var(--hairline) solid var(--c-hairline);
+}
+
+.row {
+  display: flex;
+  /* Enlarged text wraps the tools to a second line instead of widening the page. */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
+  min-block-size: var(--bar-h);
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--touch-min-target);
+  text-decoration: none;
+  color: var(--c-text-primary);
+  border-radius: var(--radius-control);
+}
+.mark {
+  display: inline-grid;
+}
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+:lang(ar) .wordmark {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.nav {
+  display: none;
+  margin-inline-start: auto;
+}
+@media (min-width: 720px) {
+  .nav {
+    display: block;
+  }
+}
+.nav ol {
+  display: flex;
+  gap: var(--space-1);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min-target-dense);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: var(--type-label-size);
+  font-weight: 500;
+  color: var(--c-text-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--dur-quick) var(--ease-standard),
+    background-color var(--dur-quick) var(--ease-standard);
+}
+.link:hover {
+  color: var(--c-text-primary);
+  background: var(--c-raised);
+}
+.link[aria-current="page"] {
+  color: var(--c-text-primary);
+  background: var(--c-ion-subtle);
+  box-shadow: inset 0 0 0 var(--hairline) color-mix(in oklab, var(--c-ion) 45%, transparent);
+}
+.link[aria-current="page"] svg {
+  color: var(--c-ion);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+@media (min-width: 720px) {
+  .tools {
+    margin-inline-start: 0;
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--hairline) solid var(--c-hairline);
+  }
+}
+
+/* ---------------------------------------------------------------- bottom nav */
+.bottom {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 40;
+  background: var(--c-surface);
+  border-block-start: var(--hairline) solid var(--c-hairline);
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 720px) {
+  .bottom {
+    display: none;
+  }
+}
+/* While typing on a phone the keyboard owns the bottom edge: the nav steps aside. */
+:global(html[data-typing]) .bottom {
+  display: none;
+}
+.bottom ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  min-block-size: var(--layout-bottom-nav-height);
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  block-size: 100%;
+  min-block-size: var(--layout-bottom-nav-height);
+  padding-block: var(--space-2);
+  color: var(--c-text-secondary);
+  text-decoration: none;
+  font-size: var(--type-micro-size);
+  font-weight: 500;
+  line-height: 1.2;
+}
+:lang(ar) .tab {
+  font-size: var(--type-label-size);
+}
+.tabIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 28px;
+  border-radius: var(--radius-round);
+  transition: background-color var(--dur-quick) var(--ease-standard);
+}
+.tab[aria-current="page"] {
+  color: var(--c-text-primary);
+}
+.tab[aria-current="page"] .tabIcon {
+  background: var(--c-ion-subtle);
+  color: var(--c-ion);
+}
+.tab:focus-visible {
+  outline-offset: -4px;
+}
+.tabLabel {
+  font-size: 0.8125rem;
+}

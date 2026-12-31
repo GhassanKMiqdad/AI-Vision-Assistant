@@ -1,0 +1,809 @@
+{
+  "@@locale": "en",
+  "appName": "Vision Assistant",
+  "appTitle": "AI Vision Assistant",
+  "taglineSee": "See.",
+  "taglineUnderstand": "Understand.",
+  "taglineExplore": "Explore.",
+  "splashLoading": "Opening the instrument…",
+  "irisIdle": "Aperture closed. Ready, nothing loaded.",
+  "irisArmed": "Aperture opening. Ready to look.",
+  "irisIngest": "Aperture open. Image received.",
+  "irisAnalysing": "Analysing. A request is in progress.",
+  "irisResolved": "Aperture open. Result ready.",
+  "irisError": "Aperture half closed. Something failed.",
+  "statusIdle": "Ready",
+  "statusArmed": "Armed",
+  "statusIngest": "Ingest",
+  "statusAnalysing": "Analysing",
+  "statusResolved": "Resolved",
+  "statusError": "Error",
+  "authSignInTitle": "Sign in",
+  "authSignUpTitle": "Create an account",
+  "authLede": "Your readings and conversations are kept in a private archive.",
+  "authEmail": "Email",
+  "authPassword": "Password",
+  "authDisplayName": "Name (optional)",
+  "authShowPassword": "Show password",
+  "authHidePassword": "Hide password",
+  "authSubmitSignIn": "Sign in",
+  "authSubmitSignUp": "Create account",
+  "authSwitchToSignUp": "New here? Create an account",
+  "authSwitchToSignIn": "Already have an account? Sign in",
+  "authEmailInvalid": "Enter a valid email address.",
+  "authPasswordLength": "Use {min} to {max} characters.",
+  "@authPasswordLength": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "authWorking": "Checking…",
+  "errNetwork": "Couldn’t reach the server at {origin}. Check your connection.",
+  "@errNetwork": {
+    "placeholders": {
+      "origin": {
+        "type": "String"
+      }
+    }
+  },
+  "errTimeout": "The server took too long to answer. Try again.",
+  "errBadCredentials": "Your email or password is incorrect.",
+  "errSessionExpired": "Your session ended. Sign in again.",
+  "errConflict": "This email is already registered.",
+  "errRateLimited": "Too many requests. Wait a moment and try again.",
+  "errRateLimitedSeconds": "Too many requests. Try again in {seconds} s.",
+  "@errRateLimitedSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errFileTooLarge": "This file is larger than {limit}.",
+  "@errFileTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "errUnsupportedType": "This file type isn’t accepted. Use {types}.",
+  "@errUnsupportedType": {
+    "placeholders": {
+      "types": {
+        "type": "String"
+      }
+    }
+  },
+  "errInvalidImage": "This image couldn’t be decoded.",
+  "errProviderUnavailable": "This capability isn’t configured on the server.",
+  "errProviderError": "The model returned an error. Try again.",
+  "errProviderTimeout": "The model took too long to answer. Try again.",
+  "errNotFound": "This item no longer exists.",
+  "errValidation": "Some details aren’t valid.",
+  "errGeneric": "Something went wrong. Try again.",
+  "requestId": "Request {id}",
+  "@requestId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "capBasicTitle": "Basic mode",
+  "capBasicBody": "No vision model is configured, so you’ll get a measured image report, not an AI description.",
+  "capDemoTitle": "Demo mode",
+  "capDemoBody": "Results are fixed illustrations, never derived from your image.",
+  "capUnavailableTitle": "Vision unavailable",
+  "capUnavailableBody": "The server has no vision capability configured. Text reading still works if OCR is available.",
+  "capOffline": "Can’t reach the server. The limits shown are defaults.",
+  "workspaceLede": "Take a photo, or choose an image or PDF. You’ll get a reading you can ask about.",
+  "stageEmpty": "Stage · empty",
+  "stageHint": "Tap the lens to take a photo",
+  "actionCapture": "Take a photo",
+  "actionCaptureHint": "Opens the camera",
+  "actionLibrary": "Choose image",
+  "acceptedLine": "{types} · up to {size}",
+  "@acceptedLine": {
+    "placeholders": {
+      "types": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadingProgress": "Uploading · {percent}%",
+  "@uploadingProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "uploadFailedTitle": "The image wasn’t received",
+  "tryAgain": "Try again",
+  "dismiss": "Dismiss",
+  "cameraUnavailable": "The camera isn’t available here.",
+  "permissionDenied": "Access was denied. You can allow it in system settings.",
+  "navArchive": "History",
+  "navSettings": "Settings",
+  "navBack": "Back",
+  "navMore": "More actions",
+  "kindDescribe": "Describe",
+  "kindOcr": "Read text",
+  "kindDocument": "Document",
+  "kindDescribeTitle": "A reading of the scene",
+  "kindOcrTitle": "The text, as found",
+  "kindDocumentTitle": "The document, in fields",
+  "plateNumber": "PL. {number}",
+  "@plateNumber": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "runDescribe": "Describe this image",
+  "runOcr": "Read the text",
+  "runDocument": "Read as a document",
+  "rerun": "Run again",
+  "notYetRead": "Not read yet",
+  "notYetReadBody": "Choose how the instrument should look at this image.",
+  "analysingTitle": "Reading the image…",
+  "analysingBody": "The request is with the model. This plate updates when it answers.",
+  "analysisFailedTitle": "This reading failed",
+  "summaryNone": "Nothing could be said honestly about this image.",
+  "sectionAnnotations": "Annotations",
+  "notLocated": "not located on the image",
+  "sectionText": "Extracted text",
+  "textLines": "{count, plural, =0{no lines} =1{1 line} other{{count} lines}}",
+  "@textLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "meanConfidence": "mean confidence {value}",
+  "@meanConfidence": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionDocument": "Fields",
+  "docType": "Type: {type}",
+  "@docType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionMeasurements": "Measurements",
+  "measureBrightness": "Brightness",
+  "measureContrast": "Contrast",
+  "measureSharpness": "Sharpness",
+  "measureAspect": "Aspect",
+  "measureColors": "Dominant colours",
+  "sectionWarnings": "Limitations",
+  "qualityLowLight": "Low light",
+  "qualityBlurry": "Blurry",
+  "qualityLowRes": "Low resolution",
+  "orientationLandscape": "landscape",
+  "orientationPortrait": "portrait",
+  "orientationSquare": "square",
+  "toolCopy": "Copy",
+  "toolCopied": "Copied to clipboard",
+  "toolShare": "Share",
+  "toolListen": "Listen",
+  "toolStop": "Stop",
+  "toolExplode": "Exploded view",
+  "toolCollapse": "Close exploded view",
+  "explodedHint": "Drag to tilt. Tap a layer to isolate it.",
+  "layerSource": "Source",
+  "layerPerception": "Perception",
+  "layerText": "Text",
+  "layerAll": "All layers",
+  "layerCount": "{count, plural, =0{empty} =1{1 region} other{{count} regions}}",
+  "@layerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "regionsNone": "No regions were returned, so none are drawn.",
+  "annotationSemantics": "Annotation {index}: {label}",
+  "@annotationSemantics": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "stageSemantics": "Image being examined, {width} by {height} pixels",
+  "@stageSemantics": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionInterview": "Interview",
+  "interviewEmpty": "Ask anything about this image. Questions and answers appear here, in order.",
+  "composerHint": "Ask about this image",
+  "composerSend": "Send question",
+  "answerFailed": "This answer failed: {reason}",
+  "@answerFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "answerPending": "Waiting for the answer…",
+  "retry": "Retry",
+  "questionTooLong": "Keep questions under {max} characters.",
+  "@questionTooLong": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "stampBasic": "Basic",
+  "stampDemo": "Demo",
+  "modeLive": "Live",
+  "modeBasic": "Basic",
+  "modeDemo": "Demo",
+  "questionIndex": "Q{n}",
+  "@questionIndex": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "questionSemantics": "Question {n}: {text}",
+  "@questionSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "answerSemantics": "Answer {n}",
+  "@answerSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "provenanceSemantics": "Answered by {model}, {mode} mode",
+  "@provenanceSemantics": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "stampSemantics": "{stamp} result: not produced by a live vision model",
+  "@stampSemantics": {
+    "placeholders": {
+      "stamp": {
+        "type": "String"
+      }
+    }
+  },
+  "pin": "Pin",
+  "unpin": "Unpin",
+  "delete": "Delete",
+  "deleteSessionTitle": "Delete this plate?",
+  "deleteSessionBody": "The image, its readings and the interview will be removed permanently.",
+  "cancel": "Cancel",
+  "sessionLoadFailed": "This plate couldn’t be opened",
+  "archiveLede": "Every plate you’ve made, newest first.",
+  "searchHint": "Search titles and text",
+  "clearSearch": "Clear search",
+  "filterPinned": "Pinned",
+  "filterAll": "All",
+  "archiveEmptyTitle": "The archive is empty",
+  "archiveEmptyBody": "Plates you make from the workspace appear here.",
+  "archiveNoMatchTitle": "No plates match",
+  "archiveNoMatchBody": "Try another word, or clear the filter.",
+  "archiveLoading": "Opening the archive…",
+  "archiveFailed": "The archive couldn’t be loaded",
+  "loadMore": "Load more",
+  "plateDeleted": "Plate deleted",
+  "untitled": "Untitled plate",
+  "actionsFor": "Actions for {title}",
+  "@actionsFor": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openPlate": "Open {title}",
+  "@openPlate": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "setLanguage": "Language",
+  "langArabic": "العربية",
+  "langEnglish": "English",
+  "setTheme": "Theme",
+  "themeSystem": "System",
+  "themeObsidian": "Obsidian",
+  "themePaper": "Paper",
+  "setContrast": "High contrast",
+  "optOn": "On",
+  "optOff": "Off",
+  "setMotion": "Reduced motion",
+  "settingsMotionNote": "“System” follows your device’s reduce-motion setting.",
+  "setSpeechRate": "Speech rate",
+  "speechRateValue": "{rate}×",
+  "@speechRateValue": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "speechSlower": "Slower",
+  "speechFaster": "Faster",
+  "sectionAccount": "Account",
+  "signOut": "Sign out",
+  "deleteAccount": "Delete account",
+  "deleteAccountTitle": "Delete your account?",
+  "deleteAccountBody": "Your account and every plate, image and interview will be deleted permanently. This can’t be undone.",
+  "deleteAccountConfirm": "Delete permanently",
+  "sectionAbout": "About",
+  "aboutVersion": "Version",
+  "aboutServer": "Server",
+  "speechUnavailable": "Speech isn’t available for this language on this device.",
+  "toolExplodeShort": "Explode",
+  "toolCollapseShort": "Collapse",
+  "readingsCount": "{count, plural, =0{no readings} =1{1 reading} other{{count} readings}}",
+  "questionsCount": "{count, plural, =0{no questions} =1{1 question} other{{count} questions}}",
+  "@readingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@questionsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "modeAsk": "Ask",
+  "modeAgent": "Agent",
+  "composerModeLabel": "Composer mode",
+  "agentUnavailable": "The agent needs a local model, and this server has none configured. Questions still work.",
+  "agentUnavailableShort": "Unavailable",
+  "agentAllowWrite": "Allow changes (tags & title)",
+  "agentAllowWriteHint": "When on, the agent may set tags and rename this session during the next run.",
+  "agentComposerHint": "Give the agent a task",
+  "agentStart": "Start the agent",
+  "agentStop": "Stop the agent",
+  "agentStopShort": "Stop",
+  "agentStopped": "Agent stopped.",
+  "agentTraceTitle": "Agent trace",
+  "agentToolsCount": "{count, plural, =0{no tools} =1{1 tool} other{{count} tools}}",
+  "@agentToolsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agentWaitingModel": "Waiting for the model",
+  "agentStatusRunning": "running",
+  "agentStatusDone": "done",
+  "agentStatusError": "failed",
+  "agentDuplicate": "Repeated call",
+  "agentStepSemantics": "Step {n}: {label}, {status}",
+  "@agentStepSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "agentSeconds": "{value} seconds",
+  "@agentSeconds": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "agentToolReadText": "Reading text",
+  "agentToolExtractFields": "Extracting fields",
+  "agentToolDescribeImage": "Describing the image",
+  "agentToolZoomAndRead": "Zooming in to read",
+  "agentToolMeasureImage": "Measuring the image",
+  "agentToolSearchArchive": "Searching the archive",
+  "agentToolGetSessionText": "Opening a saved session",
+  "agentToolCompareDocuments": "Comparing documents",
+  "agentToolCompute": "Calculating",
+  "agentToolSetTags": "Setting tags",
+  "agentToolRenameSession": "Renaming the session",
+  "agentToolOther": "Using {name}",
+  "@agentToolOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agentPermRead": "Read",
+  "agentPermAnalyze": "Analyze",
+  "agentPermWrite": "Change",
+  "agentPermissionsSemantics": "Agent permissions: {list}",
+  "@agentPermissionsSemantics": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "agentStarted": "Agent started: {task}",
+  "@agentStarted": {
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "agentAnswerReady": "Agent answer ready",
+  "agentFailed": "The agent couldn’t finish: {reason}",
+  "@agentFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "agentStepLimit": "Stopped at the step limit, so this answer may be partial.",
+  "agentStamp": "Agent",
+  "agentStampSemantics": "Agent answer by {model}, {tools}",
+  "@agentStampSemantics": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      },
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "agentLog": "Execution log",
+  "agentLogLoading": "Loading the execution log…",
+  "agentLogFailed": "Couldn’t load the execution log.",
+  "agentLogMissing": "No execution log is stored for this answer.",
+  "agentLogTask": "Task",
+  "agentLogStatus": "Status",
+  "agentLogModel": "Model",
+  "agentLogPermissions": "Permissions",
+  "agentLogSteps": "Steps",
+  "agentLogDuration": "Duration",
+  "agentLogEntries": "Log",
+  "agentLogModelReply": "Model turn",
+  "agentLogToolCall": "Tool call",
+  "agentLogToolResult": "Tool result",
+  "agentLogToolError": "Tool error",
+  "agentLogFinal": "Answer",
+  "agentLogError": "Run failed",
+  "agentRunCompleted": "Completed",
+  "agentRunStepLimit": "Step limit reached",
+  "agentRunFailed": "Failed",
+  "agentRunRunning": "Running",
+  "close": "Close",
+  "errConnectionLost": "The connection was lost before the agent finished, so the run may be incomplete.",
+  "toolExport": "Export",
+  "exportTitle": "Export this plate",
+  "exportBody": "The server prepares a file of this reading and its interview, which you can then save or share.",
+  "exportTxt": "Plain text",
+  "exportMd": "Markdown",
+  "exportJson": "Structured data",
+  "exportPreparing": "Preparing the file…",
+  "exportFailed": "Export failed: {reason}",
+  "@exportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "actionDocument": "Document",
+  "actionDocumentHint": "Opens the file picker for a PDF or an image",
+  "navHome": "Home",
+  "navMain": "Main navigation",
+  "authForgot": "Forgot password?",
+  "authResetUnavailable": "Password reset isn’t available here: this server can’t send e-mail.",
+  "authFieldRequired": "This field is required.",
+  "resetTitle": "Reset your password",
+  "resetLede": "Enter the e-mail you signed up with. If an account exists, the server issues a one-time reset code.",
+  "resetSubmit": "Request a reset code",
+  "resetSentSmtp": "If an account exists for {email}, a reset message was sent to it. Check your inbox.",
+  "@resetSentSmtp": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "resetSavedOutbox": "Development server: the message for {email} was saved in the server’s outbox. It was not sent to any inbox. Ask whoever runs the server for the code.",
+  "@resetSavedOutbox": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "resetHaveCode": "I have a reset code",
+  "resetCodeLabel": "Reset code",
+  "resetCodeHelp": "Paste the code from the reset message.",
+  "resetCodeInvalid": "This code is too short. Paste the whole code.",
+  "resetNewPassword": "New password",
+  "resetConfirmSubmit": "Set new password",
+  "resetDone": "Password changed. Every device was signed out. Sign in with the new password.",
+  "resetBackToSignIn": "Back to sign in",
+  "resetCodeRejected": "This code is invalid or has expired. Request a new one.",
+  "mailDisabled": "E-mail isn’t configured on this server, so nothing can be sent.",
+  "restoreTitle": "Can’t reach the server",
+  "restoreBody": "You’re still signed in on this device. Your archive stays hidden until the server confirms your session.",
+  "restoreRetry": "Try again",
+  "restoreForget": "Use a different account",
+  "restoreForgetHint": "Forgets the saved sign-in on this device.",
+  "workspaceTitle": "What should I look at?",
+  "actionDocumentLong": "Choose a document",
+  "uploadPreparing": "Starting upload…",
+  "uploadSent": "{sent} of {total}",
+  "@uploadSent": {
+    "placeholders": {
+      "sent": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadReading": "Uploaded. Opening the reading…",
+  "uploadCancel": "Cancel upload",
+  "permissionCameraGuide": "Camera access is off. Turn it on in your phone’s Settings, under Apps › Vision Assistant › Permissions, then try again.",
+  "permissionLibraryGuide": "Photo access is off. Allow it in your phone’s Settings, under Apps › Vision Assistant › Permissions, then try again.",
+  "selectedFile": "Selected file",
+  "errPdfPixels": "This PDF’s pages are too large to process (more image area than the server allows). Try fewer pages or a smaller page size.",
+  "errPdfBytes": "The rendered pages of this PDF are larger than the server allows. Try a shorter PDF.",
+  "errPdfTime": "This PDF took too long to process. Try a shorter or simpler PDF.",
+  "errIncompleteMedia": "Some pages of this document are missing on the server. Upload it again.",
+  "capUnverifiedTitle": "Not yet verified",
+  "capUnverifiedBody": "A vision model is configured but hasn’t been checked yet. The first reading will show whether it works.",
+  "capUnreachableTitle": "Vision model unreachable",
+  "capUnreachableBody": "The configured vision model failed its last check. Readings may fail until it’s back.",
+  "healthVerified": "working",
+  "healthUnverified": "configured, not yet verified",
+  "healthUnreachable": "unreachable",
+  "healthChecked": "checked {time}",
+  "@healthChecked": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionActions": "More actions",
+  "rename": "Rename",
+  "renameTitle": "Rename",
+  "renameLabel": "Title",
+  "save": "Save",
+  "renamed": "Renamed.",
+  "sourceShow": "Show source",
+  "sourceHide": "Hide source",
+  "inspect": "Inspect",
+  "inspectHint": "Pinch to zoom, drag to move. Boxes mark where the model located things.",
+  "inspectReset": "Reset zoom",
+  "inspectBoxesOn": "Boxes shown",
+  "inspectBoxesOff": "Boxes hidden",
+  "inspectToggleBoxes": "Show or hide boxes",
+  "pageOf": "Page {page} of {total}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pageShort": "p. {page}",
+  "@pageShort": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pagesLabel": "Pages",
+  "pageSelect": "Show page {page}",
+  "@pageSelect": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "tabSummary": "Summary",
+  "tabText": "Extracted text",
+  "tabFields": "Document fields",
+  "tabDetails": "Details",
+  "readingTabs": "Reading sections",
+  "readingKind": "Reading type",
+  "scopeTitle": "What was read",
+  "scopeVisual": "A model looked at: {pages}",
+  "@scopeVisual": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeVisualNone": "No model looked at the image. Nothing here is a visual description.",
+  "scopeText": "Text was read from: {pages}",
+  "@scopeText": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeTextNone": "No text was read.",
+  "pageList": "page {pages}",
+  "@pageList": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "pagesList": "pages {pages}",
+  "@pagesList": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsProvider": "Provider",
+  "detailsModel": "Model",
+  "detailsMode": "Mode",
+  "detailsTime": "Processing time",
+  "detailsLanguage": "Language",
+  "detailsWhen": "Completed",
+  "detailsProvenance": "Provenance",
+  "copyText": "Copy text",
+  "copyFields": "Copy fields",
+  "textEmpty": "No text was found in this reading.",
+  "fieldsEmpty": "No document fields were found. Run a Document reading to extract them.",
+  "summaryEmptyOcr": "This reading extracts text only. See “Extracted text”.",
+  "olderReading": "You’re viewing an earlier reading.",
+  "showLatest": "Show latest",
+  "answerLanguage": "Answer in",
+  "groundedOn": "Based on reading {number} · {kind}",
+  "@groundedOn": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "groundedOnHint": "Opens the reading this answer was given from",
+  "answerCopy": "Copy answer",
+  "answerListen": "Listen to answer",
+  "conversation": "Conversation",
+  "runAgain": "Run again",
+  "layerView": "Layer view",
+  "measurementsNote": "Measured from the pixels, without a model.",
+  "historyLede": "Your readings, newest first.",
+  "filterLabel": "Filter",
+  "filterShowingPinned": "Showing pinned only",
+  "filterShowingSearch": "Results for “{query}”",
+  "@filterShowingSearch": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "filterClear": "Clear filters",
+  "sourceImage": "Image",
+  "sourcePdf": "PDF",
+  "open": "Open",
+  "endOfList": "That’s everything · {count}",
+  "@endOfList": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyUpdating": "Updating…",
+  "secAppearance": "Appearance",
+  "secLanguage": "Language",
+  "secAccessibility": "Accessibility",
+  "emailVerified": "Verified",
+  "emailNotVerified": "Not verified",
+  "sendVerification": "Send verification e-mail",
+  "verificationSentSmtp": "A verification message was sent to {email}.",
+  "@verificationSentSmtp": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verificationSavedOutbox": "Development server: the verification message was saved in the server’s outbox. It was not sent to any inbox.",
+  "verifyUnavailable": "Verification isn’t available: this server can’t send e-mail.",
+  "verifyHaveCode": "I have a verification code",
+  "verifyCodeLabel": "Verification code",
+  "verifySubmit": "Verify",
+  "verifyDone": "E-mail verified.",
+  "signOutBody": "Signs out on this device and clears what it keeps in memory.",
+  "deleteAccountBodyShort": "Permanently deletes your account and every reading, image and conversation on the server.",
+  "dangerZone": "Delete account",
+  "diagTitle": "Diagnostics",
+  "diagShow": "Show diagnostics",
+  "diagHide": "Hide diagnostics",
+  "diagVision": "Vision",
+  "diagOcr": "Text reading",
+  "diagAgent": "Agent",
+  "diagMail": "Account e-mail",
+  "diagUnreachable": "Server not reachable; showing defaults.",
+  "mailOutbox": "development outbox (not delivered)",
+  "mailSmtp": "sent by e-mail",
+  "mailOff": "not configured",
+  "speechNote": "Used when reading results and answers aloud.",
+  "contrastNote": "Stronger lines and text for low vision or bright light."
+}

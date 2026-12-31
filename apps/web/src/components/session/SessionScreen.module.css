@@ -1,0 +1,221 @@
+/*
+ * Phones: title → source (collapsible, not pinned) → actions → result → conversation.
+ * Wide: source and results side by side; the source stays in view while reading.
+ */
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "stage" "reading";
+  row-gap: var(--space-4);
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  padding-block: var(--space-4) var(--space-7);
+}
+@media (min-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    grid-template-areas: "stage head" "stage reading";
+    grid-template-rows: auto 1fr;
+    column-gap: var(--col-gap);
+    row-gap: var(--space-5);
+    padding-block-start: var(--space-5);
+  }
+}
+.headCell {
+  grid-area: head;
+  min-inline-size: 0;
+}
+.stage {
+  grid-area: stage;
+  min-inline-size: 0;
+  align-self: start;
+}
+@media (min-width: 900px) {
+  .stage {
+    position: sticky;
+    inset-block-start: calc(var(--bar-total) + var(--space-4));
+  }
+}
+.reading {
+  grid-area: reading;
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  min-inline-size: 0;
+  max-inline-size: var(--layout-reading-max);
+}
+
+.placeholderFrame {
+  display: grid;
+  place-items: center;
+  margin: 14px;
+  block-size: min(62vh, 700px);
+  min-block-size: 240px;
+}
+@media (max-width: 899px) {
+  .placeholderFrame {
+    block-size: min(36vh, 320px);
+  }
+}
+.placeholder {
+  display: grid;
+  place-items: center;
+}
+.status {
+  color: var(--c-text-secondary);
+  font-size: var(--type-small-size);
+  min-block-size: 1.3em;
+}
+.errorBlock {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min-target-dense);
+  color: var(--c-ion);
+  font-size: var(--type-label-size);
+  font-weight: 500;
+}
+.backIcon {
+  transform: scaleX(-1);
+}
+:global([dir="rtl"]) .backIcon {
+  transform: none;
+}
+
+/* The three verbs: large, explicit, one tap each. */
+.actionBar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.action {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon name" "hint hint";
+  align-content: start;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-block-size: 64px;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--c-surface);
+  border: var(--hairline) solid var(--c-hairline);
+  text-align: start;
+  transition:
+    background-color var(--dur-quick) var(--ease-standard),
+    border-color var(--dur-quick) var(--ease-standard);
+}
+.action:hover:not(:disabled) {
+  border-color: var(--c-ion);
+  background: var(--c-ion-subtle);
+}
+.action[data-running] {
+  border-color: var(--c-lumen);
+}
+.action:disabled:not([data-running]) {
+  color: var(--c-text-disabled);
+}
+.actionIcon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  color: var(--c-ion);
+}
+.action:disabled .actionIcon {
+  color: var(--c-text-disabled);
+}
+.actionName {
+  grid-area: name;
+  font-size: var(--type-body-size);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.actionHint {
+  grid-area: hint;
+  color: var(--c-text-secondary);
+  font-size: var(--type-small-size);
+  line-height: 1.35;
+}
+.action:disabled .actionHint {
+  color: var(--c-text-disabled);
+}
+.actionMode {
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-round);
+  background: var(--c-warning-subtle);
+  color: var(--c-text-primary);
+  font-size: var(--type-micro-size);
+  font-weight: 600;
+}
+.actionMode[data-mode="demo"] {
+  background: color-mix(in oklab, var(--c-iris) 18%, var(--c-surface));
+}
+@media (max-width: 560px) {
+  .action {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "icon" "name";
+    justify-items: center;
+    text-align: center;
+    padding-inline: var(--space-2);
+  }
+  .actionHint {
+    display: none;
+  }
+  .actionMode {
+    justify-self: center;
+  }
+}
+
+.plateIndex ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.plateIndex button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min-target-dense);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-round);
+  border: var(--hairline) solid var(--c-hairline);
+  font-size: var(--type-label-size);
+  color: var(--c-text-secondary);
+}
+.plateIndex button:hover {
+  color: var(--c-text-primary);
+  border-color: var(--c-line-strong);
+}
+.plateIndex button[aria-current] {
+  color: var(--c-text-primary);
+  border-color: var(--c-ion);
+  background: var(--c-ion-subtle);
+}
+.plateKind {
+  font-size: var(--type-label-size);
+}
+
+.noPlates {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  border: var(--hairline) dashed var(--c-line-strong);
+}

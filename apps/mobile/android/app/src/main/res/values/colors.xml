@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Canvas of the Paper theme (packages/design-tokens). -->
+    <color name="launch_canvas">#F3F1EC</color>
+    <color name="ic_launcher_background">#0A0C0F</color>
+</resources>

@@ -1,0 +1,4 @@
+/* Localised permission prompts (English). */
+"CFBundleDisplayName" = "Vision Assistant";
+"NSCameraUsageDescription" = "The camera captures the scene or document you want the assistant to look at. Photos are sent only to your configured server.";
+"NSPhotoLibraryUsageDescription" = "Choose an image from your library for the assistant to look at. Only the image you pick is sent to your configured server.";
